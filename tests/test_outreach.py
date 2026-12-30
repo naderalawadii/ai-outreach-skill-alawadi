@@ -1082,7 +1082,7 @@ class Safety(Base):
         self.assertEqual({c["channel"] for c in self.one(redo, "demo-004")["channels"]}, {"linkedin"})
         self.assertIn({"channel": "email", "reason": "already_sent"}, self.one(redo, "demo-004")["blocked_channels"])
         self.run_cmd("mark", "--lead", "demo-004", "--status", "negative", code=0)
-        self.assertEqual(self.skipped("--redo")["demo-004"], "already_contacted")
+        self.assertEqual(self.skipped("--redo")["demo-004"], "excluded:dnc")
 
     def test_an_exclusion_added_after_the_brief_is_seen(self):
         self.brief()
@@ -1499,7 +1499,7 @@ class Identity(Base):
             row = self.lead(lead_id="77", contact_name="Omar Saleh", email="new@other.test", linkedin_url="https://linkedin.com/in/omar-s")
             row.update(fields)
             self.leads([row])
-            self.assertEqual(self.reasons("--redo"), {"77": "same_person_as:1"}, fields)
+            self.assertEqual(self.reasons("--redo"), {"77": "excluded:dnc"}, fields)
 
     def test_colleagues_share_a_switchboard_and_a_company_page(self):
         shared = {"company": "Alpha", "phone": "+966112223344", "linkedin_url": "https://linkedin.com/company/alpha"}
@@ -2017,8 +2017,8 @@ class Packaging(unittest.TestCase):
             self.assertEqual(archive.read("ai-outreach/SKILL.md").decode("utf-8"), read(os.path.join(SKILL, "SKILL.md")))
 
     def test_the_script_uses_only_the_standard_library(self):
-        allowed = {"argparse", "csv", "datetime", "difflib", "functools", "hashlib", "html", "io", "json", "os", "re", "sys", "tempfile",
-                   "unicodedata", "urllib.parse"}
+        allowed = {"argparse", "contextlib", "csv", "datetime", "difflib", "functools", "hashlib", "html", "io", "json", "os", "re", "secrets", "sys",
+                   "tempfile", "time", "unicodedata", "urllib.parse", "xml.etree.ElementTree", "zipfile"}
         imports = set(re.findall(r"^import ([\w.]+)", read(SCRIPT), re.M))
         self.assertEqual(imports - allowed, set())
         for word in ("urllib.request", "socket", "http.client", "subprocess", "requests"):
@@ -2096,6 +2096,197 @@ class Page(Base):
             self.assertIn(word if isinstance(word, str) else word[0], outreach.STATUSES)
 
 
+class NonTechnical(Base):
+    """What went wrong when someone who has never opened a terminal used the skill, and what a reviewer broke."""
+
+    commit, log = CommitAndAfter.commit, CommitAndAfter.log
+
+    def xlsx(self, name, rows, before="", styles="", workbook=""):
+        """A minimal Excel file: rows of str (shared), int/float, or ("raw", xml)."""
+        shared, body = [], []
+        for r, row in enumerate(rows, 1):
+            cells = []
+            for c, value in enumerate(row):
+                ref = f"{chr(65 + c)}{r}"
+                if isinstance(value, tuple):
+                    cells.append(value[1].replace("REF", ref))
+                elif isinstance(value, str):
+                    if value:
+                        shared.append(value)
+                        cells.append(f'<c r="{ref}" t="s"><v>{len(shared) - 1}</v></c>')
+                else:
+                    cells.append(f'<c r="{ref}"><v>{value}</v></c>')
+            body.append(f'<row r="{r}">{"".join(cells)}</row>')
+        ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+        rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        escape = outreach.html.escape
+        with zipfile.ZipFile(self.path(name), "w") as book:
+            book.writestr("xl/workbook.xml", f'<workbook {ns} xmlns:r="{rel}">{workbook}<sheets><sheet name="Leads" sheetId="1" r:id="rId1"/></sheets></workbook>')
+            book.writestr("xl/_rels/workbook.xml.rels", f'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="{rel}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>')
+            book.writestr("xl/sharedStrings.xml", f'<sst {ns}>' + "".join(f"<si><t>{escape(x)}</t></si>" for x in shared) + "</sst>")
+            book.writestr("xl/styles.xml", f'<styleSheet {ns}>{styles}</styleSheet>')
+            book.writestr("xl/worksheets/sheet1.xml", f'{before}<worksheet {ns}><sheetData>{"".join(body)}</sheetData></worksheet>')
+        return self.path(name)
+
+    STYLES = '<cellXfs><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs>'
+
+    def test_an_excel_list_is_read_as_it_is(self):
+        path = self.xlsx("list.xlsx", [
+            ["عملاء مارس"], ["الشركة", "الاسم", "المنصب", "الموبايل", "البلد", "why_now", "source_url", "signal_date"],
+            ["نخلة & شركاه", "م. كريم فؤاد", "مدير مبيعات", 1012345678, "مصر", "فتحوا فرع", "https://nakhla.test/n", ("raw", '<c r="REF" s="1"><v>46082</v></c>')],
+            ["بيان", "", "", 9.66501234567e11, "السعودية"]], styles=self.STYLES)
+        leads, _ = outreach.load_leads(self.ws, path)
+        self.assertEqual([x["company"] for x in leads], ["نخلة & شركاه", "بيان"])
+        self.assertEqual((leads[0]["contact_name"], leads[0]["signal_date"]), ("م. كريم فؤاد", "2026-03-01"))
+        self.assertEqual(outreach.clean_phone(leads[0]["phone"], "EG"), "+201012345678")
+        self.assertEqual(outreach.clean_phone(leads[1]["phone"], "SA"), "+966501234567")
+
+    def test_an_excel_list_left_in_the_workspace_is_found(self):
+        for name in ("lead-sheet.csv", "leads.csv"):
+            if os.path.exists(self.path(name)):
+                os.unlink(self.path(name))
+        self.xlsx("leads.xlsx", [["company", "name", "title", "email", "country"], ["Zed", "Mr. Omar Saleh", "CEO", "o@zed.test", "Jordan"]])
+        self.assertEqual([b["company"] for b in self.brief()["leads"]], ["Zed"])
+
+    def test_a_hostile_or_broken_excel_file_is_refused(self):
+        rows = [["company", "name"], ["Zed", "Omar"]]
+        bomb = '<!DOCTYPE x [<!ENTITY a "aaaa"><!ENTITY b "&a;&a;">]>'
+        self.assertIn("could not be read", self.run_cmd("brief", "--in", self.xlsx("a.xlsx", rows, before=bomb), code=2)["error"])
+        with open(self.path("b.xlsx"), "wb") as fh:
+            fh.write(b"PK\x03\x04 broken")
+        self.assertIn("could not be read", self.run_cmd("brief", "--in", self.path("b.xlsx"), code=2)["error"])
+        with open(self.path("c.xls"), "wb") as fh:
+            fh.write(b"\xd0\xcf\x11\xe0 old")
+        self.assertIn("password", self.run_cmd("brief", "--in", self.path("c.xls"), code=2)["error"])
+
+    def test_results_saved_exactly_as_copied_are_recorded(self):
+        self.brief()
+        self.commit(self.good(), code=0)
+        for wrap in ("نتايج الرسايل\n%s", "My outreach results\n%s", "اتفضل:\n```\n%s\n```\n"):
+            with open(self.path("r.txt"), "w", encoding="utf-8") as fh:
+                fh.write(wrap % "lead_id,channel,status,date\ndemo-001,email,opted_out,2026-03-11")
+            result = self.run_cmd("mark", "--in", self.path("r.txt"), code=0)
+            self.assertEqual([x["lead_id"] for x in result["applied"]] or ["demo-001"], ["demo-001"], wrap)
+        self.assertEqual({s["lead_id"]: s["reason"] for s in self.brief("--redo")["skipped"]}["demo-001"], "excluded:dnc")
+
+    def test_results_that_cannot_be_read_are_never_ok(self):
+        self.brief()
+        self.commit(self.good(), code=0)
+        for text in ("demo-001,email,opted_out,2026-03-11\n", "نتايج الرسايل\n", "lead_id,channel,status,date\n", "lead,what\ndemo-001,stop\n"):
+            with open(self.path("r.csv"), "w", encoding="utf-8") as fh:
+                fh.write(text)
+            self.assertIn("Nothing was recorded", self.run_cmd("mark", "--in", self.path("r.csv"), code=2)["error"])
+
+    def test_a_client_in_the_notes_is_not_written_to(self):
+        with open(self.path("leads.csv"), "w", encoding="utf-8") as fh:
+            fh.write("lead_id,company,name,title,email,country,ملاحظات\n" + "".join(
+                f"{i},Co {i},Omar {i}zadeh,CEO,{i}@x{i}.test,Jordan,{n}\n" for i, n in (
+                    ("a", "عميل حالي عندنا من 2023"), ("b", "Do not contact"), ("c", "مش عميل عندنا"),
+                    ("d", "عميل محتمل كويس"), ("e", "طلب ماكلموش تاني"))))
+        out = self.brief()
+        stopped = {s["lead_id"]: s for s in out["skipped"]}
+        self.assertEqual({k: v["reason"] for k, v in stopped.items()}, dict.fromkeys("abe", "note_says_stop"))
+        self.assertEqual(stopped["a"]["note"], "عميل حالي عندنا من 2023")
+        with open(self.path("outreach-overrides.csv"), "a", encoding="utf-8") as fh:       # the user's answer reopens it
+            fh.write("a,,,Client of our other branch who asked about this,\n")
+        self.assertEqual({b["lead_id"] for b in self.brief()["leads"]}, {"a", "c", "d"})
+        self.assertEqual(outreach.note_that_stops({"handoff_note": "not an existing customer"}), "")
+
+    def test_words_that_deny_a_relationship_do_not_open_whatsapp(self):
+        for said in ("Not contacted", "cold lead", "Never met", "No relationship yet", "found on Apollo", "لا نعرفه", "لسه ماكلمتوش"):
+            self.leads([self.lead(relationship=said, phone="+201012345678", country="Egypt", email="")])
+            out = self.brief()
+            self.assertNotIn("whatsapp", [c["channel"] for b in out["leads"] for c in b["channels"] if not c.get("hold")], said)
+            for b in out["leads"]:
+                self.assertEqual((b["relationship"], "consent_market" in b["flags"]), ("", True), said)
+        for said in ("Met at GITEX 2025", "قابلته في معرض ليب", "referred by John Hunter", "قابلت ماجد في مارس"):
+            self.assertEqual(outreach.relationship_of({"relationship": said}, {}), said)
+        self.leads([self.lead(relationship="Not contacted yet")])
+        self.assertIn("relationship_unclear", self.brief()["leads"][0]["flags"])
+
+    def test_the_way_out_must_be_a_way_out(self):
+        for text, ok in (("لو الموضوع يهم حضرتك، رد عليا وأبعتلك التفاصيل", False), ("I'll drop the one-page example in your inbox", False),
+                         ("I'll close with a promise: you will hear from me every week", False), ("لو مش مناسب، قولي لأ وبس", True),
+                         ("إذا ما يناسبك بلّغني", True), ("Not relevant? Say so and I'll close the loop", True)):
+            self.assertEqual(bool(outreach.search_any(outreach.OPTOUT_MARKS, outreach.fold(text))), ok, text)
+
+    def test_after_a_no_nothing_is_left_to_send(self):
+        self.config(**{"channels.per_lead": 2})
+        self.leads([self.lead(phone="+962790000000", relationship="Met at GITEX", linkedin_url="")])
+        for status in ("opted_out", "negative"):
+            briefs = self.brief("--redo")
+            body = EMAIL_EN.replace("Emily", "Sami").replace("Northwind appointed a new Chief Revenue Officer", "you run sales at Acme Trading")
+            drafts = [{"lead_id": "t-1", "channel": c["channel"], "tone": "en", "subject": "quotes at Acme" if c["channel"] == "email" else "",
+                       "body": body, "facts_used": []} for c in briefs["leads"][0]["channels"] if c["action"] == "write"]
+            self.assertEqual(len(drafts), 2)
+            filed = self.commit(drafts, "--redo")["summary"]["filed"]
+            self.assertEqual(filed, 2, self.check(drafts))
+            result = self.run_cmd("mark", "--lead", "t-1", "--channel", "email", "--status", "sent", code=0)
+            result = self.run_cmd("mark", "--lead", "t-1", "--channel", "email", "--status", status, code=0)
+            self.assertEqual(result["taken_off_the_page"], [{"lead_id": "t-1", "channel": "whatsapp"}])
+            for name in (".html", ".csv", ".md"):
+                self.assertNotIn("wa.me", read(self.path("outreach", DATE + name)), (status, name))
+            self.assertEqual(self.brief("--redo")["skipped"][0]["reason"], "excluded:dnc")
+            for name in ("outreach-log.csv", "exclusions.csv"):
+                os.unlink(self.path(name))
+            shutil.rmtree(self.path("outreach"))
+            self.run_cmd("init", code=0)
+
+    def test_a_person_on_the_list_who_was_not_briefed_is_still_somebody_else(self):
+        self.leads([self.lead(), self.lead(lead_id="z", tier="nurture", company="Zulu Freight", contact_name="Mark Vane", email="m@zulu.test")])
+        self.brief()
+        base = {"lead_id": "t-1", "channel": "email", "tone": "en", "subject": "quotes at Acme", "facts_used": []}
+        for line in ("Mark Vane suggested you.", "Zulu Freight does this too."):
+            self.assertIn("other_lead_mentioned", self.codes([dict(base, body=EMAIL_EN.replace("Emily", "Sami") + "\n\n" + line)])[0], line)
+
+    def test_a_quote_that_never_closes_is_said_not_swallowed(self):
+        with open(self.path("leads.csv"), "w", encoding="utf-8") as fh:
+            fh.write("company,name,title,email,country\n" + "Acme \"X\",Omar,CEO,a@a.test,Jordan\n" + "\"Beta,Sara,CEO,b@b.test,Jordan\n"
+                     + "".join(f"Co{i},Lina,CEO,c{i}@c.test,Jordan\n" for i in range(5)))
+        self.assertIn("never closed", self.run_cmd("brief", "--date", DATE, "--in", self.path("leads.csv"), code=2)["error"])
+        with open(self.path("leads.csv"), "w", encoding="utf-8") as fh:
+            fh.write('company,name,title,email,country,notes\nAcme,Omar,CEO,a@a.test,Jordan,"line one, two\nline three"\n')
+        self.assertEqual(self.brief("--in", self.path("leads.csv"))["summary"]["leads_read"], 1)
+
+    def test_writing_because_of_the_reader_is_not_about_the_sender(self):
+        self.brief()
+        for opener, warned in (("I'm writing because you run revenue at Northwind.", False), ("I'm writing because we grew.", True)):
+            body = EMAIL_EN.replace("Hi Emily,\n\n", "Hi Emily,\n\n" + opener + " ")
+            self.assertEqual("self_first_opener" in self.codes([email_en(body=body)])[1], warned, opener)
+
+    def test_the_page_is_arabic_for_someone_who_works_in_arabic(self):
+        self.config(**{"rep_language": "", "offer.one_liner": "نظام بيتابع عروض الأسعار لفرق المبيعات"})
+        self.brief()
+        self.commit(self.good("demo-001"), code=0)
+        page = self.path("outreach", DATE + ".html")
+        self.assertRegex(read(page), r'<html[^>]*dir="rtl"')
+        for word in ("lead list", "Company:", "Industry:", "outreach-config.json"):
+            self.assertNotIn(word, read(page))
+
+    def test_two_pages_in_one_browser_keep_their_own_ticks(self):
+        ids = []
+        for _ in range(2):
+            self.brief("--redo")
+            self.commit(self.good(), "--redo", code=0)
+            page = self.path("outreach", DATE + ".html")
+            ids.append(outreach.page_id(page))
+            self.commit(self.good("demo-001"), "--redo", code=0)
+            self.assertEqual(outreach.page_id(page), ids[-1])
+            shutil.rmtree(self.path("outreach"))
+            os.unlink(self.path("outreach-log.csv"))
+            self.run_cmd("init", code=0)
+        self.assertNotEqual(*ids)
+
+    def test_a_filled_voice_file_stops_being_a_template(self):
+        text = read(self.path("voice.md"))
+        with open(self.path("voice.md"), "w", encoding="utf-8") as fh:
+            fh.write(re.sub(r"^_template: true\n", "", text, flags=re.M))
+        self.assertFalse([w for w in self.run_cmd("validate")["warnings"] if "voice.md" in w])
+
+    def test_madam_is_a_title(self):
+        self.assertEqual(outreach.name_parts("مدام نهى سالم")[:2], ("مدام", "نهى"))
+
+
 class SharedList(Base):
     """compliance.shared_exclusions: one do-not-contact list for several senders."""
 
@@ -2103,6 +2294,46 @@ class SharedList(Base):
         with open(os.path.join(self.tmp, "team.csv"), "w", encoding="utf-8") as fh:
             fh.write(text)
         self.config(**{"compliance.shared_exclusions": "../team.csv"})
+
+    def team(self):
+        return read(os.path.join(self.tmp, "team.csv"))
+
+    def test_the_shared_list_catches_up_with_what_it_missed(self):
+        self.leads([self.lead(), self.lead(lead_id="u", email="u@u.test", company="Umbra")])
+        self.brief()
+        self.run_cmd("mark", "--lead", "t-1", "--status", "opted_out", code=0)         # before the list was shared
+        self.share("type,company,domain,email,note\n")
+        self.run_cmd("mark", "--lead", "u", "--status", "opted_out", code=0)
+        self.assertIn("sami@acme.test", self.team())
+        self.assertIn("u@u.test", self.team())
+        self.share("type,company,domain,email,note\n")                                  # the write that failed
+        self.run_cmd("mark", "--lead", "u", "--status", "opted_out", code=0)
+        self.assertIn("u@u.test", self.team())
+
+    def test_two_people_recording_at_once_are_both_kept(self):
+        import threading
+        path = os.path.join(self.tmp, "team.csv")
+        self.share("type,company,domain,email,note\n")
+        row = lambda i: {"type": "dnc", "company": "", "domain": "", "email": f"p{i}@x.test", "contact_name": "", "linkedin_url": "", "note": ""}
+        threads = [threading.Thread(target=outreach.add_missing, args=(path, [row(i)])) for i in range(12)]
+        [x.start() for x in threads]
+        [x.join() for x in threads]
+        self.assertEqual(len(outreach.read_csv(path)), 12)
+        self.assertFalse(os.path.exists(path + ".lock"))
+
+    @unittest.skipIf(os.name == "nt", "file modes and links are a Unix matter")
+    def test_the_shared_file_keeps_its_permissions_and_its_link(self):
+        self.leads([self.lead()])
+        self.share("type,company,domain,email,note\n")
+        real, link = os.path.join(self.tmp, "team.csv"), os.path.join(self.tmp, "link.csv")
+        os.chmod(real, 0o664)
+        os.symlink(real, link)
+        self.config(**{"compliance.shared_exclusions": "../link.csv"})
+        self.brief()
+        self.run_cmd("mark", "--lead", "t-1", "--status", "opted_out", code=0)
+        self.assertTrue(os.path.islink(link))
+        self.assertIn("sami@acme.test", self.team())
+        self.assertEqual(os.stat(real).st_mode & 0o777, 0o664)
 
     def test_a_colleagues_opt_out_is_respected(self):
         self.leads([self.lead()])

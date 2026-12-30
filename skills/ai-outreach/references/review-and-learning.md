@@ -17,7 +17,12 @@ python scripts/outreach.py mark -w <ws> --lead <id> --status positive --note "as
 ```
 
 For many at once, write a CSV (`lead_id,channel,status,date,note`) and use
-`mark --in`. The statuses are in `workflow.md`.
+`mark --in`; what "Copy my results" copies can be saved and passed as it is. If
+nothing in the file could be read, the command fails and says so. The statuses
+are in `workflow.md`.
+
+Whoever replied needs an answer today: draft it ("Somebody replied" in
+`SKILL.md`).
 
 Three things to do every time, without being asked:
 
@@ -25,8 +30,13 @@ Three things to do every time, without being asked:
   person to the do-not-contact list, with every address, profile and number
   this workspace knows for them, and cancels any other draft waiting for
   them. Any reply that asks to stop counts, however politely or rudely it is
-  worded. If the result lists `add_to_exclusions_by_hand`, ask the user for
+  worded. Its messages leave the page, the sheet and the pack, so nobody sends
+  one by mistake. If the result lists `add_to_exclusions_by_hand`, ask the user for
   an address and add the row yourself before doing anything else.
+- **A plain no is a no.** The first message promised not to write again, so
+  `--status negative` puts the person on the do-not-contact list too, and on the
+  shared list if there is one. "Not now, try me in March" is not a no: mark it
+  `replied` and put the date in the note.
 - **A bounce is recorded** so the address is not trusted again, and the
   user is told if several bounced: that means the list's verification is
   weak.

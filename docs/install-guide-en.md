@@ -158,13 +158,14 @@ Read the attached file in full and work by it. I want to write a first message t
 
 **A whole list?**
 
-1. **Run the setup** (about 15 minutes): write `start the AI Outreach
+1. **Run the setup** (one message, about 3 minutes; the full one takes 15, for
+   a team or several markets): write `start the AI Outreach
    setup`. Have ready: one sentence on what you sell, the results you are
    allowed to mention, and two to five messages you wrote that got replies.
 2. **Give it the leads.** If you use the
    [AI SDR skill](https://github.com/naderalawadii/ai-sdr-skill-alawadi) it
    reads `lead-sheet.csv` from the same workspace. Otherwise upload your
-   list as CSV.
+   Excel or CSV list as it is.
 3. **Read the pack and send.** Every message comes with the facts it was
    built on, so you can check them, and a link that opens the email or the
    WhatsApp chat ready to go.

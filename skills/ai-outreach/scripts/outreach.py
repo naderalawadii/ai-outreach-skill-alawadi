@@ -18,6 +18,7 @@ placeholder left in, another lead's company name, a fake "Re:").
 Standard library only. No network calls. It never sends anything.
 """
 import argparse
+import contextlib
 import csv
 import datetime as dt
 import difflib
@@ -28,12 +29,16 @@ import io
 import json
 import os
 import re
+import secrets
 import sys
 import tempfile
+import time
 import unicodedata
 import urllib.parse
+import xml.etree.ElementTree as ET
+import zipfile
 
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 
 TONES = ("ar-EG", "ar-SA", "ar-GULF", "ar-WHITE", "ar-MSA", "en")
 CHANNELS = ("email", "linkedin", "whatsapp")
@@ -57,6 +62,7 @@ CHANNEL_NAMES = {"wa": "whatsapp", "whats_app": "whatsapp", "whats": "whatsapp",
                  "li": "linkedin", "لينكدان": "linkedin", "لينكد_ان": "linkedin"}
 TERMINAL = ("bounced", "opted_out", "skipped", "replaced")
 COUNTS_AS_SENT = ("sent", "replied", "positive", "negative", "bounced", "opted_out")
+STAYS_AWAY = {"opted_out": "opted out", "negative": "said no"}       # the message promised not to write again
 COUNTS_AS_REPLY = ("replied", "positive", "negative", "opted_out")
 
 LOG_HEADER = ["date", "lead_id", "company", "contact_name", "channel", "tone", "angle", "grade",
@@ -225,9 +231,9 @@ DEFAULT_TONE_BY_COUNTRY = {
     "MA": "ar-WHITE", "SD": "ar-WHITE",
 }
 
-HONORIFICS = ("dr", "eng", "engr", "mr", "mrs", "ms", "miss", "mme", "prof", "sheikh", "shaikh", "sheikha", "h.e",
+HONORIFICS = ("dr", "eng", "engr", "mr", "mrs", "ms", "miss", "mme", "madam", "madame", "prof", "sheikh", "shaikh", "sheikha", "h.e",
               "د", "م", "ا", "دكتور", "دكتوره", "مهندس", "مهندسه", "استاذ", "استاذه", "شيخ", "شيخه", "السيد",
-              "السيده", "الدكتور", "الدكتوره", "المهندس", "المهندسه", "الاستاذ", "الاستاذه", "الشيخ", "الشيخه")
+              "السيده", "مدام", "انسه", "الانسه", "الدكتور", "الدكتوره", "المهندس", "المهندسه", "الاستاذ", "الاستاذه", "الشيخ", "الشيخه")
 NOT_A_PERSON = ("team", "sales", "info", "hr", "department", "admin", "office", "manager", "support", "قسم", "فريق",
                 "اداره", "المبيعات")
 CREDENTIALS = ("phd", "mba", "emba", "md", "cpa", "cfa", "cma", "cia", "acca", "fcca", "pmp", "msc", "bsc", "ma", "ba", "bs",
@@ -437,7 +443,8 @@ GENERIC_SUBJECTS = ("quick question", "hello", "hi", "introduction", "intro", "p
 OPTOUT_MARKS = (
     r"\bunsubscribe\b", r"\bopt(?:ing)?[- ]?out\b",
     r"\b(?:won't|will not|i'll stop|never) (?:write|e-?mail|contact|message|follow up|reach out|bother|hear)",
-    r"\bstop (?:writing|e-?mailing|messaging)\b", r"\bleave (?:you alone|it there)\b", r"\bi'll (?:drop|close|leave|stop) ", r"\bi'll stop\b",
+    r"\bstop (?:writing|e-?mailing|messaging)\b", r"\bleave (?:you alone|it there)\b", r"\bi'll stop\b",
+    r"\bi'll (?:drop|close|leave) (?:it|this|the (?:thread|loop|matter|subject|topic|file|conversation))(?!\w)",
     r"\b(?:take|remove) you (?:off|from)\b", r"\bjust say (?:so|no)\b",
     r"\bbe (?:my|the) (?:last|only) (?:e-?mail|message|note)\b", r"\bignore this (?:e-?mail|message|note)\b", r"\bhappy to stop\b",
     r"\bprefer (?:that )?(?:i|we) (?:didn't|don't|not)\b", r"(?:ما|ولا) ب(?:طرش|راسل|رسل|كتب|تواصل|زعج)",
@@ -445,7 +452,9 @@ OPTOUT_MARKS = (
     r"\bfeel free to ignore\b", r"\bone word(?: back)? and i\b",
     r"لن (?:اراسل|اكرر|اتواصل|اكتب|ازعج)", r"(?:ما|ولا|لا) راح (?:اراسل|ازعج|اكرر|اتواصل|اكتب)",
     r"مش ه(?:راسل|بعت|كتب|زعج|كلم|كرر|تواصل|ضايق)", r"(?:يكفي|تكفي|كفايه|فكلمه|كلمه) .{0,20}[\"«]?(?<!\w)لا(?!\w)[\"»]?(?: كافيه| كفايه|[.,]| و|$)", r"الغاء الاشتراك", r"عدم التواصل", r"ايقاف الرسايل",
-    r"(?:لو|اذا|وان|ان) .{0,40}?(?:مناسب|يناسب|يهم|مهتم|حابب|تبي|تبغي|ودك|عايز|ترغب|محله).{0,40}?"
+    # "if it is NOT for you, tell me". Without the "not" the same words are an invitation to buy.
+    r"(?<!\w)(?:و|ف)?(?:لو|اذا|ان|كان|كانت) .{0,30}?(?<!\w)(?:مش|مو|موب|مب|مهب|مهوب|غير|لم|ليس|لا|ما ?)"
+    r".{0,25}?(?:مناسب|يناسب|يهم|مهتم|حابب|تبي|تبغي|ودك|عايز|ترغب|محله|وقته|وقتها|اولويه).{0,40}?"
     r"(?:بلغ|بلاغ|قول|قل |خبر|عرف|رد |رد علي|اكتب|وهقف|وانسحب|هوقف|نوقف)")
 SELF_FIRST = ("i ", "i'm ", "i am ", "we ", "we're ", "my ", "our ", "انا ", "نحن ", "احنا ", "شركتنا ",
               "معك ", "معاك ", "اسمي ")
@@ -906,11 +915,127 @@ def contains_phrase(haystack, phrase):
 
 # ---------------------------------------------------------------- file helpers
 
+XLSX_MAX_BYTES = 80_000_000             # unpacked: a list of leads is never this big, a zip bomb is
+
+
+def xlsx_part(book, name):
+    """One XML part of an Excel file. A document type is refused: Excel never writes one, and it is
+    how an XML file makes its reader open other files or run out of memory."""
+    raw = book.read(name)
+    if b"<!DOCTYPE" in raw or b"<!ENTITY" in raw or b"\x00" in raw[:200]:
+        raise ValueError("unexpected content in " + name)
+    return ET.fromstring(raw)
+
+
+def local_name(node):
+    return node.tag.rsplit("}", 1)[-1]
+
+
+def children(node, name):
+    return [child for child in node.iter() if local_name(child) == name] if node is not None else []
+
+
+def xlsx_is_date(code):
+    """Whether a number format shows a date (yyyy-mm-dd), after what is quoted or in brackets is dropped."""
+    return re.search(r"[yd]", re.sub(r'"[^"]*"|\\.|\[[^\]]*\]', "", code.lower())) is not None
+
+
+def xlsx_number(text, is_date, base):
+    """20 not 20.0, 966501234567 not 9.66501234567E+11, and a date as 2026-03-10."""
+    try:
+        value = float(text)
+    except ValueError:
+        return text
+    if is_date and 1 <= value < 2958466:
+        try:
+            return (base + dt.timedelta(days=int(value))).isoformat()
+        except OverflowError:
+            return text
+    return str(int(value)) if value == int(value) and abs(value) < 1e15 else text
+
+
+def xlsx_rows(path):
+    """The rows of the sheet that holds the list: the first one with a column this script knows, else the
+    first with anything in it. Formulas give the value Excel last showed."""
+    known = {key_of(a) for names in ALIASES.values() for a in names}
+    with zipfile.ZipFile(path) as book:
+        if sum(info.file_size for info in book.infolist()) > XLSX_MAX_BYTES:
+            raise ValueError("too large")
+        parts = set(book.namelist())
+        shared = ["".join(t.text or "" for run in item if local_name(run) in ("t", "r")
+                          for t in ([run] if local_name(run) == "t" else children(run, "t")))
+                  for item in xlsx_part(book, "xl/sharedStrings.xml")] if "xl/sharedStrings.xml" in parts else []
+        dated = []
+        if "xl/styles.xml" in parts:
+            styles = xlsx_part(book, "xl/styles.xml")
+            own = {f.get("numFmtId"): f.get("formatCode") or "" for f in children(styles, "numFmt")}
+            for block in children(styles, "cellXfs"):
+                dated = [xlsx_is_date(own[x.get("numFmtId")]) if x.get("numFmtId") in own
+                         else x.get("numFmtId") in ("14", "15", "16", "17", "22") for x in children(block, "xf")]
+        workbook = xlsx_part(book, "xl/workbook.xml")
+        base = dt.date(1904, 1, 1) if any(p.get("date1904") in ("1", "true") for p in children(workbook, "workbookPr")) \
+            else dt.date(1899, 12, 30)
+        targets = {r.get("Id"): r.get("Target") or "" for r in xlsx_part(book, "xl/_rels/workbook.xml.rels")}
+        found = []
+        for sheet in children(workbook, "sheet"):
+            target = targets.get(next((v for k, v in sheet.attrib.items() if k.endswith("}id")), ""), "")
+            name = target.lstrip("/") if target.startswith("/") else "xl/" + target
+            if name not in parts or "worksheet" not in name:
+                continue
+            rows = []
+            for row in children(xlsx_part(book, name), "row"):
+                cells = {}
+                for at, cell in enumerate(c for c in row if local_name(c) == "c"):
+                    letters = re.match(r"[A-Z]+", cell.get("r") or "")
+                    column = functools.reduce(lambda n, c: n * 26 + ord(c) - 64, letters.group(0), 0) - 1 if letters else at
+                    if column > 500:
+                        continue
+                    value = next((v.text or "" for v in cell if local_name(v) == "v"), "")
+                    kind, style = cell.get("t") or "n", as_int(cell.get("s"), 0)
+                    if kind == "s":
+                        value = shared[int(value)] if value.isdigit() and int(value) < len(shared) else ""
+                    elif kind == "inlineStr":
+                        value = "".join(t.text or "" for t in children(cell, "t"))
+                    elif kind == "b":
+                        value = "TRUE" if value == "1" else "FALSE"
+                    elif kind == "e":
+                        value = ""
+                    elif kind in ("n", "d") and value:
+                        value = xlsx_number(value, style < len(dated) and dated[style], base)
+                    cells[column] = value.strip()
+                if any(cells.values()):
+                    rows.append([cells.get(i, "") for i in range(max(cells) + 1)])
+            if rows:
+                found.append(rows)
+    for rows in found:
+        # a title above the table ("Leads March") is not the header
+        for at, row in enumerate(rows[:10]):
+            if len({key_of(c) for c in row} & known) >= 2:
+                return rows[at:]
+    return found[0] if found else []
+
+
+def xlsx_text(path):
+    try:
+        rows = xlsx_rows(path)
+    except Fail:
+        raise
+    except Exception as exc:                # a damaged or protected file fails in many ways; the answer is the same
+        raise Fail(f"{os.path.basename(path)} could not be read as an Excel file ({type(exc).__name__}). Open it, choose "
+                   "Save As, CSV UTF-8, and use that file")
+    buf = io.StringIO()
+    csv.writer(buf, lineterminator="\n").writerows(rows)
+    return buf.getvalue()
+
+
 def read_text(path):
     with open(path, "rb") as fh:
         raw = fh.read()
-    if raw[:4] in (b"PK\x03\x04", b"\xd0\xcf\x11\xe0"):
-        raise Fail(f"{os.path.basename(path)} is an Excel or zip file. Save it as CSV (UTF-8) and use that")
+    if raw[:4] == b"PK\x03\x04":
+        return xlsx_text(path)
+    if raw[:4] == b"\xd0\xcf\x11\xe0":
+        raise Fail(f"{os.path.basename(path)} is an old (.xls) or password-protected Excel file. Save it as .xlsx or CSV "
+                   "without a password and use that")
     if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
         return raw.decode("utf-16")
     if len(raw) > 3 and raw[1:40:2].count(0) > len(raw[1:40:2]) / 3:
@@ -929,14 +1054,51 @@ def read_text(path):
 IN_USE = "{} is open in another program (Excel?) or read-only. Close it and run the same command again"
 
 
+UMASK = os.umask(0)
+os.umask(UMASK)
+
+
+@contextlib.contextmanager
+def locked(path):
+    """One writer at a time. Two colleagues recording an opt-out in the same second must both be kept."""
+    lock, deadline = os.path.realpath(path) + ".lock", time.monotonic() + 20
+    while True:
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            break
+        except FileExistsError:
+            with contextlib.suppress(OSError):
+                if time.time() - os.path.getmtime(lock) > 60:       # its owner stopped half way
+                    os.unlink(lock)
+                    continue
+        except PermissionError:             # Windows says this while the other side is deleting it
+            if not os.access(os.path.dirname(lock), os.W_OK):
+                raise Fail(f"cannot write in the folder of {os.path.basename(path)}. Nothing was recorded there: "
+                           "fix the folder's permissions and run the same command again")
+        if time.monotonic() > deadline:
+            raise Fail(f"{os.path.basename(path)} is being written by someone else. Run the same command again")
+        time.sleep(0.05)
+    try:
+        yield
+    finally:
+        with contextlib.suppress(OSError):
+            os.unlink(lock)
+
+
 def write_file(path, text, bom=False):
     """Write through a temporary file so an interrupted run never leaves half a file."""
-    folder = os.path.dirname(os.path.abspath(path))
+    path = os.path.realpath(path)           # a link to a shared list stays a link
+    folder = os.path.dirname(path)
     os.makedirs(folder, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=folder, prefix=".tmp-")
+    try:
+        fd, tmp = tempfile.mkstemp(dir=folder, prefix=".tmp-")
+    except PermissionError:
+        raise Fail(IN_USE.format(os.path.basename(path)))
     try:
         with os.fdopen(fd, "w", encoding="utf-8-sig" if bom else "utf-8", newline="") as fh:
             fh.write(text)
+        # a temporary file is private to its owner: colleagues who could open the old one can open the new one
+        os.chmod(tmp, os.stat(path).st_mode & 0o777 if os.path.exists(path) else 0o666 & ~UMASK)
         os.replace(tmp, path)
     except BaseException as exc:
         if os.path.exists(tmp):
@@ -985,12 +1147,20 @@ def read_csv(path, lead_columns=False):
     text = csv_text(path)
     if not text.strip():
         return []
-    rows = [r for r in csv.reader(io.StringIO(text), delimiter=csv_delimiter(text))]
+    delimiter = csv_delimiter(text)
+    rows = [r for r in csv.reader(io.StringIO(text), delimiter=delimiter)]
     while rows and not any(c.strip() for c in rows[0]):
         rows.pop(0)
     if not rows:
         return []
     header = column_names(rows[0], lead_columns)
+    if lead_columns:
+        for number, row in enumerate(rows, 1):
+            # whole rows inside one cell: a quote was opened and never closed, and the people after it are lost
+            if any(sum(line.count(delimiter) == len(header) - 1 for line in cell.split("\n")[1:]) > (0 if len(header) > 4 else 2)
+                   for cell in row if "\n" in cell and len(header) > 1):
+                raise Fail(f"{os.path.basename(path)}, row {number}: a quote mark (\") is opened and never closed, so the rows "
+                           "after it are read as one cell. Remove it and run again")
     exact = [key_of(h) for h in rows[0]]
     # two columns may mean the same thing (Phone and Mobile): the exact name first, then the first one filled
     order = sorted(range(len(header)), key=lambda i: header[i] != exact[i])
@@ -1183,6 +1353,8 @@ def rep_language(ws, cfg):
                 lang = str(locale.get("rep_language") or locale.get("language") or "").lower()
             except (ValueError, AttributeError):
                 lang = ""
+    if not lang:                            # nobody said: the language they described their business in
+        lang = "ar" if arabic_share(str(cfg["offer"].get("one_liner") or "")) > 0.5 else "en"
     return "ar" if lang.startswith("ar") or "arab" in lang or "egypt" in lang else "en"
 
 
@@ -1254,11 +1426,11 @@ def lead_source_path(ws, explicit=None):
         if not os.path.exists(explicit):
             raise Fail(f"lead file not found: {explicit}")
         return explicit
-    for name in ("lead-sheet.csv", "leads.csv"):
+    for name in ("lead-sheet.csv", "leads.csv", "leads.xlsx"):
         path = os.path.join(ws, name)
         if os.path.exists(path) and read_csv(path, lead_columns=True):
             return path
-    raise Fail("no leads found. Put them in lead-sheet.csv (the ai-sdr sheet) or leads.csv, or pass --in FILE")
+    raise Fail("no leads found. Put them in lead-sheet.csv (the ai-sdr sheet), leads.csv or leads.xlsx, or pass --in FILE")
 
 
 def different_people(a, b):
@@ -1397,8 +1569,10 @@ def read_exclusions(ws):
     rows, shared = exclusion_rows(os.path.join(ws, "exclusions.csv")), shared_exclusions(ws)
     if shared and not os.path.exists(shared):       # going on without it would write to people who said stop to a colleague
         raise Fail(f"the shared do-not-contact list was not found: {shared} (compliance.shared_exclusions)")
-    if shared:
-        rows = rows + exclusion_rows(shared)
+    return exclusion_index(rows + (exclusion_rows(shared) if shared else []))
+
+
+def exclusion_index(rows):
     index = {"email": {}, "domain": {}, "company": {}, "linkedin": {}, "phone": [], "person": {}}
     for row in rows:
         kind = key_of(row.get("type")) or "excluded"
@@ -1604,6 +1778,25 @@ def tone_for(cfg, code, channel, override=""):
 
 BAD_EMAIL = ("invalid", "undeliverable", "not_found", "not_valid", "guess", "bounce", "disposable", "do_not_mail",
              "spamtrap", "spam_trap", "abuse", "blocked")
+NOTE_NOT = r"(?<!not )(?<!not a )(?<!not an )(?<!never )(?<!no )(?<!isn't a )(?<!isn't an )(?<!مش )(?<!مو )(?<!ليس )(?<!غير )(?<!كان )"
+NOTE_STOPS = (          # a note in the user's own list that says a first message would be a mistake
+    NOTE_NOT + r"\b(?:existing|current|active|already an?|our) (?:client|customer)\b",
+    NOTE_NOT + r"\b(?:open|live|active) (?:deal|opportunity)\b", r"\bin negotiation\b", r"\bproposal sent\b",
+    r"\b(?:do not|don't|dont|never) (?:contact|call|write|e-?mail|message)\b", r"\bunsubscribed\b", r"\bnot interested\b",
+    r"\basked (?:us |me )?(?:to stop|not to)\b", r"\brefused\b",
+    NOTE_NOT + r"(?<!\w)(?:عميل|عميله|عميلنا|زبون|زبونه|زبوننا)(?: ?(?:حالي|حاليه|عندنا|قديم|لينا|لنا|معانا|معنا|فعلي))(?!\w)",
+    NOTE_NOT + r"(?<!\w)(?:عميلنا|عميلتنا|زبوننا|من عملائنا|من عملاءنا|متعاقدين معانا|شغالين معانا|بيشتغلوا معانا)(?!\w)",
+    r"(?<!\w)(?:صفقه|عرض سعر|عرض) (?:مفتوح|مفتوحه|شغال|شغاله|اتبعت|مبعوت)(?!\w)", r"(?<!\w)(?:بنتفاوض|في التفاوض)(?!\w)",
+    r"(?<!\w)(?:رفض|رفضت|رفضوا|زعلان|زعلانه)(?!\w)",
+    r"(?<!\w)(?:طلب|طلبت|قال|قالت|قالوا).{0,15}(?:ما ?(?:ا|ن|ح|ت)?كلم|ما ?نتواصل|عدم التواصل|بلاش|مش مهتم|ما ?ابعت|ما ?نبعت)",
+    r"(?<!\w)(?:لا تتواصل|ممنوع التواصل|بلاش نكلم|بلاش تكلم|ما ?نكلم|ما ?تكلم|ما ?حدش يكلم|محدش يكلم)", r"(?<!\w)مش مهتم")
+
+
+def note_that_stops(lead):
+    """The words in the list's own notes that say this is a client, an open deal or someone who said no."""
+    return search_any(NOTE_STOPS, fold(lead.get("handoff_note")))
+
+
 # a status that says the person refused mail, not that the address is wrong
 REFUSED_EMAIL = ("unsubscrib", "opted_out", "opt_out", "do_not_contact", "complain")
 
@@ -1612,9 +1805,28 @@ def refused_mail(lead):
     return any(word in key_of(lead.get("email_status")) for word in REFUSED_EMAIL)
 
 
-def relationship_of(lead, override):
-    """What the rep recorded, in words. "No", "FALSE" or "-" in the column is not a relationship."""
+# words that say there is no relationship, or only where the name was found. Text here opens WhatsApp and
+# stands for consent, so what is not clearly a yes is a question for the rep (relationship_unclear).
+NO_RELATIONSHIP = (
+    r"\b(?:no|not|never|none|nobody|without|yet|cold|stranger|unknown|haven't|havent|hasn't|didn't|didnt|don't|dont|isn't|wasn't)\b",
+    r"\b(?:found|scraped|sourced|exported|bought|purchased|pulled)\b.{0,20}\b(?:on|from|via|off|list|database|online|google|web)\b",
+    r"\b(?:apollo|zoominfo|lusha|hunter\.io|rocketreach|sales navigator|lead list|data ?base|new lead)\b",
+    r"(?<!\w)(?:لا|لم|لن|مش|مو|موب|مب|غير|بدون|مفيش|مافيش|مافي|ماكو|لسه|لسا|ليس|محدش|ولا)(?!\w)",
+    r"(?<!\w)ما ?(?:ا|ن|ب|ت|ي)?(?:عرف|تواصل|تكلم|كلم|تقابل|قابل|سبق|رد)\w*", r"(?<!\w)(?:معرفوش|معرفهوش|نعرفوش|معرفهاش|معرفناش|متكلمناش)(?!\w)",
+    r"(?<!\w)(?:لقيت\w*|جبت\w*|طلعت\w*) .{0,20}(?:من|علي|في)(?!\w)", r"(?<!\w)(?:بارد|كولد|عميل جديد|ليد جديد|قاعده بيانات)(?!\w)")
+
+
+def relationship_doubt(lead, override):
+    """The words in the relationship column, when they do not say that this person knows the sender."""
     text = str(override.get("relationship") or lead.get("relationship") or "").strip()
+    return text if len(words_of(text)) > 1 and search_any(NO_RELATIONSHIP, fold(text)) else ""
+
+
+def relationship_of(lead, override):
+    """What the rep recorded, in words. "No", "FALSE", "-" or "not contacted yet" is not a relationship."""
+    text = str(override.get("relationship") or lead.get("relationship") or "").strip()
+    if search_any(NO_RELATIONSHIP, fold(text)):
+        return ""
     key = key_of(text)
     if not key or key in ("no", "false", "n", "0", "none", "null", "na", "n_a", "never", "not_yet", "unknown", "cold", "لا",
                           "لا_يوجد", "مفيش", "لا_توجد", "stranger", "no_relationship", "no_contact"):
@@ -1873,7 +2085,8 @@ def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=F
         lead["country_code"] = country_code(lead.get("country"))
 
         def skip(reason):
-            skipped.append({"lead_id": lid, "company": lead.get("company", ""), "reason": reason})
+            skipped.append({"lead_id": lid, "company": lead.get("company", ""), "contact_name": lead.get("contact_name", ""),
+                            "reason": reason})
             if lead.get("listed_id"):
                 skipped[-1]["listed_id"] = lead["listed_id"]
 
@@ -1918,7 +2131,14 @@ def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=F
             continue
         flags = []
         override = overrides.get(fold(lid)) or overrides.get(fold(lead.get("listed_id")), {})
+        # ai-sdr has already checked its sheet against the CRM, and its notes are written for the rep
+        if os.path.basename(source_path) != "lead-sheet.csv" and note_that_stops(lead) and not override.get("relationship"):
+            skip("note_says_stop")
+            skipped[-1]["note"] = lead["handoff_note"]
+            continue
         known = relationship_of(lead, override)
+        if relationship_doubt(lead, override):
+            flags.append("relationship_unclear")
         if lead["country_code"] in consent and not known:
             if consent_skip:
                 skip("consent_market")
@@ -1988,6 +2208,7 @@ def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=F
         "sender": {k: sender.get(k, "") for k in ("name", "first_name", "title", "company", "website", "signature")},
         "offer": cfg["offer"],
         "leads": briefs, "skipped": skipped, "waiting_for_next_run": waiting,
+        "others_on_the_list": [{k: lead.get(k, "") for k in ("lead_id", "company", "contact_name")} for lead in leads],
         "summary": {"leads_read": len(leads), "briefs": len(briefs), "skipped": len(skipped),
                     "waiting_for_next_run": len(waiting),
                     "messages_to_write": sum(1 for b in briefs for c in b["channels"] if c["action"] == "write"),
@@ -2102,6 +2323,9 @@ def fold_lines(text):
 
 def check_drafts(cfg, briefs, drafts, closed=None):
     by_lead = {b["lead_id"]: b for b in briefs.get("leads", [])}
+    # everyone else on the list, briefed or not, with what a message that names them would hold
+    off_brief = [(x, core_company(x.get("company")) or "\n", " ".join(fold(w) for w in name_parts(x.get("contact_name"))[2]) or "\n")
+                 for x in briefs.get("others_on_the_list", []) if x["lead_id"] not in by_lead]
     rules = cfg["language_rules"]
     closed = closed or {}
     extra_banned = [fold(p) for p in as_list(rules.get("extra_banned_phrases"))]
@@ -2277,7 +2501,7 @@ def check_drafts(cfg, briefs, drafts, closed=None):
         opening = re.sub(r"(?:صباح|مساء) (?:الخير|النور|الورد)|السلام عليكم", " ", re.sub(r"^\W*(?:يا )?هلا(?: والله| وغلا)?(?!\w)", " ", greeted_name(body)))
         cited = " ; ".join(fold(f["text"]) for f in good)
         plain = folded.replace("vision 2030", " ")
-        for other in briefs.get("leads", []):
+        for other in briefs.get("leads", []) + [x for x, company, name in off_brief if company in plain or name in plain]:
             if other["lead_id"] == lid:
                 continue
             mine, theirs = core_company(brief["company"]), core_company(other["company"])
@@ -2291,6 +2515,8 @@ def check_drafts(cfg, briefs, drafts, closed=None):
             their_name = " ".join(fold(w) for w in their_words)
             if len(their_words) > 1 and not set(words_of(their_name)) <= own_words and contains_phrase(folded, their_name):
                 err("other_lead_mentioned", other["contact_name"])
+            if "grade" not in other:        # a long list holds every first name there is: only the full name counts
+                continue
             unsure = script_of(their_first) != script_of(brief["first_name"])
             if len(their_first) >= 3 and not unsure and not set(words_of(their_first)) & own_words and contains_phrase(
                     opening, fold(their_first)) and fold(their_first) != "علي":
@@ -2300,7 +2526,10 @@ def check_drafts(cfg, briefs, drafts, closed=None):
         said = [c for c in CLICHES if fold(c) in folded]
         if said:
             warn("cliche_opener", said[0])
-        if channel == "email" and first_sentence_after_greeting(body).startswith(SELF_FIRST):
+        opener = first_sentence_after_greeting(body)
+        if channel == "email" and opener.startswith(SELF_FIRST) and not re.match(
+                r"i(?:'m| am) (?:writing|reaching out|getting in touch)(?: to you)? (?:because|as|since) (?:you|your|" +
+                re.escape(core_company(brief["company"]) or "you") + ")", opener):
             warn("self_first_opener", "the first sentence is about the sender, not the reader")
         questions = folded_body.count("?")
         if questions > (2 if channel == "email" else 1):
@@ -2496,7 +2725,7 @@ def cmd_validate(args):
         voice = os.path.join(ws, "voice.md")
         if not os.path.exists(voice):
             warnings.append("voice.md is missing: run init")
-        elif "_template: true" in read_text(voice):
+        elif re.search(r"^_template:\s*true", read_text(voice), re.M):
             warnings.append("voice.md is still the template: fill it in setup step 3")
         known = set()
         try:
@@ -2569,7 +2798,7 @@ def cmd_brief(args):
         stored["leads"] = [b for b in earlier.get("leads", []) if b["lead_id"] not in fresh] + briefs["leads"]
         stored["skipped"] = [s for s in earlier.get("skipped", []) if s["lead_id"] not in fresh] + briefs["skipped"]
     write_file(briefs_path(ws, run_date), json.dumps(stored, ensure_ascii=False, indent=2) + "\n")
-    out = dict(briefs)
+    out = {k: v for k, v in briefs.items() if k != "others_on_the_list"}       # for the check, not for the reader
     out["briefs_file"] = briefs_path(ws, run_date)
     return out
 
@@ -2675,24 +2904,13 @@ def cmd_commit(args):
         messages = [earlier.get((r.get("lead_id"), r.get("channel"))) or page_from_sheet(r, LABELS[lang]) for r in previous]
         messages += [page_message(f, LABELS[lang]) for f in filed]
         messages.sort(key=lambda m: bool(m["hold"]))        # what can go today comes first
-        write_file(page_file, render_page(lang, run_date.isoformat(), messages))
+        write_file(page_file, render_page(lang, run_date.isoformat(), messages, page_id(page_file)))
     else:
         pack_path = sheet_path = page_file = ""
     if filed or any(r.get("status") == "replaced" for r in log):
         write_log(ws, log)
     for day, gone in moved.items():         # one live draft per message: take the old one out of its own day's files
-        old_pack, old_sheet = (os.path.join(ws, "outreach", day + ext) for ext in (".md", ".csv"))
-        if os.path.exists(old_pack):
-            write_file(old_pack, drop_sections(read_text(old_pack), gone, keep_held=True) + "\n")
-        rows = read_csv(old_sheet)
-        if rows:
-            write_csv(old_sheet, list(rows[0]), [r for r in rows if (r.get("lead_id"), r.get("channel")) not in {
-                (g["row"]["lead_id"], g["row"]["channel"]) for g in gone}], bom=True)
-        messages = read_page(page_path(ws, day))
-        if messages:
-            for g in gone:
-                messages.pop((g["row"]["lead_id"], g["row"]["channel"]), None)
-            write_file(page_path(ws, day), render_page(rep_language(ws, cfg), day, list(messages.values())))
+        take_out(ws, cfg, day, [g["row"] for g in gone])
     return {"ok": not held, "date": run_date.isoformat(),
             "filed": [{"lead_id": f["row"]["lead_id"], "channel": f["row"]["channel"], "company": f["row"]["company"],
                        "warnings": f["result"]["warnings"]} for f in filed],
@@ -2702,6 +2920,20 @@ def cmd_commit(args):
                         "not_written_yet": report["summary"]["not_written_yet"]},
             "page": page_file, "pack": pack_path, "sheet": sheet_path, "sent": 0,
             "note": "Nothing was sent. The page, the pack and the sheet hold drafts for a person to send."}
+
+
+def take_out(ws, cfg, day, rows):
+    """Remove these messages from one day's page, pack and sheet, so that nobody sends them from there."""
+    gone = {(r["lead_id"], r["channel"]) for r in rows}
+    pack, sheet, page = (os.path.join(ws, "outreach", day + ext) for ext in (".md", ".csv", ".html"))
+    if os.path.exists(pack):
+        write_file(pack, drop_sections(read_text(pack), [{"row": r} for r in rows], keep_held=True) + "\n")
+    held = read_csv(sheet)
+    if held:
+        write_csv(sheet, list(held[0]), [r for r in held if (r.get("lead_id"), r.get("channel")) not in gone], bom=True)
+    messages = read_page(page)
+    if messages.keys() & gone:
+        write_file(page, render_page(rep_language(ws, cfg), day, [m for k, m in messages.items() if k not in gone], page_id(page)))
 
 
 def drop_sections(text, filed, keep_held=False):
@@ -2771,7 +3003,7 @@ def render_pack(L, run_date, filed, held, briefs, previous_text):
         used = [x for x in brief["facts"] if x["id"] in row["facts_used"].split()]
         if used:
             lines.append(f"**{L['facts']}:**")
-            lines += [f"- `{x['id']}` {x['text']}" + (f" ({x['source']}"
+            lines += [f"- `{x['id']}` {fact_shown(x, L)[0]}" + (f" ({fact_shown(x, L)[1]}"
                       + (f", {x['date']}" if x.get("date") else "") + ")" if x.get("source") else "") for x in used]
             lines.append("")
         notes = [w for w in f["result"]["warnings"] if w not in ("consent_market", "whatsapp_on_hold")]    # said already
@@ -2799,11 +3031,27 @@ def read_page(path):
     """The messages an earlier commit put on the day's page, by (lead, channel)."""
     if not os.path.exists(path):
         return {}
-    held = re.search(r'<script type="application/json" id="messages">(.*?)</script>', read_text(path), re.S)
+    held = re.search(r'<script type="application/json" id="messages"[^>]*>(.*?)</script>', read_text(path), re.S)
     try:
         return {(m["lead_id"], m["channel"]): m for m in json.loads(held.group(1))} if held else {}
     except (ValueError, KeyError, TypeError):
         return {}
+
+
+FACT_LABELS_AR = {"Company": "الشركة", "Industry": "المجال", "Country": "البلد", "Job title": "المنصب",
+                  "Role in the purchase": "دوره في قرار الشراء"}
+SOURCES_AR = {"lead list": "من الـ List", "outreach-config.json": "منك", "rep": "منك"}
+
+
+def fact_shown(fact, L):
+    """(text, source) of a fact as the rep reads it. The brief itself stays in one language for the writer."""
+    text, source = fact["text"], fact.get("source") or ""
+    if L is not LABELS["ar"]:
+        return text, {"outreach-config.json": "you", "rep": "you"}.get(source, source)
+    label, _, rest = text.partition(": ")
+    if fact.get("source") == "lead list" and label in FACT_LABELS_AR:
+        text = f"{FACT_LABELS_AR[label]}: {rest}"
+    return text, SOURCES_AR.get(source, source)
 
 
 def page_message(f, L):
@@ -2814,7 +3062,7 @@ def page_message(f, L):
             "title": brief["title"], "channel": row["channel"], "to": plan["to"] or "", "subject": row["subject"],
             "message": f["body"], "hold": [L[need] for need in plan.get("hold") or []],
             "link": "" if plan.get("hold") else send_link(row["channel"], plan["to"], row["subject"], f["body"]),
-            "why": f["why"], "facts": [[x["text"], x.get("source") or "", x.get("date") or ""] for x in used],
+            "why": f["why"], "facts": [[*fact_shown(x, L), x.get("date") or ""] for x in used],
             "notes": [warning_text(w, f["result"]["details"].get(w), L) for w in f["result"]["warnings"]
                       if w not in ("consent_market", "whatsapp_on_hold")],
             "consent": "consent_market" in f["result"]["warnings"]}
@@ -2829,7 +3077,14 @@ def page_from_sheet(row, L):
             "why": "", "facts": [], "notes": [], "consent": "consent_market" in row.get("read_before_sending", "")}
 
 
-def render_page(lang, day, messages):
+def page_id(path):
+    """What keeps one page's ticks apart from another's in the same browser: two senders on one laptop can
+    hold the same lead on the same day. It is made once and stays with the page."""
+    hit = re.search(r'id="messages" data-page="(\w+)"', read_text(path)) if os.path.exists(path) else None
+    return hit.group(1) if hit else secrets.token_hex(6)
+
+
+def render_page(lang, day, messages, ident):
     """One file the rep opens on a phone: read, copy, open, and tick what happened. It has no network
     calls; everything from the lead list is escaped, because a company name is somebody else's text."""
     L, W, esc = LABELS[lang], PAGE_WORDS[lang], html.escape
@@ -2878,7 +3133,7 @@ def render_page(lang, day, messages):
     channels = [c for c in CHANNELS if any(m["channel"] == c for m in messages)]
     filters = [("all", W["all"], len(messages))] + [(c, W[c], sum(m["channel"] == c for m in messages)) for c in channels]
     fill = {
-        "lang": lang, "dir": "rtl" if lang == "ar" else "ltr", "date": day, "title": esc(f"{W['title']}: \u200e{day}"),
+        "page_id": ident, "lang": lang, "dir": "rtl" if lang == "ar" else "ltr", "date": day, "title": esc(f"{W['title']}: \u200e{day}"),
         "counts": esc(W["counts"].format(ready=len(messages) - on_hold, hold=on_hold)), "nothing": esc(L["nothing"]),
         "consent": f'<p class="note">{esc(L["consent"].format(("، " if lang == "ar" else ", ").join(consent)))}</p>' if consent else "",
         "filter": esc(W["filter"]),
@@ -2926,11 +3181,11 @@ def apply_mark(log, lead, channel, status, when, note):
         row["reply_date"] = when
     if note and note not in row.get("note", ""):
         row["note"] = (row.get("note", "") + " " + note).strip()
-    if status == "opted_out":
+    if status in STAYS_AWAY:                # the answer is the person's, whatever the channel
         for other in rows:
-            if other.get("status") in ("drafted", "approved"):
+            if other is not row and other.get("status") in ("drafted", "approved"):
                 other["status"] = "skipped"
-                other["note"] = (other.get("note", "") + " not to be sent: opted out").strip()
+                other["note"] = (other.get("note", "") + f" not to be sent: {STAYS_AWAY[status]}").strip()
     return "ok", row
 
 
@@ -2959,18 +3214,18 @@ def same_person(a, b):
 
 
 def do_not_contact(ws, opted):
-    """Add each (lead_id, date, channel, log row) to exclusions.csv. Returns (added, lead_ids with
+    """Add each (lead_id, date, channel, log row, what they said) to exclusions.csv and the shared list. Returns (added, lead_ids with
     nothing to add: no address, profile or number is known for them)."""
-    path, known = os.path.join(ws, "exclusions.csv"), read_exclusions(ws)
+    path, shared = os.path.join(ws, "exclusions.csv"), shared_exclusions(ws)
     records = past_identities(ws)
     try:
         for lead in load_leads(ws)[0]:
             records.setdefault(lead["lead_id"], []).insert(0, dict(lead, email="; ".join(lead["all_emails"]) or lead["email"]))
     except Fail:
         pass
-    must_be_writable(path, shared_exclusions(ws))
-    new_rows, unknown = [], []
-    for lead_id, when, channel, row in opted:
+    must_be_writable(path, shared)
+    wanted, unknown = [], []
+    for lead_id, when, channel, row, said in opted:
         mine = records.get(lead_id, [])
         # who the message went to decides who opted out; what else is known of that person is added
         person = {k: v for k, v in (log_person(row) if row else dict(mine[0]) if mine else {}).items() if v}
@@ -2988,31 +3243,73 @@ def do_not_contact(ws, opted):
         if not (emails or url or phones or whole):
             unknown.append(lead_id)
             continue
-        listed = ([email_key(e) in known["email"] for e in emails] + ([linkedin_key(url) in known["linkedin"]] if url else [])
-                  + [any(same_phone(p, q) for q, _, _ in known["phone"]) for p in phones])
-        if all(listed) if listed else whole in known["person"]:
-            continue
         number = clean_phone(person.get("phone"), country_code(person.get("country"))) or (phones[0] if phones else "")
         # a dnc row with a company and no person in it would close the whole company
-        new_rows.append({"type": "dnc", "company": company if emails or url or name else "", "domain": "",
-                         "email": "; ".join(emails), "contact_name": name, "linkedin_url": url,
-                         "note": f"opted out {when} ({channel or 'no channel given'})" + (f" phone:{number}" if number else "")})
-        known["email"].update({email_key(e): "dnc" for e in emails})
-        if url:
-            known["linkedin"][linkedin_key(url)] = "dnc"
-        known["phone"] += [(p, "dnc", new_rows[-1]) for p in phones]
-        if whole:
-            known["person"][whole] = "dnc"
-    if new_rows:
-        append_csv(path, EXCLUSION_HEADER, new_rows)
-        if shared_exclusions(ws):
-            append_csv(shared_exclusions(ws), EXCLUSION_HEADER, new_rows)
-    return len(new_rows), unknown
+        wanted.append({"type": "dnc", "company": company if emails or url or name else "", "domain": "",
+                       "email": "; ".join(emails), "contact_name": name, "linkedin_url": url,
+                       "note": f"{said} {when} ({channel or 'no channel given'})" + (f" phone:{number}" if number else "")})
+    added = []
+    if shared:                              # first, and on its own: colleagues depend on it, and one list is no proof of the other
+        if not os.path.exists(shared):
+            raise Fail(f"the shared do-not-contact list was not found: {shared} (compliance.shared_exclusions)")
+        mine = [{"type": "dnc", "company": r.get("company", ""), "domain": "", "email": r.get("email", ""),
+                 "contact_name": r.get("contact_name", ""), "linkedin_url": r.get("linkedin_url", ""),
+                 "note": r.get("handoff_note", "") + "".join(f" phone:{p}" for p in phones_in(r.get("phone")))}
+                for r in exclusion_rows(path) if key_of(r.get("type")) in PERSON_KINDS and not protects_nobody(r)]
+        added = add_missing(shared, mine + wanted)
+    here = add_missing(path, wanted)
+    return len({json.dumps(r, sort_keys=True) for r in here + [r for r in added if r in wanted]}), unknown
+
+
+def add_missing(path, wanted):
+    """Append the people who are not on this list yet. Read and written under one lock."""
+    with locked(path):
+        known, new_rows = exclusion_index(exclusion_rows(path)), []
+        for row in wanted:
+            emails, url, phones = emails_in(row["email"]), row["linkedin_url"], row_phones(dict(row, handoff_note=row["note"]))
+            whole = person_key(row["contact_name"], row["company"])
+            listed = ([email_key(e) in known["email"] for e in emails]
+                      + ([linkedin_key(url) in known["linkedin"]] if url else [])
+                      + [any(same_phone(p, q) for q, _, _ in known["phone"]) for p in phones])
+            if all(listed) if listed else whole in known["person"]:
+                continue
+            new_rows.append(row)
+            known["email"].update({email_key(e): "dnc" for e in emails})
+            if url:
+                known["linkedin"][linkedin_key(url)] = "dnc"
+            known["phone"] += [(p, "dnc", row) for p in phones]
+            if whole:
+                known["person"][whole] = "dnc"
+        if new_rows:
+            append_csv(path, EXCLUSION_HEADER, new_rows)
+        return new_rows
+
+
+def read_results(path):
+    """What "Copy my results" copied, saved as it is, or a day's sheet, or a list typed by hand. The page's
+    title line, a code fence or a sentence around the table is passed over; a table that is not there is an
+    error, because one of its lines may be a person asking not to be written to again."""
+    text = csv_text(path)
+    lines = text.split("\n")
+    for at, line in enumerate(lines[:30]):
+        names = {key_of(c) for c in line.split(csv_delimiter(line))}
+        if "status" in names and names & {"lead_id", "id"}:
+            body = "\n".join(lines[at:])
+            delimiter = csv_delimiter(body)
+            table = [r for r in csv.reader(io.StringIO(body), delimiter=delimiter) if any(c.strip() for c in r)]
+            header = ["lead_id" if key_of(h) == "id" else key_of(h) for h in table[0]]
+            rows = [{h: unsafe_cell(row[i].strip()) if i < len(row) else "" for i, h in enumerate(header)} for row in table[1:]
+                    if not row[0].strip().startswith("```")]
+            if not rows:
+                raise Fail(f"{os.path.basename(path)} has the column names and no results under them. Nothing was recorded")
+            return rows
+    raise Fail(f"{os.path.basename(path)} has no line with the column names lead_id and status "
+               "(lead_id,channel,status,date). Nothing was recorded")
 
 
 def cmd_mark(args):
     ws = args.workspace
-    load_config(ws)
+    cfg = load_config(ws)
     log = read_log(ws)
     if not log and key_of(args.status) != "opted_out" and not args.infile:
         raise Fail("outreach-log.csv is empty: nothing has been drafted yet")
@@ -3023,7 +3320,7 @@ def cmd_mark(args):
     if args.infile and not os.path.exists(args.infile):
         raise Fail(f"file not found: {args.infile}")
     if args.infile:
-        for row in read_csv(args.infile):
+        for row in read_results(args.infile):
             if key_of(row.get("status")) in ("", "drafted", "on_hold"):     # the day's sheet, row not touched
                 unchanged += 1
                 continue
@@ -3036,6 +3333,7 @@ def cmd_mark(args):
     else:
         raise Fail("give --lead, --status (and --channel), or --in updates.csv")
     applied, refused, opted, unproven = [], [], [], []
+    before = {id(r): r.get("status") for r in log}
     known_leads = None
     for lead, channel, status, when, note in updates:
         status = STATUS_NAMES.get(key_of(status), key_of(status))
@@ -3054,7 +3352,9 @@ def cmd_mark(args):
                     pass
             outcome = "ok" if lead in known_leads else outcome
         if key_of(status) == "opted_out" and outcome in ("ok", "already_opted_out"):
-            opted.append((lead, when, channel or (row or {}).get("channel", ""), row))
+            opted.append((lead, when, channel or (row or {}).get("channel", ""), row, "opted out"))
+        elif key_of(status) == "negative" and row and outcome in ("ok", "already_negative"):
+            opted.append((lead, when, row.get("channel", ""), row, "said no"))
         (applied if outcome == "ok" else refused).append(
             {"lead_id": lead, "channel": channel, "status": key_of(status), "result": outcome})
         if outcome == "ok" and row and "whatsapp_on_hold" in (row.get("warnings") or "").split() \
@@ -3064,8 +3364,17 @@ def cmd_mark(args):
     added, unknown = do_not_contact(ws, opted) if opted else (0, [])
     if applied:
         write_log(ws, log)
+    withdrawn = {}                          # drafts that must not go any more leave the page they could be sent from
+    for r in log:
+        if r.get("status") in ("skipped", "opted_out") and before.get(id(r)) in ("drafted", "approved") \
+                and re.search("not to be sent|opted_out", r.get("note", "") + r["status"]) and parse_date(r.get("date")):
+            withdrawn.setdefault(parse_date(r["date"]).isoformat(), []).append(r)
+    for day, rows in withdrawn.items():
+        take_out(ws, cfg, day, rows)
     result = {"ok": not refused and not unknown, "applied": applied, "not_applied": refused,
               "added_to_do_not_contact": added}
+    if withdrawn:
+        result["taken_off_the_page"] = [{"lead_id": r["lead_id"], "channel": r["channel"]} for rows in withdrawn.values() for r in rows]
     if unchanged:
         result["rows_without_a_new_status"] = unchanged
     if unknown:

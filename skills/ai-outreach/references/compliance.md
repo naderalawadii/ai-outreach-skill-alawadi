@@ -86,7 +86,8 @@ user should not assume the answer is no. Options to put to the user:
 1. Ask counsel, and record the answer in `setup.open_items`.
 2. Start with people who have a reason to expect the message: inbound
    leads, event contacts, referrals, past customers. Record each in
-   `relationship`.
+   `relationship`. For someone who only wants to know what to do tomorrow, this is
+   the whole advice, in one line: "ابدأ باللي يعرفوك أو حد رشّحك ليهم".
 3. Use the first touch to ask permission rather than to pitch: a short note
    that says who you are, why them, and asks whether you may send details.
 4. Set `consent_markets_action` to `skip`.

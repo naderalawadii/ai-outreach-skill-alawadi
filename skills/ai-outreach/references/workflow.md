@@ -35,7 +35,7 @@ not run (a missing file, bad JSON, a bad config).
 | `brief [--date D] [--limit N] [--lead ID] [--channel C] [--in FILE] [--redo]` | Decides who gets a message, on which channel, in which tone, with which facts. Writes `outreach/briefs-<date>.json`. |
 | `check --in drafts.json [--date D]` | Checks drafts against that date's briefs. Changes nothing. |
 | `commit --in drafts.json [--date D] [--redo]` | Checks again, files the clean drafts in `outreach-log.csv`, writes the pack and the sheet, holds back drafts with errors. |
-| `mark --lead ID --status S [--channel C] [--date D] [--note T]` | Records what happened to a message. Also `mark --in updates.csv`. |
+| `mark --lead ID --status S [--channel C] [--date D] [--note T]` | Records what happened to a message. Also `mark --in FILE`: the page's copied results as they are, or a CSV. Fails (exit 2) when the file holds no results it can read, so that a request to stop is never lost quietly. |
 | `stats` | Counts and rates from `outreach-log.csv`. |
 
 `--date` is the run date (`2026-03-10`); it defaults to today. Use the same
@@ -86,6 +86,7 @@ first.
 |---|---|
 | `no_company_or_name` | The row has neither a company nor a contact name |
 | `text_damaged` | The name or the company is `????`: the Arabic was lost when the list was saved. Export it again as "CSV UTF-8" |
+| `note_says_stop` | The list's own notes call this person a client or an open deal, or say not to write ("عميل حالي", "do not contact"). The entry carries the `note`. Ask the user: add the person to `exclusions.csv`, or, if writing is right, say why in `relationship` in `outreach-overrides.csv`, or correct the note. Not applied to ai-sdr's `lead-sheet.csv`, whose notes are written for the rep |
 | `tier_not_in_audience` | The lead's tier is not in `audience.tiers` (nurture, for example) |
 | `excluded:<type>` | The person, their domain or their company is in `exclusions.csv` (`dnc`, `client`, `competitor` ...). `excluded:unsubscribed`: the list's `email_status` says they refused mail |
 | `country_blocked` | The country is in `compliance.never_contact_countries` |
@@ -129,6 +130,7 @@ first.
 | `tier_unknown` | The list has no tier; the lead is treated as eligible |
 | `country_unknown` | The country is empty or not recognised; `tone.default` applies |
 | `similar_to_excluded` | The company's name is close to one in `exclusions.csv`: ask the user whether it is the same company before writing |
+| `relationship_unclear` | The relationship column has words that deny one, or only say where the name was found ("not contacted yet", "found on Apollo", "لسه ماكلمتوش"). It is treated as no relationship: ask the user how they know the person |
 | `lead_id_reused` | The list gives this `lead_id` to somebody else already in the log or higher in the list (rows numbered from 1 again, one id per company). This lead gets an id of its own; the list's id is in `listed_id` |
 | `no_contact_name` | No person's name (or a team's name): address the role or the team |
 | `no_honorific` | No title with the name: do not guess a gendered title (see `tones.md`) |
@@ -254,7 +256,8 @@ and names the file: close it and run the same command again.
   a button to copy it and one to open it in the mail program, WhatsApp or
   LinkedIn; why it says what it says; and what to check. A message on hold has
   neither button. The user taps what happened to each one; the taps stay on
-  that device, and "Copy my results" gives lines that `mark --in` reads.
+  that device, and "Copy my results" gives text that `mark --in` reads as it is,
+  its title line included.
 - `outreach/<date>.md`: the pack. For each message: who it is for, the
   channel and tone, the address, the subject, the message in a copy block
   (with the email signature added), a link that opens it in the mail program
@@ -301,7 +304,7 @@ python scripts/outreach.py mark -w <ws> --in updates.csv     # lead_id,channel,s
 | `sent` | Sent |
 | `replied` | Any reply that is neither clearly positive nor negative |
 | `positive` | Interested, asked a question, agreed to a call |
-| `negative` | Declined |
+| `negative` | Declined. Adds the person to `exclusions.csv` like `opted_out`, because the message promised not to write again |
 | `bounced` | The address did not exist |
 | `opted_out` | Asked not to be contacted: the person is added to `exclusions.csv` as `dnc`, and their other waiting drafts become `skipped` |
 | `skipped` | The rep decided not to send it; the lead may be briefed again. Not possible once it was sent |
@@ -346,7 +349,7 @@ template's value.
 | Key | Meaning |
 |---|---|
 | `_template` | `true` until setup is finished; `validate` fails while it is true |
-| `rep_language` | `ar` or `en`: the language of the pack's labels. Empty: taken from ai-sdr's config, else English |
+| `rep_language` | `ar` or `en`: the language of the page and the pack. Empty: taken from ai-sdr's config, else from the language `offer.one_liner` is written in |
 | `sender.name`, `sender.first_name`, `sender.title`, `sender.company`, `sender.website` | Who writes |
 | `sender.names`, `sender.company_names` | Every accepted spelling of the sender and the company, in Arabic and English. A WhatsApp draft must contain one of them. |
 | `sender.signature` | Added to the end of every email by `commit` |
@@ -382,7 +385,7 @@ template's value.
 | `compliance.consent_markets_action` | `flag` or `skip` |
 | `compliance.optout_required_countries` | Countries where the opt-out is required even if `channels.email.optout` is weaker |
 | `compliance.never_contact_countries` | Countries to skip entirely |
-| `compliance.shared_exclusions` | A do-not-contact CSV that several senders share (a path, absolute or from the workspace; a synced Drive or OneDrive folder works). It is read together with this workspace's `exclusions.csv`, and an opt-out recorded here is written to both, so nobody writes to a person who said stop to a colleague. If the file cannot be found, nothing is briefed |
+| `compliance.shared_exclusions` | A do-not-contact CSV that several senders share (a path, absolute or from the workspace; a synced Drive or OneDrive folder works). It is read together with this workspace's `exclusions.csv`, and an opt-out recorded here is written to both, so nobody writes to a person who said stop to a colleague. The shared list is written first, one writer at a time (a `.lock` file beside it for a moment), and anybody this workspace had on its own list and the shared one lacks is added to it then. Colleagues need write access to the folder. A lock cannot reach across two computers on a drive that syncs later, so on such a drive check now and then that the last opt-outs are there. If the file cannot be found, nothing is briefed |
 | `setup.steps`, `setup.open_items` | Setup progress and open questions; not read by the script |
 
 Countries may be written as a code, a name or a calling code (`SA`, `KSA`,
@@ -435,7 +438,12 @@ How values are read:
   "LinkedIn post" is not a source.
 
 Files may be UTF-8, UTF-16 or Windows Arabic, comma, semicolon, tab or pipe
-separated: what a spreadsheet saves. Save an Excel file as CSV first.
+separated: what a spreadsheet saves. An Excel file (`.xlsx`) is read as it is,
+as `leads.xlsx` in the workspace or with `--in`: the first sheet that has a column
+the script knows, with a title above the table passed over, dates read as dates
+and formulas as the value Excel last showed. An old `.xls` or a file with a
+password has to be saved again. A quote mark that opens and never closes stops the
+run and names the row, because the people after it would be lost.
 
 ## The exclusions list
 

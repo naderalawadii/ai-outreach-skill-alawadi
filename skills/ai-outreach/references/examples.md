@@ -25,6 +25,7 @@ repository, and can be run through the script.
 9. A signal that may not be used
 10. Written ahead, WhatsApp, `ar-SA`: on hold until they agree
 11. From grade B to grade A: a reason found in five minutes
+12. Four other trades, four other questions
 
 ---
 
@@ -340,3 +341,53 @@ angle `hiring`:
 > وش يحدّ من الشغل الجديد أكثر: قلة الفرص، ولا وقت تجهيز العروض؟
 
 The writing did not get better. The reason did.
+
+## 12. Four other trades, four other questions
+
+Nothing above ties this skill to sales software. The senders here sell cleaning,
+packaging, bookkeeping and hiring. Look at the last question in each: it is not
+"who handles this at your company", which helps only the seller. It is something
+the reader can use whether they buy or not.
+
+**Commercial cleaning to a hotel, email, `ar-GULF`.** Signal: the hotel opens a
+second building in March (its own news page, dated last week).
+
+> أستاذ راشد، السلام عليكم ورحمة الله
+>
+> قرأت أن المبنى الثاني عندكم يفتتح في مارس.
+>
+> أغلب الفنادق توظف فريق النظافة قبل الافتتاح بأسبوعين، ويضيع الأسبوع الأول في
+> بقايا التشطيب بدل تجهيز الغرف. إحنا نستلم المبنى من المقاول ونسلمه جاهزًا للضيوف.
+>
+> عندي قائمة استلام من صفحة واحدة، تنفعكم حتى لو فريقكم هو اللي ينظف. أرسلها لك؟
+
+**Packaging to a food producer, email, `ar-EG`.** Signal: they started exporting
+to Germany (trade press, two weeks old).
+
+> أستاذة هالة، أهلًا بحضرتك
+>
+> قريت إنكم بدأتوا تصدروا لألمانيا.
+>
+> أول شحنة لأوروبا غالبًا بتقف على العبوة نفسها قبل المنتج: بيانات ناقصة على
+> الملصق، أو خامة محتاجة شهادة. إحنا بنصنّع عبوات لمصانع أغذية وبنجهز ورقها معاها.
+>
+> تحبي أراجع صورة العبوة الحالية وأقولك لو فيه حاجة ناقصة؟
+
+**Bookkeeping to a restaurant owner they know, WhatsApp, `ar-EG`.** Relationship:
+a supplier introduced them at his branch in Maadi.
+
+> أستاذ تامر، معاك ندى من دفتر، اتقابلنا مع أستاذ وليد في فرع المعادي. قلتلي إن
+> جرد آخر الشهر بياخد منكم يومين. عندي Sheet جاهز لجرد المطاعم بيقصّر الموضوع،
+> أبعتهولك تجربه على فرع واحد؟
+
+**Hiring to a software company, LinkedIn message, `en`.** Signal: the same
+backend role reposted, still open today.
+
+> Hi Priya, your senior backend role has been up again since Monday. When a role
+> like that is reposted, it is usually the salary band or the second interview
+> that loses people, not the number of applicants. I recruit backend engineers.
+> Which of the two is it for you? I can tell you what I see others doing.
+
+Each has the shape of example 1: their news, what it tends to mean, what the
+sender does, one question. Every offer (the checklist, the photo review, the
+sheet) has to be real: it goes in `proof_points` before a message may promise it.

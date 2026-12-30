@@ -83,12 +83,14 @@ do not explain the skill and do not start an interview. Say one line on what
 they will get, then ask for the two things a first message needs, in one
 message they can answer in one message:
 
-> ابعتلي حاجتين وهكتبلك أول رسالة دلوقتي: (1) بتبيع إيه ولمين، في جملة، ولو
-> عندك موقع حط اللينك. (2) عميل واحد عايز توصله: اسمه، منصبه، شركته، وأي خبر
-> عنهم. Screenshot ينفع.
+> ابعتلي حاجتين وهكتب أول رسالة دلوقتي:
+> 1. اسمك واسم شركتك، وبتبيع إيه ولمين.
+> 2. عميل واحد: اسمه، شغلته، شركته، وأي خبر عنهم (Screenshot ينفع). وهتوصله
+>    إزاي: واتساب ولا إيميل ولا LinkedIn؟ ولو واتساب، تعرفه منين؟
 
-Write that message (Instant), then offer the next step in one line: the same
-thing for their whole list. Value first, setup second.
+Skip whatever they have already told you. Write that message (Instant), then
+offer the next step in one line: "ابعتلي ملف العملاء زي ما هو، Excel عادي،
+وأكتبلهم كلهم". Value first, setup second.
 
 ## Which mode
 
@@ -120,7 +122,7 @@ others.
 | `leads.csv` | this skill | the leads when there is no ai-sdr sheet |
 | `exclusions.csv` | shared | read always; this skill only ever adds a do-not-contact row |
 
-The helper script is `scripts/outreach.py` (Python 3.8+, standard library, no
+The helper script is `scripts/outreach.py` (Python 3.9+, standard library, no
 network). Every command takes `-w <workspace>` and prints JSON. The full
 reference, with every flag and config key, is `references/workflow.md`.
 
@@ -161,8 +163,16 @@ Finish with `outreach.py validate` and fix every error.
 
 Read `references/workflow.md` once per session, then:
 
+0. **Read the list the user gave you, every row and every column, before the
+   first brief.** An Excel file is read as it is: save it in the workspace as
+   `leads.xlsx`, or pass it with `--in`. Never ask the user to convert it. People
+   keep what matters in the notes: a client, an open deal or somebody who said no
+   goes into `exclusions.csv`, and you tell the user who and why. News in the
+   notes goes into `why_now`, with its link and date if there is one.
 1. **Brief.** `outreach.py brief -w <ws> [--date D]`. Read the summary. Tell
-   the user how many leads were skipped and why before writing anything.
+   the user how many leads were skipped and why before writing anything. For
+   `note_says_stop`, read them the `note` and ask; it is their own note that
+   calls this person a client or says not to write.
    When they want one channel only ("واتساب بس"), add `--channel whatsapp`: it
    also reaches leads that already have a draft on another channel.
 2. **Read before writing.** For each brief: the `facts` (only `usable` ones
@@ -182,8 +192,11 @@ Read `references/workflow.md` once per session, then:
    agreed, and tell the user what is missing before it can go
    (`references/channels.md`).
    Leads skipped only because WhatsApp needs a relationship: offer the policy
-   `hold`. Leads with a phone and no other route: list them for a call, with
-   one opening line each.
+   `hold`. Leads with a phone and no other route: a call is the way in. Write
+   each one an opening line to say out loud, and offer `hold` only if the user
+   would rather write.
+   With `relationship_unclear`, the list says something like "not contacted yet":
+   ask how they know the person, in one line for all of them.
    With `similar_to_excluded`, ask the user whether it is the same company
    as the one on the exclusions list before writing.
    You may read the signal's source page to understand it better. A new fact
@@ -212,7 +225,9 @@ Read `references/workflow.md` once per session, then:
 5. **Read it as the recipient.** Before committing, read each message once
    as the person receiving it, on a phone, between two meetings: would you
    know in five seconds why this is for you and what is being asked? If not,
-   rewrite. The script cannot judge this; you must.
+   rewrite. The script cannot judge this; you must. Nor can it judge the
+   truth: "loved your podcast" or "our friend John" passes a clean check. Point
+   at the fact behind every sentence about the reader, or take it out.
 6. **Commit.** `outreach.py commit -w <ws> --in drafts.json`. It files the
    clean drafts in `outreach-log.csv`, writes the pack and the sheet, and
    holds back anything with an error.
@@ -225,10 +240,17 @@ Read `references/workflow.md` once per session, then:
    plainly that nothing was sent.
 
 **When they come back with results.** The page has a "Copy my results" button.
-What it copies starts with "نتايج الرسايل" or "My outreach results", then lines
-of `lead_id,channel,status,date`: save those lines, header included, as a CSV
-and run `mark --in`. If they just tell you ("فهد رد وقال مهتم"), use `mark`
-yourself. Then say in one line what changed, and what to do with whoever replied.
+Save what they paste exactly as it is, title line included, and run `mark --in`
+on it. If they just tell you ("فهد رد وقال مهتم"), use `mark` yourself. Anything
+but exit 0 means something was not recorded, and it may be a person who asked
+you to stop: fix it before you answer. Then say in one line what changed.
+
+**Somebody replied.** Do not leave the user alone with it; a warm reply goes cold
+in hours. Ask for what the person wrote if you have not seen it, and draft the
+answer now: thank them in three words, answer exactly what they asked, propose
+one next step with two times or one question. Two to four lines, same tone, same
+channel, facts from the brief and the config only. A "no" gets one line of
+thanks and nothing else.
 
 A scheduled run does the same steps with nobody watching: decide by the
 workspace, hold back what needs a human, and put every question in the
@@ -354,12 +376,22 @@ transcript included:
 > 3. نتيجة أو عميل حقيقي ينفع نذكره، لو فيه
 > 4. عملاؤك في أنهي بلاد؟
 > 5. رسالة بعتها قبل كده وجالك عليها رد، لو عندك
+> 6. مين مايتبعتلوش خالص؟ عملاء حاليين، صفقات شغالة، أو حد قال لأ
+> 7. وابعت ملف العملاء مع الرد، Excel زي ما هو
 
-Then, without asking anything else:
+Leave out every line they have already answered, in this conversation or in
+their file. If all that is left is one question, ask one question. When they
+skip line 3, come back to it once, more easily: "مين أكتر عميل مبسوط منك،
+وبيقول إيه؟"
+
+Then:
 
 1. Run `init` and fill `sender` (with the name and company in both scripts;
    say how you spelled them), `offer.one_liner`, `offer.problems_solved`,
-   `proof_points` and `voice.md`. Everything not mentioned keeps its default.
+   `proof_points` and `voice.md`. Set `rep_language` to the language they are
+   writing to you in (`ar` or `en`): it is the language of the page they will
+   work from. Take the `_template: true` line out of `voice.md`. Everything not
+   mentioned keeps its default.
    Read their site if they gave one, and take only what it says.
 2. A result they told you is a proof point. Set `may_name_client` to `false`
    unless they said the client may be named. No result: leave the list empty;
@@ -367,8 +399,9 @@ Then, without asking anything else:
 3. If their countries include Saudi Arabia or Egypt, say the consent point once,
    in two sentences (`compliance.md`), with the default you chose: messages
    are written and marked, and they decide who to send to.
-4. Ask who must never get a message: clients, open deals, people who said no.
-   "مفيش" is a fine answer; put what they give in `exclusions.csv`.
+4. Put line 6 in `exclusions.csv`, together with anybody their own list calls a
+   client, an open deal or a no. "مفيش" is a fine answer. If they did not answer
+   it, ask before the first batch: this is the one gap that embarrasses them.
 5. Read back five lines in plain words: who writes, what they sell, what may be
    mentioned, which tone for which country, which channel first. Fix what they
    correct.
@@ -578,7 +611,7 @@ not run (a missing file, bad JSON, a bad config).
 | `brief [--date D] [--limit N] [--lead ID] [--channel C] [--in FILE] [--redo]` | Decides who gets a message, on which channel, in which tone, with which facts. Writes `outreach/briefs-<date>.json`. |
 | `check --in drafts.json [--date D]` | Checks drafts against that date's briefs. Changes nothing. |
 | `commit --in drafts.json [--date D] [--redo]` | Checks again, files the clean drafts in `outreach-log.csv`, writes the pack and the sheet, holds back drafts with errors. |
-| `mark --lead ID --status S [--channel C] [--date D] [--note T]` | Records what happened to a message. Also `mark --in updates.csv`. |
+| `mark --lead ID --status S [--channel C] [--date D] [--note T]` | Records what happened to a message. Also `mark --in FILE`: the page's copied results as they are, or a CSV. Fails (exit 2) when the file holds no results it can read, so that a request to stop is never lost quietly. |
 | `stats` | Counts and rates from `outreach-log.csv`. |
 
 `--date` is the run date (`2026-03-10`); it defaults to today. Use the same
@@ -629,6 +662,7 @@ first.
 |---|---|
 | `no_company_or_name` | The row has neither a company nor a contact name |
 | `text_damaged` | The name or the company is `????`: the Arabic was lost when the list was saved. Export it again as "CSV UTF-8" |
+| `note_says_stop` | The list's own notes call this person a client or an open deal, or say not to write ("عميل حالي", "do not contact"). The entry carries the `note`. Ask the user: add the person to `exclusions.csv`, or, if writing is right, say why in `relationship` in `outreach-overrides.csv`, or correct the note. Not applied to ai-sdr's `lead-sheet.csv`, whose notes are written for the rep |
 | `tier_not_in_audience` | The lead's tier is not in `audience.tiers` (nurture, for example) |
 | `excluded:<type>` | The person, their domain or their company is in `exclusions.csv` (`dnc`, `client`, `competitor` ...). `excluded:unsubscribed`: the list's `email_status` says they refused mail |
 | `country_blocked` | The country is in `compliance.never_contact_countries` |
@@ -672,6 +706,7 @@ first.
 | `tier_unknown` | The list has no tier; the lead is treated as eligible |
 | `country_unknown` | The country is empty or not recognised; `tone.default` applies |
 | `similar_to_excluded` | The company's name is close to one in `exclusions.csv`: ask the user whether it is the same company before writing |
+| `relationship_unclear` | The relationship column has words that deny one, or only say where the name was found ("not contacted yet", "found on Apollo", "لسه ماكلمتوش"). It is treated as no relationship: ask the user how they know the person |
 | `lead_id_reused` | The list gives this `lead_id` to somebody else already in the log or higher in the list (rows numbered from 1 again, one id per company). This lead gets an id of its own; the list's id is in `listed_id` |
 | `no_contact_name` | No person's name (or a team's name): address the role or the team |
 | `no_honorific` | No title with the name: do not guess a gendered title (see `tones.md`) |
@@ -797,7 +832,8 @@ and names the file: close it and run the same command again.
   a button to copy it and one to open it in the mail program, WhatsApp or
   LinkedIn; why it says what it says; and what to check. A message on hold has
   neither button. The user taps what happened to each one; the taps stay on
-  that device, and "Copy my results" gives lines that `mark --in` reads.
+  that device, and "Copy my results" gives text that `mark --in` reads as it is,
+  its title line included.
 - `outreach/<date>.md`: the pack. For each message: who it is for, the
   channel and tone, the address, the subject, the message in a copy block
   (with the email signature added), a link that opens it in the mail program
@@ -844,7 +880,7 @@ python scripts/outreach.py mark -w <ws> --in updates.csv     # lead_id,channel,s
 | `sent` | Sent |
 | `replied` | Any reply that is neither clearly positive nor negative |
 | `positive` | Interested, asked a question, agreed to a call |
-| `negative` | Declined |
+| `negative` | Declined. Adds the person to `exclusions.csv` like `opted_out`, because the message promised not to write again |
 | `bounced` | The address did not exist |
 | `opted_out` | Asked not to be contacted: the person is added to `exclusions.csv` as `dnc`, and their other waiting drafts become `skipped` |
 | `skipped` | The rep decided not to send it; the lead may be briefed again. Not possible once it was sent |
@@ -889,7 +925,7 @@ template's value.
 | Key | Meaning |
 |---|---|
 | `_template` | `true` until setup is finished; `validate` fails while it is true |
-| `rep_language` | `ar` or `en`: the language of the pack's labels. Empty: taken from ai-sdr's config, else English |
+| `rep_language` | `ar` or `en`: the language of the page and the pack. Empty: taken from ai-sdr's config, else from the language `offer.one_liner` is written in |
 | `sender.name`, `sender.first_name`, `sender.title`, `sender.company`, `sender.website` | Who writes |
 | `sender.names`, `sender.company_names` | Every accepted spelling of the sender and the company, in Arabic and English. A WhatsApp draft must contain one of them. |
 | `sender.signature` | Added to the end of every email by `commit` |
@@ -925,7 +961,7 @@ template's value.
 | `compliance.consent_markets_action` | `flag` or `skip` |
 | `compliance.optout_required_countries` | Countries where the opt-out is required even if `channels.email.optout` is weaker |
 | `compliance.never_contact_countries` | Countries to skip entirely |
-| `compliance.shared_exclusions` | A do-not-contact CSV that several senders share (a path, absolute or from the workspace; a synced Drive or OneDrive folder works). It is read together with this workspace's `exclusions.csv`, and an opt-out recorded here is written to both, so nobody writes to a person who said stop to a colleague. If the file cannot be found, nothing is briefed |
+| `compliance.shared_exclusions` | A do-not-contact CSV that several senders share (a path, absolute or from the workspace; a synced Drive or OneDrive folder works). It is read together with this workspace's `exclusions.csv`, and an opt-out recorded here is written to both, so nobody writes to a person who said stop to a colleague. The shared list is written first, one writer at a time (a `.lock` file beside it for a moment), and anybody this workspace had on its own list and the shared one lacks is added to it then. Colleagues need write access to the folder. A lock cannot reach across two computers on a drive that syncs later, so on such a drive check now and then that the last opt-outs are there. If the file cannot be found, nothing is briefed |
 | `setup.steps`, `setup.open_items` | Setup progress and open questions; not read by the script |
 
 Countries may be written as a code, a name or a calling code (`SA`, `KSA`,
@@ -978,7 +1014,12 @@ How values are read:
   "LinkedIn post" is not a source.
 
 Files may be UTF-8, UTF-16 or Windows Arabic, comma, semicolon, tab or pipe
-separated: what a spreadsheet saves. Save an Excel file as CSV first.
+separated: what a spreadsheet saves. An Excel file (`.xlsx`) is read as it is,
+as `leads.xlsx` in the workspace or with `--in`: the first sheet that has a column
+the script knows, with a title above the table passed over, dates read as dates
+and formulas as the value Excel last showed. An old `.xls` or a file with a
+password has to be saved again. A quote mark that opens and never closes stops the
+run and names the row, because the people after it would be lost.
 
 ## The exclusions list
 
@@ -2256,6 +2297,7 @@ repository, and can be run through the script.
 9. A signal that may not be used
 10. Written ahead, WhatsApp, `ar-SA`: on hold until they agree
 11. From grade B to grade A: a reason found in five minutes
+12. Four other trades, four other questions
 
 ---
 
@@ -2572,6 +2614,56 @@ angle `hiring`:
 
 The writing did not get better. The reason did.
 
+## 12. Four other trades, four other questions
+
+Nothing above ties this skill to sales software. The senders here sell cleaning,
+packaging, bookkeeping and hiring. Look at the last question in each: it is not
+"who handles this at your company", which helps only the seller. It is something
+the reader can use whether they buy or not.
+
+**Commercial cleaning to a hotel, email, `ar-GULF`.** Signal: the hotel opens a
+second building in March (its own news page, dated last week).
+
+> أستاذ راشد، السلام عليكم ورحمة الله
+>
+> قرأت أن المبنى الثاني عندكم يفتتح في مارس.
+>
+> أغلب الفنادق توظف فريق النظافة قبل الافتتاح بأسبوعين، ويضيع الأسبوع الأول في
+> بقايا التشطيب بدل تجهيز الغرف. إحنا نستلم المبنى من المقاول ونسلمه جاهزًا للضيوف.
+>
+> عندي قائمة استلام من صفحة واحدة، تنفعكم حتى لو فريقكم هو اللي ينظف. أرسلها لك؟
+
+**Packaging to a food producer, email, `ar-EG`.** Signal: they started exporting
+to Germany (trade press, two weeks old).
+
+> أستاذة هالة، أهلًا بحضرتك
+>
+> قريت إنكم بدأتوا تصدروا لألمانيا.
+>
+> أول شحنة لأوروبا غالبًا بتقف على العبوة نفسها قبل المنتج: بيانات ناقصة على
+> الملصق، أو خامة محتاجة شهادة. إحنا بنصنّع عبوات لمصانع أغذية وبنجهز ورقها معاها.
+>
+> تحبي أراجع صورة العبوة الحالية وأقولك لو فيه حاجة ناقصة؟
+
+**Bookkeeping to a restaurant owner they know, WhatsApp, `ar-EG`.** Relationship:
+a supplier introduced them at his branch in Maadi.
+
+> أستاذ تامر، معاك ندى من دفتر، اتقابلنا مع أستاذ وليد في فرع المعادي. قلتلي إن
+> جرد آخر الشهر بياخد منكم يومين. عندي Sheet جاهز لجرد المطاعم بيقصّر الموضوع،
+> أبعتهولك تجربه على فرع واحد؟
+
+**Hiring to a software company, LinkedIn message, `en`.** Signal: the same
+backend role reposted, still open today.
+
+> Hi Priya, your senior backend role has been up again since Monday. When a role
+> like that is reposted, it is usually the salary band or the second interview
+> that loses people, not the number of applicants. I recruit backend engineers.
+> Which of the two is it for you? I can tell you what I see others doing.
+
+Each has the shape of example 1: their news, what it tends to mean, what the
+sender does, one question. Every offer (the checklist, the photo review, the
+sheet) has to be real: it goes in `proof_points` before a message may promise it.
+
 ---
 
 <!-- FILE: references/compliance.md -->
@@ -2664,7 +2756,8 @@ user should not assume the answer is no. Options to put to the user:
 1. Ask counsel, and record the answer in `setup.open_items`.
 2. Start with people who have a reason to expect the message: inbound
    leads, event contacts, referrals, past customers. Record each in
-   `relationship`.
+   `relationship`. For someone who only wants to know what to do tomorrow, this is
+   the whole advice, in one line: "ابدأ باللي يعرفوك أو حد رشّحك ليهم".
 3. Use the first touch to ask permission rather than to pitch: a short note
    that says who you are, why them, and asks whether you may send details.
 4. Set `consent_markets_action` to `skip`.
@@ -2798,7 +2891,12 @@ python scripts/outreach.py mark -w <ws> --lead <id> --status positive --note "as
 ```
 
 For many at once, write a CSV (`lead_id,channel,status,date,note`) and use
-`mark --in`. The statuses are in `workflow.md`.
+`mark --in`; what "Copy my results" copies can be saved and passed as it is. If
+nothing in the file could be read, the command fails and says so. The statuses
+are in `workflow.md`.
+
+Whoever replied needs an answer today: draft it ("Somebody replied" in
+`SKILL.md`).
 
 Three things to do every time, without being asked:
 
@@ -2806,8 +2904,13 @@ Three things to do every time, without being asked:
   person to the do-not-contact list, with every address, profile and number
   this workspace knows for them, and cancels any other draft waiting for
   them. Any reply that asks to stop counts, however politely or rudely it is
-  worded. If the result lists `add_to_exclusions_by_hand`, ask the user for
+  worded. Its messages leave the page, the sheet and the pack, so nobody sends
+  one by mistake. If the result lists `add_to_exclusions_by_hand`, ask the user for
   an address and add the row yourself before doing anything else.
+- **A plain no is a no.** The first message promised not to write again, so
+  `--status negative` puts the person on the do-not-contact list too, and on the
+  shared list if there is one. "Not now, try me in March" is not a no: mark it
+  `replied` and put the date in the note.
 - **A bounce is recorded** so the address is not trusted again, and the
   user is told if several bounced: that means the list's verification is
   weak.

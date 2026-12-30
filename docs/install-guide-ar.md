@@ -164,8 +164,8 @@ npx skills add naderalawadii/ai-outreach-skill-alawadi
 
 **عايز تشتغل على List؟**
 
-1. **ابدأ الـ Setup** (حوالي ربع ساعة): اكتب `ابدأ الـ Setup بتاع الـ AI Outreach`. جهّز: جملة عن اللي بتبيعه، الـ Success Stories اللي مسموح تتقال، ورسالتين لـ خمسة كتبتهم وجالك عليهم رد.
-2. **اديه الـ Leads:** لو بتستخدم الـ [AI SDR Skill](https://github.com/naderalawadii/ai-sdr-skill-alawadi) هيقرا الـ `lead-sheet.csv` من نفس الـ Workspace. لو لأ، ارفع الـ List بتاعتك CSV.
+1. **ابدأ الـ Setup** (رسالة واحدة، حوالي 3 دقايق. الكامل ربع ساعة لو فريق أو أكتر من سوق): اكتب `ابدأ الـ Setup بتاع الـ AI Outreach`. جهّز: جملة عن اللي بتبيعه، الـ Success Stories اللي مسموح تتقال، ورسالتين لـ خمسة كتبتهم وجالك عليهم رد.
+2. **اديه الـ Leads:** لو بتستخدم الـ [AI SDR Skill](https://github.com/naderalawadii/ai-sdr-skill-alawadi) هيقرا الـ `lead-sheet.csv` من نفس الـ Workspace. لو لأ، ارفع الـ List بتاعتك Excel أو CSV زي ما هي.
 3. **اقرا الـ Pack وابعت.** كل رسالة معاها الـ Facts اللي اتبنت عليها عشان تتأكد منها، ولينك يفتحلك الإيميل أو الواتساب جاهز.
 4. **قوله مين رد.** كده الـ Batch اللي بعده بيتحسن.
 

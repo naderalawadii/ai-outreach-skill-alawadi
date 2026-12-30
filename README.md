@@ -2,6 +2,8 @@
 
 **AI Outreach Skill:** an open-source skill that turns Claude, ChatGPT, Gemini or any LLM into the person who writes your first message to every qualified lead: one lead, one message, built from real evidence, in the reader's own register. Email, LinkedIn and WhatsApp. Egyptian, Saudi, Gulf, light Arabic, formal Arabic and English.
 
+**مش تقني؟ [ابدأ من هنا](docs/start-here-ar.md)** · **Not technical? [Start here](docs/start-here-en.md)**
+
 [العربية](#العربية) · [English](#english) · [دليل التثبيت](docs/install-guide-ar.md) · [Install guide](docs/install-guide-en.md) · [جرّبها من الموبايل](#mobile)
 
 ---
@@ -162,7 +164,7 @@ Subject: مركز جدة الجديد وفريق المبيعات
 
 الـ [AI SDR Skill](https://github.com/naderalawadii/ai-sdr-skill-alawadi) بتجيبلك الـ Qualified Leads كل يوم، ومعاهم "ليه دلوقتي" والمصدر. الـ Skill دي بتقرا نفس الـ Lead Sheet من نفس الـ Workspace وتكتب لكل Lead رسالته الأولى.
 
-مش بتستخدم الـ AI SDR؟ عادي. اديها أي List عندك (CSV أو Excel محفوظ CSV)، أو الصق بيانات Lead واحد.
+مش بتستخدم الـ AI SDR؟ عادي. اديها أي List عندك (Excel أو CSV، زي ما هي)، أو الصق بيانات Lead واحد.
 
 <a name="install-ar"></a>
 
@@ -197,6 +199,7 @@ https://github.com/naderalawadii/ai-outreach-skill-alawadi
 - **لو مفيش معلومة، مش هتألّف.** Lead من غير Signal بياخد رسالة قصيرة صريحة مبنية على منصبه، ومعاها سطر بيقولك إيه اللي ناقص عشان تبقى أقوى.
 - **القانون في السعودية ومصر.** قانون حماية البيانات في البلدين بيطلب موافقة مسبقة قبل الرسايل التسويقية للأفراد، ومفيهوش استثناء واضح للـ B2B. الـ Skill بتعلّم على الـ Leads دي وبتشرحلك اختياراتك في الـ Setup، والقرار قرارك انت ومستشارك القانوني. التفاصيل والمصادر في [`compliance.md`](skills/ai-outreach/references/compliance.md). ده مش استشارة قانونية.
 - **اللهجات محتاجة عين من أهلها.** النبرة السعودية والخليجية مكتوبين بعناية، بس قبل أول Batch حقيقي خلّي حد من السوق نفسه يقرا رسالتين، وحط ملاحظاته في `voice.md`.
+- **الفحص مش شهادة صدق.** بيمسك الرقم المتألّف والاسم الغلط والوعد الكداب، بس مايعرفش لو انت فعلًا سمعت الـ Podcast بتاعه. اقرا كل رسالة قبل ما تبعتها.
 - **الـ Follow-up مش هنا.** الـ Skill دي للرسالة الأولى بس. المتابعة بعد كده Skill لوحدها.
 - **بياناتك عندك.** الـ Workspace والـ Leads بيتحفظوا عندك، مش في الـ repo ده. والـ Script مابيتصلش بالإنترنت.
 
@@ -317,7 +320,7 @@ read the leads (Hot and Warm)  →  drop clients and anyone already contacted
 
 ### Built to follow the AI SDR skill
 
-The [AI SDR skill](https://github.com/naderalawadii/ai-sdr-skill-alawadi) delivers qualified leads every day with a "why now" and its source. This skill reads the same lead sheet in the same workspace and writes each lead's first message. Not using it? Give this skill any list as CSV, or paste one lead.
+The [AI SDR skill](https://github.com/naderalawadii/ai-sdr-skill-alawadi) delivers qualified leads every day with a "why now" and its source. This skill reads the same lead sheet in the same workspace and writes each lead's first message. Not using it? Give this skill any list, Excel or CSV, or paste one lead.
 
 ### Install
 
@@ -343,6 +346,7 @@ Didn't work, or using another LLM? **[Step-by-step install guide for any LLM](do
 
 - **It does not send.** It writes drafts; you press send. It never automates your LinkedIn or WhatsApp account, because that is what gets accounts restricted.
 - **No promised reply rate.** A good message improves your odds; no message rescues the wrong lead. The skill tells you when the numbers are too small to read.
+- **The check is not proof of truth.** It catches an invented number, a wrong name and a false promise. It cannot know whether you really heard their podcast. Read every message before you send it.
 - **With nothing to say, it will not invent.** A lead with no signal gets a short, honest message built on their role, and a line telling you what fact would make it stronger.
 - **The law in Saudi Arabia and Egypt.** Both countries' data protection laws ask for prior consent before marketing messages to individuals, with no clear B2B exception. The skill flags those leads and sets out your options during setup; the decision belongs to you and your counsel. Details and sources are in [`compliance.md`](skills/ai-outreach/references/compliance.md). This is not legal advice.
 - **Dialects need a native eye.** The Saudi and Gulf registers are written with care, but before the first real batch have someone from that market read two messages and put their corrections in `voice.md`.
@@ -404,7 +408,7 @@ python -m unittest discover -s tests   # run the tests
 python tools/package.py                # rebuild dist/ after any change under skills/ai-outreach/
 ```
 
-`outreach.py` uses only the Python standard library (3.8+) and makes no network calls.
+`outreach.py` uses only the Python standard library (3.9+) and makes no network calls.
 
 ## License
 

@@ -15,12 +15,22 @@ transcript included:
 > 3. نتيجة أو عميل حقيقي ينفع نذكره، لو فيه
 > 4. عملاؤك في أنهي بلاد؟
 > 5. رسالة بعتها قبل كده وجالك عليها رد، لو عندك
+> 6. مين مايتبعتلوش خالص؟ عملاء حاليين، صفقات شغالة، أو حد قال لأ
+> 7. وابعت ملف العملاء مع الرد، Excel زي ما هو
 
-Then, without asking anything else:
+Leave out every line they have already answered, in this conversation or in
+their file. If all that is left is one question, ask one question. When they
+skip line 3, come back to it once, more easily: "مين أكتر عميل مبسوط منك،
+وبيقول إيه؟"
+
+Then:
 
 1. Run `init` and fill `sender` (with the name and company in both scripts;
    say how you spelled them), `offer.one_liner`, `offer.problems_solved`,
-   `proof_points` and `voice.md`. Everything not mentioned keeps its default.
+   `proof_points` and `voice.md`. Set `rep_language` to the language they are
+   writing to you in (`ar` or `en`): it is the language of the page they will
+   work from. Take the `_template: true` line out of `voice.md`. Everything not
+   mentioned keeps its default.
    Read their site if they gave one, and take only what it says.
 2. A result they told you is a proof point. Set `may_name_client` to `false`
    unless they said the client may be named. No result: leave the list empty;
@@ -28,8 +38,9 @@ Then, without asking anything else:
 3. If their countries include Saudi Arabia or Egypt, say the consent point once,
    in two sentences (`compliance.md`), with the default you chose: messages
    are written and marked, and they decide who to send to.
-4. Ask who must never get a message: clients, open deals, people who said no.
-   "مفيش" is a fine answer; put what they give in `exclusions.csv`.
+4. Put line 6 in `exclusions.csv`, together with anybody their own list calls a
+   client, an open deal or a no. "مفيش" is a fine answer. If they did not answer
+   it, ask before the first batch: this is the one gap that embarrasses them.
 5. Read back five lines in plain words: who writes, what they sell, what may be
    mentioned, which tone for which country, which channel first. Fix what they
    correct.

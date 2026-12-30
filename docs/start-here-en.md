@@ -21,10 +21,10 @@ You get the message, why it is written that way, and what to check before sendin
 The full version writes to everyone on it and checks every message before you see it.
 
 1. Download [this file](../dist/ai-outreach.zip) on a computer. Do not open it.
-2. Upload it on your assistant's Skills page. The exact steps for each app are in the [install guide](install-guide-en.md).
-3. Open a new chat and type: **Start AI Outreach**
-4. It asks a few things in one message: your name, what you sell, where your customers are.
-5. Upload your list (save Excel as CSV, or copy the rows and paste them).
+2. Upload it in Claude: **Customize → Skills → + → Create skill → Upload a skill**. Another app? The steps are in the [install guide](install-guide-en.md).
+   No such page? Upload [this file](../dist/ai-outreach-prompt.md) to an ordinary chat and type: **Start**.
+3. Open a new chat and type: **Start AI Outreach**. It begins with one message for one lead, then asks for your list.
+4. Upload your Excel file as it is, and say who must not be written to: current clients and anyone who said no.
 
 You get a **page of messages** that opens on your phone:
 
@@ -35,7 +35,9 @@ You get a **page of messages** that opens on your phone:
 - **On hold** means written and waiting for the person's agreement or number. There is no send button until that is recorded.
 - **What happened?** After sending, tap what happened: sent, replied, interested.
 
-At the end of the day tap **Copy my results** and paste them to the assistant. It remembers who not to write to again and learns what works for you.
+At the end of the day tap **Copy my results** and paste them to the assistant as they are. It remembers who not to write to again and learns what works for you.
+
+**Somebody replied?** Paste their reply right away and it drafts your answer.
 
 ## Things to say to it
 
@@ -45,7 +47,7 @@ At the end of the day tap **Copy my results** and paste them to the assistant. I
 | Messages for a list | Write to the leads in this file |
 | Your own message reviewed | Score this out of 100 and tell me what to fix |
 | Another style | Make it shorter · Make it formal · Write it in Arabic |
-| To record a reply | Emily replied, she's interested |
+| Somebody replied | Emily replied "send me details". What do I answer? |
 | Someone asked you to stop | Sara said not to contact her again |
 | To see what works | Review this month's results |
 
@@ -62,7 +64,6 @@ At the end of the day tap **Copy my results** and paste them to the assistant. I
 | Lead | A possible customer |
 | Signal | News about their company that makes now a good time to write |
 | Draft | Written, not sent |
-| CSV | A table like Excel. In Excel: Save As, choose CSV |
 | Skill | Ready-made instructions that teach an assistant one job |
 
 ## Common questions
@@ -73,6 +74,6 @@ At the end of the day tap **Copy my results** and paste them to the assistant. I
 
 **Is it free?** The skill is. Your assistant's own plan is up to you.
 
-**May I write to people in Saudi Arabia or Egypt?** The law in both asks for consent before marketing messages. The skill warns you and lays out the options; the decision is yours and your lawyer's.
+**May I write to people in Saudi Arabia or Egypt?** The law in both asks for consent before marketing messages. The skill warns you and lays out the options; the decision is yours and your lawyer's. The safer start: people who know you, or were referred to you.
 
-**Stuck?** Send the assistant a screenshot and ask "what do I do here?", or open an [issue](https://github.com/naderalawadii/ai-outreach-skill-alawadi/issues) and say where you stopped.
+**Stuck?** Send the assistant a screenshot and ask "what do I do here?".

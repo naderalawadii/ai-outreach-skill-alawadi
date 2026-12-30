@@ -47,13 +47,13 @@ textarea{width:100%;min-height:120px;font:14px/1.5 monospace;margin-top:8px}
 @@cards@@
 </main>
 <div id="results" class="needs-js"><span id="count" class="soft" aria-live="polite">@@results_hint@@</span><button type="button" id="copy-results" disabled>@@results@@</button></div>
-<script type="application/json" id="messages">@@data@@</script>
+<script type="application/json" id="messages" data-page="@@page_id@@">@@data@@</script>
 <script>
 (function () {
   "use strict";
   var words = @@words@@, date = "@@date@@", store = {};
   document.documentElement.classList.add("js");
-  function key(card) { return ["ai-outreach", date, card.dataset.lead, card.dataset.channel].join("|"); }
+  function key(card) { return ["ai-outreach", document.getElementById("messages").dataset.page, date, card.dataset.lead, card.dataset.channel].join("|"); }
   function load(card) { try { return JSON.parse(localStorage.getItem(key(card)) || "null"); } catch (e) { return store[key(card)] || null; } }
   function save(card, value) {
     store[key(card)] = value;

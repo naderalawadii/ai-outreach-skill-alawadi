@@ -3,7 +3,7 @@ name: ai-outreach
 description: Writes the first message to a qualified B2B lead, personalised from evidence and ready for a person to send. Takes Hot and Warm leads from the ai-sdr skill, any lead list, a pasted profile or a single name, and drafts a first-touch email, LinkedIn note or message, or WhatsApp message in six registers (Egyptian, Saudi, Gulf, light Arabic, formal Arabic, English). Picks channel and tone by rule, uses sourced facts only, checks each draft for invented numbers, placeholders, wrong names, fake familiarity, length and spam wording, files a copy-ready pack, and learns from replies. Drafts only, never sends. Use whenever the user wants to write, personalise, improve or review a cold or first outreach message, cold email, LinkedIn note or InMail, WhatsApp intro or opener, or to turn a lead list into messages, including in Arabic (اكتبلي رسالة لعميل، رسالة واتساب أو لينكدإن أو إيميل للـ Lead، أول رسالة، Cold Message، قيّم رسالتي), even if they never say outreach. Not for follow-up sequences or finding leads.
 license: MIT
 metadata:
-  version: "1.4.0"
+  version: "1.5.0"
 ---
 
 # AI Outreach
@@ -64,12 +64,14 @@ do not explain the skill and do not start an interview. Say one line on what
 they will get, then ask for the two things a first message needs, in one
 message they can answer in one message:
 
-> ابعتلي حاجتين وهكتبلك أول رسالة دلوقتي: (1) بتبيع إيه ولمين، في جملة، ولو
-> عندك موقع حط اللينك. (2) عميل واحد عايز توصله: اسمه، منصبه، شركته، وأي خبر
-> عنهم. Screenshot ينفع.
+> ابعتلي حاجتين وهكتب أول رسالة دلوقتي:
+> 1. اسمك واسم شركتك، وبتبيع إيه ولمين.
+> 2. عميل واحد: اسمه، شغلته، شركته، وأي خبر عنهم (Screenshot ينفع). وهتوصله
+>    إزاي: واتساب ولا إيميل ولا LinkedIn؟ ولو واتساب، تعرفه منين؟
 
-Write that message (Instant), then offer the next step in one line: the same
-thing for their whole list. Value first, setup second.
+Skip whatever they have already told you. Write that message (Instant), then
+offer the next step in one line: "ابعتلي ملف العملاء زي ما هو، Excel عادي،
+وأكتبلهم كلهم". Value first, setup second.
 
 ## Which mode
 
@@ -101,7 +103,7 @@ others.
 | `leads.csv` | this skill | the leads when there is no ai-sdr sheet |
 | `exclusions.csv` | shared | read always; this skill only ever adds a do-not-contact row |
 
-The helper script is `scripts/outreach.py` (Python 3.8+, standard library, no
+The helper script is `scripts/outreach.py` (Python 3.9+, standard library, no
 network). Every command takes `-w <workspace>` and prints JSON. The full
 reference, with every flag and config key, is `references/workflow.md`.
 
@@ -142,8 +144,16 @@ Finish with `outreach.py validate` and fix every error.
 
 Read `references/workflow.md` once per session, then:
 
+0. **Read the list the user gave you, every row and every column, before the
+   first brief.** An Excel file is read as it is: save it in the workspace as
+   `leads.xlsx`, or pass it with `--in`. Never ask the user to convert it. People
+   keep what matters in the notes: a client, an open deal or somebody who said no
+   goes into `exclusions.csv`, and you tell the user who and why. News in the
+   notes goes into `why_now`, with its link and date if there is one.
 1. **Brief.** `outreach.py brief -w <ws> [--date D]`. Read the summary. Tell
-   the user how many leads were skipped and why before writing anything.
+   the user how many leads were skipped and why before writing anything. For
+   `note_says_stop`, read them the `note` and ask; it is their own note that
+   calls this person a client or says not to write.
    When they want one channel only ("واتساب بس"), add `--channel whatsapp`: it
    also reaches leads that already have a draft on another channel.
 2. **Read before writing.** For each brief: the `facts` (only `usable` ones
@@ -163,8 +173,11 @@ Read `references/workflow.md` once per session, then:
    agreed, and tell the user what is missing before it can go
    (`references/channels.md`).
    Leads skipped only because WhatsApp needs a relationship: offer the policy
-   `hold`. Leads with a phone and no other route: list them for a call, with
-   one opening line each.
+   `hold`. Leads with a phone and no other route: a call is the way in. Write
+   each one an opening line to say out loud, and offer `hold` only if the user
+   would rather write.
+   With `relationship_unclear`, the list says something like "not contacted yet":
+   ask how they know the person, in one line for all of them.
    With `similar_to_excluded`, ask the user whether it is the same company
    as the one on the exclusions list before writing.
    You may read the signal's source page to understand it better. A new fact
@@ -193,7 +206,9 @@ Read `references/workflow.md` once per session, then:
 5. **Read it as the recipient.** Before committing, read each message once
    as the person receiving it, on a phone, between two meetings: would you
    know in five seconds why this is for you and what is being asked? If not,
-   rewrite. The script cannot judge this; you must.
+   rewrite. The script cannot judge this; you must. Nor can it judge the
+   truth: "loved your podcast" or "our friend John" passes a clean check. Point
+   at the fact behind every sentence about the reader, or take it out.
 6. **Commit.** `outreach.py commit -w <ws> --in drafts.json`. It files the
    clean drafts in `outreach-log.csv`, writes the pack and the sheet, and
    holds back anything with an error.
@@ -206,10 +221,17 @@ Read `references/workflow.md` once per session, then:
    plainly that nothing was sent.
 
 **When they come back with results.** The page has a "Copy my results" button.
-What it copies starts with "نتايج الرسايل" or "My outreach results", then lines
-of `lead_id,channel,status,date`: save those lines, header included, as a CSV
-and run `mark --in`. If they just tell you ("فهد رد وقال مهتم"), use `mark`
-yourself. Then say in one line what changed, and what to do with whoever replied.
+Save what they paste exactly as it is, title line included, and run `mark --in`
+on it. If they just tell you ("فهد رد وقال مهتم"), use `mark` yourself. Anything
+but exit 0 means something was not recorded, and it may be a person who asked
+you to stop: fix it before you answer. Then say in one line what changed.
+
+**Somebody replied.** Do not leave the user alone with it; a warm reply goes cold
+in hours. Ask for what the person wrote if you have not seen it, and draft the
+answer now: thank them in three words, answer exactly what they asked, propose
+one next step with two times or one question. Two to four lines, same tone, same
+channel, facts from the brief and the config only. A "no" gets one line of
+thanks and nothing else.
 
 A scheduled run does the same steps with nobody watching: decide by the
 workspace, hold back what needs a human, and put every question in the
