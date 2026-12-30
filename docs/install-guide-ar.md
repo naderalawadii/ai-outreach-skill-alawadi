@@ -173,6 +173,8 @@ npx skills add naderalawadii/ai-outreach-skill-alawadi
 
 | المشكلة | الحل |
 |---|---|
+| `python` مش موجود | اكتب `python3` على Mac و Linux، و `py` على Windows |
+| "is open in another program" | اقفل الملف في Excel وشغّل نفس الأمر تاني. مفيش حاجة ضاعت |
 | الـ Skill مش بتشتغل لوحدها | اكتب اسمها صريح: `استخدم الـ ai-outreach skill` |
 | رفع الـ zip بيفشل | ارفع الملف زي ما نزل من غير ما تفكّه أو تغيّر اسمه. لو مكمّل يفشل جرّب من متصفح تاني |
 | صفحة الـ Skills مش موجودة | حسابك تبع شركة والـ Admin قافلها، أو الخطة مابتدعمهاش. استخدم `ai-outreach-prompt.md` |

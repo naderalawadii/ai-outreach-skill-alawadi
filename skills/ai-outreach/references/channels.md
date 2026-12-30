@@ -135,7 +135,7 @@ link, no ask for a meeting.
   with the flag `linkedin_note_budget_used`: the rep sends the request with
   no note, and the drafted message once it is accepted. Write that message
   as a first message, opening with a thank-you for connecting in half a
-  line.
+  line ("شكرًا على قبول الإضافة", "thanks for connecting").
 
 **Message after connecting (600 characters)**
 
@@ -178,9 +178,41 @@ One question?
 - **Register.** A notch warmer than email in the same market, never
   slangy. See `tones.md`.
 - **No broadcast lists and no groups.** One person, one chat.
+- **Ask with your question, not for a meeting.** One line they can answer
+  while walking. If the ask is only permission, that is a good first message
+  too: "أرسل لك التفاصيل هنا، أو الإيميل أنسب لك؟"
+- **After a call they did not answer**, one WhatsApp saying who called and why
+  is normal and welcome; the call is the reason to write. Record it in
+  `relationship` only if they spoke.
+- **A number the company publishes for enquiries** reaches a team, not the
+  decision maker. Ask who the right person is; do not pitch it.
+- **The rep's profile is part of the message.** A real photo, name and company
+  on a WhatsApp Business profile answer "who is this?" before the text does.
 - If the policy is `always` and there is no relationship, the draft carries
   `whatsapp_cold`. Add a line that makes it easy to say no ("وإذا ما كان
   الوقت مناسب، كلمة «لا» كافية وما راح أزعجك") and tell the rep what the flag means.
+
+### Written ahead, sent after they agree (`hold`)
+
+Many reps want the WhatsApp messages ready while they collect agreement by
+email, LinkedIn or a call. Set `channels.whatsapp.policy` to `hold` for that.
+`brief` then opens WhatsApp for leads with no recorded relationship or no
+number, with the flag `whatsapp_on_hold`; `commit` files the draft marked
+"on hold" with what is missing, and gives no link to send it.
+
+- Write it as a first WhatsApp to someone who has not written back: who is
+  writing, why them, one question, the way out. Greeting first, then the
+  name ("السلام عليكم محمد، معك..."): a name and a comma on top is how an
+  email starts. **Do not write as if they had
+  agreed.** Nothing says so yet.
+- When they agree, put it in `outreach-overrides.csv` in the words that prove
+  it ("agreed by email on 5 January to hear from us on WhatsApp"), add their
+  number to the lead list, and run `brief --lead <id> --channel whatsapp
+  --redo`. The hold is gone and the agreement is now fact `r1`: change the
+  opening to say it ("شكرًا على ردك بالإيميل، هذا أنا نادر من…"), drop the way
+  out, then `check` and `commit --redo`.
+- Agreement means they said yes to WhatsApp. An accepted LinkedIn request, a
+  number on a website or a number from a data tool is not agreement.
 
 ## One lead, more than one channel
 

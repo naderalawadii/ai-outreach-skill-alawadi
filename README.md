@@ -122,7 +122,7 @@ Subject: مركز جدة الجديد وفريق المبيعات
 | "كتب اسم عميل تاني في الرسالة" | الفحص بيمسك اسم أي Lead تاني أو شركته اتنسخ بالغلط. |
 | "ذكر اسم عميل مش مسموح يتذكر" | كل Success Story متعلّم عليها: الاسم يتقال ولا لأ. |
 | "كلّم سعودي بالمصري" | النبرة من بلد العميل، والفحص بيلقط كلمات اللهجة الغلط. |
-| "بعت واتساب لواحد مايعرفوش" | الواتساب مقفول إلا لو فيه علاقة مسجلة. انت اللي تفتحه لو عايز. |
+| "بعت واتساب لواحد مايعرفوش" | الواتساب مقفول إلا لو فيه علاقة مسجلة. عايز الرسايل تبقى جاهزة لحد ما يوافقوا؟ وضع `hold` بيكتبها ويقفل عليها الإرسال لحد ما تسجّل الموافقة والرقم. |
 | "LinkedIn قطع الرسالة" | الـ Connection Note بـ 200 حرف، والـ Skill بتعدّ وبتحسب رصيد الشهر. |
 | "بعت لعميل عندنا، أو لحد قال ماتكلمونيش" | قائمة الاستبعاد بتتقري قبل أي حاجة. واللي يقول "شيلوني" بيتضاف ليها فوراً. |
 | "خمّن إن العميل راجل والعميلة طلعت ست" | مفيش "أستاذ" ولا "أستاذة" بالتخمين من الاسم. من غير لقب في الداتا، التحية بتتكتب من غيره، والفحص بينبّهك لو لقب اتحط. |
@@ -139,13 +139,13 @@ Subject: مركز جدة الجديد وفريق المبيعات
 تقرا الـ Leads (Hot و Warm)  →  تستبعد العملاء واللي اتكلموا قبل كده
 →  تختار القناة: Email / LinkedIn / WhatsApp  →  تختار النبرة
 →  تجمع الـ Facts اللي ليها مصدر  →  تكتب: خبر عنه ← يعني إيه ليه ← بنعمل إيه ← سؤال واحد
-→  فحص: 21 غلطة بتوقف الرسالة + 23 تنبيه  →  Pack جاهز للنسخ + Sheet فيه لينك الإرسال
+→  فحص: 21 غلطة بتوقف الرسالة + 24 تنبيه  →  Pack جاهز للنسخ + Sheet فيه لينك الإرسال
 →  انت تبعت  →  تسجّل مين رد  →  الـ Batch اللي بعده يتحسن
 ```
 
 <div dir="rtl">
 
-**٥ أوضاع:** Setup · Write (لـ List كاملة) · Instant (Lead واحد من غير أي إعداد) · Critique (قيّم رسالة انت كاتبها) · Review (مين رد وإيه اللي شغال).
+**٥ أوضاع:** Setup · Write (لـ List كاملة) · Instant (Lead واحد من غير أي إعداد) · Critique (قيّم رسالة انت كاتبها، بدرجة من 100 وسبب كل نقطة) · Review (مين رد وإيه اللي شغال).
 
 ### مكمّلة للـ AI SDR Skill
 
@@ -277,7 +277,7 @@ The tone comes from the lead's country and can be set per country, per channel a
 | "Another lead's name in the message" | The check catches any other lead's name or company pasted in. |
 | "Named a client we may not name" | Every proof point records whether the client may be named. |
 | "Egyptian dialect to a Saudi buyer" | Tone follows the reader's country and the check catches words from the wrong register. |
-| "WhatsApped a stranger" | WhatsApp is closed unless a relationship is recorded. You can open it; the default is not to. |
+| "WhatsApped a stranger" | WhatsApp is closed unless a relationship is recorded. Want the messages ready while you ask for agreement? `hold` writes them and gives no way to send until the agreement and the number are recorded. |
 | "LinkedIn cut the note off" | Connection notes are held to 200 characters and counted against the month's allowance. |
 | "Wrote to a client, or to someone who said stop" | Exclusions are read first, and an opt-out is added to them the same day. |
 | "Guessed Mr. for a Ms." | No gendered title is guessed from a name. Without a title in the data, the greeting is written without one, and the check warns if one slips in. |
@@ -292,11 +292,11 @@ The tone comes from the lead's country and can be set per country, per channel a
 read the leads (Hot and Warm)  →  drop clients and anyone already contacted
 →  choose the channel: email / LinkedIn / WhatsApp  →  choose the tone
 →  collect the facts that have a source  →  write: their fact → what it means for them → what we do → one question
-→  check: 21 errors that stop a message + 23 warnings  →  a copy-ready pack + a sheet with send links
+→  check: 21 errors that stop a message + 24 warnings  →  a copy-ready pack + a sheet with send links
 →  you send  →  record who replied  →  the next batch is better
 ```
 
-**Five modes:** Setup · Write (a whole list) · Instant (one lead, no setup) · Critique (a message you wrote) · Review (who replied and what is working).
+**Five modes:** Setup · Write (a whole list) · Instant (one lead, no setup) · Critique (a message you wrote, scored out of 100 with the reason for each part) · Review (who replied and what is working).
 
 ### Built to follow the AI SDR skill
 

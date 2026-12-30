@@ -135,8 +135,9 @@ the agent's documentation.
 ## Any other LLM (Grok, Perplexity, DeepSeek, Copilot, Le Chat, local models...)
 
 1. Download `ai-outreach-prompt.md` (full) or `ai-outreach-lite.md` (light).
-2. Attach it to your first message, or put it in the system prompt, custom
-   instructions or knowledge.
+2. Attach the full one to your first message or add it to the assistant's
+   knowledge files. Custom instructions boxes are too small for it: put the
+   light one there.
 3. Send with it:
 
 ```text
@@ -173,6 +174,8 @@ Read the attached file in full and work by it. I want to write a first message t
 
 | Problem | Fix |
 |---|---|
+| `python` is not found | Use `python3` on Mac and Linux, `py` on Windows |
+| "is open in another program" | Close the file in Excel and run it again; nothing was lost |
 | The skill does not start on its own | Name it: `use the ai-outreach skill` |
 | The zip upload fails | Upload the file as downloaded, not unpacked or renamed. If it keeps failing, try another browser |
 | There is no Skills page | Your account belongs to an organisation whose admin turned it off, or the plan does not include it. Use `ai-outreach-prompt.md` |

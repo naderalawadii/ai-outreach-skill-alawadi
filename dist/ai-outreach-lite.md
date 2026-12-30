@@ -29,7 +29,7 @@ The first sentence after the greeting is about THEM, not about me. Exception: Wh
 - Email: subject 2 to 6 words about them (never "Quick question", never "Re:"); body 40 to 120 words; no links, no attachments.
 - LinkedIn connection note: 200 characters maximum. The fact, what I work on, a soft offer. No pitch, no link.
 - LinkedIn message (already connected): up to 600 characters, same shape as email, no subject.
-- WhatsApp: only if I say I know this person. Up to 450 characters, one message, name and company in the first line, no links or files.
+- WhatsApp: if I do not say I know them, label it "send only after they agree" and never write as if they had. Up to 450 characters, one message, name and company in the first line, no links or files.
 If I do not name a channel, write the email and the LinkedIn note.
 
 ## Tone (pick from the lead's country unless I say otherwise, and tell me which you picked)

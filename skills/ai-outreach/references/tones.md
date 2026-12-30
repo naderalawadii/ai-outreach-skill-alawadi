@@ -25,6 +25,7 @@ lead and per channel. Write the whole message in it.
 - `ar-MSA`
 - `en`
 - One idea in six tones
+- More than one way out
 - What the check looks for
 - Getting it reviewed
 
@@ -372,6 +373,20 @@ register. Use it to hear the difference, not as templates.
 | `ar-WHITE` | أهلاً أستاذ سامي | هل هذا الموضوع يهمك حالياً؟ | أرسل لك مثالاً؟ | إن لم يكن مناسباً، فكلمة «لا» كافية ولن أراسلك |
 | `ar-MSA` | السلام عليكم ورحمة الله وبركاته | هل يهمكم هذا الموضوع في الوقت الحالي؟ | يسعدني أن أرسل لكم مثالًا | إن لم يكن مناسبًا، فيكفي أن تخبروني |
 | `en` | Hi Emily, | Is this on your list this quarter? | Want me to send an example? | If it's not relevant, tell me |
+
+## More than one way out
+
+The check accepts all of these. Rotate them inside a batch. When the way out
+is one word ("لا", "no"), do not ask a yes-or-no question above it: "عندكم
+أحد متفرغ لهذا؟" answered with "لا" is a good lead, and it reads as a refusal.
+Ask a question with two real answers instead.
+
+| | |
+|---|---|
+| `ar-EG` | ولو مش مناسب، كفاية كلمة «لا» ومش هبعت تاني. · ولو الموضوع مش في وقته، قول لأ ومش هراسلك تاني. (only when the gender is known) · لو مش محتاجين ده دلوقتي، كلمة «لا» كفاية. |
+| `ar-SA`, `ar-GULF` | وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية. · وإذا مو وقته، كلمة «لا» تكفي وما راح أتواصل مرة ثانية. · ولو الموضوع بعيد عنكم، يكفي «لا» وما راح أتواصل مرة ثانية. |
+| `ar-WHITE` | وإن لم يكن مناسباً، فكلمة «لا» كافية ولن أراسلك مرة أخرى. · وإن لم يكن الوقت مناسباً، تكفي كلمة «لا» ولن أتواصل مرة أخرى. |
+| `en` | If it's not relevant, tell me and I won't write again. · If the timing is wrong, just say no and I'll leave it there. · Not for you? One word back and I'll stop. |
 
 ## What the check looks for
 

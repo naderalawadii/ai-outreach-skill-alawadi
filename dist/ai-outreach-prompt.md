@@ -137,6 +137,8 @@ Read `references/workflow.md` once per session, then:
 
 1. **Brief.** `outreach.py brief -w <ws> [--date D]`. Read the summary. Tell
    the user how many leads were skipped and why before writing anything.
+   When they want one channel only ("واتساب بس"), add `--channel whatsapp`: it
+   also reaches leads that already have a draft on another channel.
 2. **Read before writing.** For each brief: the `facts` (only `usable` ones
    may be stated), the `grade`, the `suggested_angle`, each channel's `tone`,
    `limits` and `flags`, and the lead's `flags`. With `no_honorific`, do not
@@ -147,6 +149,12 @@ Read `references/workflow.md` once per session, then:
      from that, and say plainly that you are guessing.
    - Grade C: a name and a company, little else. Shortest honest note, or
      propose to the user that the lead goes back for research.
+   With `whatsapp_on_hold`, write the message but never as if the person had
+   agreed, and tell the user what is missing before it can go
+   (`references/channels.md`).
+   Leads skipped only because WhatsApp needs a relationship: offer the policy
+   `hold`. Leads with a phone and no other route: list them for a call, with
+   one opening line each.
    With `similar_to_excluded`, ask the user whether it is the same company
    as the one on the exclusions list before writing.
    You may read the signal's source page to understand it better. A new fact
@@ -164,7 +172,8 @@ Read `references/workflow.md` once per session, then:
      "why": "one line for the rep: why this message says what it says"}]}
    ```
 
-   Do not add the email signature; `commit` adds it.
+   Do not add the email signature; `commit` adds it. Vary the question and
+   the way out from one message to the next.
 4. **Check.** `outreach.py check -w <ws> --in drafts.json`. Fix every error
    by rewriting the message, not by weakening the fact list. Read each
    warning and either fix it or decide it is acceptable; a warning you leave
@@ -214,9 +223,11 @@ list, and you do the checks by reading.
 4. **Write** for the channel asked; with none named, an email and a LinkedIn
    connection note. The limits and shape of each are in
    `references/channels.md`. A bare "LinkedIn message" to someone they have
-   not said they are connected to is a connection note. WhatsApp only when
-   the user knows the person: if they asked for it and have not said, ask,
-   and give a LinkedIn note meanwhile.
+   not said they are connected to is a connection note. WhatsApp to
+   someone the user knows is written as usual. If they asked for it and have
+   not said how they know the person, write it as in "Written ahead" in
+   `references/channels.md`, say above the message that it waits for the
+   person's agreement, and add a LinkedIn note they can use now to ask.
 5. **Signature.** Nothing will add one here, so end an email with the
    sender's name and company as the user gave them. If you do not have them,
    end at the last line and say so under the message. Never leave `[Name]`
@@ -241,7 +252,7 @@ make an Instant message feel personal.
 
 ## Critique (a message the user wrote)
 
-Score it against the checklist in `references/writing-rules.md`: say what
+Score it with "Scoring a message" in `references/writing-rules.md`: say what
 works, list the problems in order of damage, and give one rewritten version
 that keeps their voice. Do not flatter and do not rewrite into your own
 style. If the message claims something you cannot verify, ask whether it is
@@ -262,7 +273,7 @@ Copy lines that got replies into `voice.md`.
 | Running setup | `references/setup-interview.md` |
 | Commands, files, every flag and config key | `references/workflow.md` |
 | Turning a fact into a reason to write | `references/personalization.md` |
-| Structure, subject lines, asks, the checklist | `references/writing-rules.md` |
+| Structure, subject lines, asks, the checklist, scoring | `references/writing-rules.md` |
 | Email, LinkedIn, WhatsApp: limits and habits | `references/channels.md` |
 | The six registers | `references/tones.md` |
 | Worked examples, good and bad | `references/examples.md` |
@@ -350,6 +361,11 @@ that is not in a proof point or in a lead's facts will be rejected by the
 check. If they have no proof yet, say that messages will rest on relevance
 alone, which is fine for a new company and better than an invented number.
 
+**Record how clients pay as its own proof point, and read it against the
+one-liner.** Ask "what does a client pay for, all of it?" If one place says
+"per meeting" and another "per lead and per meeting", every message written
+from the first is a false promise. Agree one sentence and use it in both.
+
 ## Step 3: Voice
 
 Open `voice.md` and fill it with the user. The most valuable part is the
@@ -406,6 +422,8 @@ can confirm it sounds right.
 3. **WhatsApp.** Read the WhatsApp section of `references/compliance.md` to
    the user in two sentences, then set `channels.whatsapp.policy`:
    - `warm_only` (default): only leads with a recorded relationship
+   - `hold`: written ahead for people who have not agreed yet, marked not to
+     be sent until their agreement and number are recorded
    - `never`: no WhatsApp drafts
    - `always`: the user accepts the risk of writing to strangers; say what
      the risk is first
@@ -421,8 +439,9 @@ can confirm it sounds right.
    `compliance.consent_markets_action` to `flag` (write, and warn in the
    pack) or `skip` (do not write unless a relationship is recorded). This is
    their decision and their legal responsibility; do not make it for them.
-6. **Do not contact.** Ask whether there is anyone or any company to leave
-   alone that is not already in `exclusions.csv`, and add them.
+6. **Do not contact.** `init` creates `exclusions.csv` when there is none. Ask
+   for their current clients, open deals, competitors and anyone who asked to
+   be left alone, and add them. `validate` warns while it is empty.
 
 ## Step 6: Pilot
 
@@ -464,6 +483,9 @@ the meaning of every code it prints.
 
 ## Commands
 
+Write `python3` instead of `python` on a Mac or Linux where `python` is not
+found, and `py` on Windows.
+
 Every command takes `-w <workspace>` and prints JSON. Exit code 0 means ok,
 1 means the command ran and found problems (validate errors, drafts with
 errors, drafts held back, a mark that was not applied), 2 means it could
@@ -473,7 +495,7 @@ not run (a missing file, bad JSON, a bad config).
 |---|---|
 | `init [--standalone]` | Creates the skill's files in the workspace. Never overwrites one that exists. Adds `leads.csv` when there is no ai-sdr `lead-sheet.csv`, or always with `--standalone`. |
 | `validate` | Checks `outreach-config.json` and `voice.md`. Errors must be fixed; warnings are for the user to read. |
-| `brief [--date D] [--limit N] [--lead ID] [--in FILE] [--redo]` | Decides who gets a message, on which channel, in which tone, with which facts. Writes `outreach/briefs-<date>.json`. |
+| `brief [--date D] [--limit N] [--lead ID] [--channel C] [--in FILE] [--redo]` | Decides who gets a message, on which channel, in which tone, with which facts. Writes `outreach/briefs-<date>.json`. |
 | `check --in drafts.json [--date D]` | Checks drafts against that date's briefs. Changes nothing. |
 | `commit --in drafts.json [--date D] [--redo]` | Checks again, files the clean drafts in `outreach-log.csv`, writes the pack and the sheet, holds back drafts with errors. |
 | `mark --lead ID --status S [--channel C] [--date D] [--note T]` | Records what happened to a message. Also `mark --in updates.csv`. |
@@ -483,7 +505,10 @@ not run (a missing file, bad JSON, a bad config).
 date for `brief`, `check` and `commit` of one batch. `--lead` may be given
 more than once. `--in` for `brief` reads leads from another CSV or JSON file
 instead of the workspace's lead sheet. `--lead` adds that lead's brief to the
-day's briefs file and leaves the other briefs in it. `--redo` lets a lead
+day's briefs file and leaves the other briefs in it. `--channel whatsapp` (or
+`email`, `linkedin`) makes a run about that channel only: a lead whose other
+channels already have a draft is included, and those drafts are not touched.
+The channel still has to be enabled. `--redo` lets a lead
 that already has a draft be written again; on `commit` it marks the earlier
 draft `replaced` and takes it out of the pack and the sheet. `--redo` never
 reopens a channel a message already went out on, or a lead who answered or
@@ -523,6 +548,7 @@ first.
 | Reason | Meaning |
 |---|---|
 | `no_company_or_name` | The row has neither a company nor a contact name |
+| `text_damaged` | The name or the company is `????`: the Arabic was lost when the list was saved. Export it again as "CSV UTF-8" |
 | `tier_not_in_audience` | The lead's tier is not in `audience.tiers` (nurture, for example) |
 | `excluded:<type>` | The person, their domain or their company is in `exclusions.csv` (`dnc`, `client`, `competitor` ...). `excluded:unsubscribed`: the list's `email_status` says they refused mail |
 | `country_blocked` | The country is in `compliance.never_contact_countries` |
@@ -537,6 +563,7 @@ first.
 `channel_off`, `no_email`, `email_not_valid`,
 `email_accept_all_not_allowed`, `no_linkedin`, `no_phone`,
 `phone_not_usable`, `whatsapp_off`, `whatsapp_needs_relationship`,
+`not_asked_for` (the run is about another channel: `--channel`),
 `already_sent`, `bounced`. They are explained in `channels.md`.
 
 **Each brief**
@@ -569,6 +596,7 @@ first.
 | `no_contact_name` | No person's name (or a team's name): address the role or the team |
 | `no_honorific` | No title with the name: do not guess a gendered title (see `tones.md`) |
 | `override_channel_not_available` | The rep forced a channel that is closed for this lead |
+| `written_on_another_channel` | A message already went to this person on another channel. Do not repeat its sentences, and leave several days between the two |
 
 **Channel flags** (also shown as warnings in the check and the pack)
 
@@ -577,7 +605,9 @@ first.
 | `email_accept_all` | The mail server accepts every address, so this one may bounce |
 | `email_unverified` | The address has no verification status |
 | `generic_mailbox` | A shared mailbox (info@, sales@): write to the team or the role |
+| `number_not_mobile` | The number looks like a landline or a call centre. A mobile in the same cell is preferred when there is one |
 | `whatsapp_cold` | WhatsApp with no recorded relationship (policy `always`) |
+| `whatsapp_on_hold` | Written ahead under the policy `hold`. The channel's `hold` lists what is missing: `consent_needed`, `phone_needed`. The pack says not to send it and the sheet has no link |
 | `linkedin_note_budget_used` | The month's connection notes are used: the draft is a message to send after the request is accepted |
 | `name_script_differs` | The name in the list is in another script than the message: the rep must check the spelling |
 
@@ -603,7 +633,9 @@ first.
 
 `lead_id`, `channel`, `tone` and `body` are required; `subject` is required
 for email and InMail. `facts_used` lists the ids of every fact the message
-leans on. Do not put the email signature in `body`.
+leans on. Do not put the email signature in `body`. `cta` (`interest`, `offer`,
+`meeting`) is kept in the log so that `stats` can compare asks. `variant` is
+optional: a short label (`A`, `B`) when the user is testing two versions.
 
 ## Reading the check
 
@@ -635,7 +667,7 @@ the rep under "Read before sending".
 | `banned_phrase` | Hype or spam wording | Rewrite plainly; a phrase the user truly needs goes in `language_rules.allowed_phrases` |
 | `other_lead_mentioned` | Another lead's company or name is in this message | A copy-paste slip; rewrite |
 | `sender_not_identified` | A WhatsApp that names neither the sender nor the company | Say who is writing in the first line |
-| `optout_missing` | A first email with no easy way to decline, where one is required | Add the brief's `optout_line` |
+| `optout_missing` | No easy way to decline in a first email where one is required, or in a WhatsApp to someone with no recorded relationship | Add the brief's `optout_line` |
 
 **Warnings**
 
@@ -647,6 +679,7 @@ the rep under "Read before sending".
 | `too_short` | An email under `min_words`: usually missing the bridge or the ask |
 | `dialect_marker` | A word from another register (see `tones.md`) |
 | `number_in_words` | "half", "three times", "hundreds of", "النصف", "أضعاف", "مئات الشركات": a figure written as a word. The script cannot match it to a fact; you must |
+| `payment_terms_unproven` | "you pay only for...", "الدفع فقط على..." when no proof point says so in those words. Fix the message, or the proof point if the message is right |
 | `self_praise` | "leading company", "world-class", "شركة رائدة", "الأفضل في السوق" |
 | `unusable_fact_stated` | The message repeats a fact that may not be stated, without citing it |
 | `no_facts_used` | `facts_used` is empty, so nothing can be traced |
@@ -665,11 +698,15 @@ the rep under "Read before sending".
 | `optout_recommended` | An email with no easy way to decline, where one is recommended |
 | `template_feel` | Two messages on the same channel are at least 85% the same text once names are removed |
 
-**Summary:** `drafts`, `clean` (no errors and no warnings), `with_errors`,
+**Summary:** `drafts`, `clean` (no errors and nothing to look at; the consent
+note alone does not count, the pack says it once at the top), `with_errors`,
 `with_warnings_only`, and `not_written_yet` (channels the brief asked for
 that have no draft).
 
 ## What commit writes
+
+If one of these files is open in Excel, `commit` stops before writing anything
+and names the file: close it and run the same command again.
 
 - `outreach-log.csv`: one row per filed draft, status `drafted`, with the
   channel, tone, angle, grade, subject, length, `facts_used`, warnings, the
@@ -677,16 +714,19 @@ that have no draft).
   the log yourself are kept.
 - `outreach/<date>.md`: the pack. For each message: who it is for, the
   channel and tone, the address, the subject, the message in a copy block
-  (with the email signature added), why it says what it says, the facts
+  (with the email signature added), a link that opens it in the mail program
+  or in WhatsApp, why it says what it says, the facts
   used with their sources, and what to read before sending. Held-back
   drafts and skipped leads are listed at the end. Labels are in Arabic when
   `rep_language` (or ai-sdr's `locale`) is Arabic.
 - `outreach/<date>.csv`: the same messages as a sheet, with a `send_link`
-  per row: a `mailto:` link that opens the email ready to send, a `wa.me`
+  per row: a `mailto:` link that opens the email ready to send (a long one opens
+  with the subject only, and the rep pastes the text: some mail programs cut
+  long links), a `wa.me`
   link that opens the WhatsApp chat with the text typed in, or the LinkedIn
   profile. The rep still presses send.
 
-Summary: `filed`, `held_back` (drafts with errors, listed with their
+Summary: `filed`, `on_hold` (of those, how many may not be sent yet), `held_back` (drafts with errors, listed with their
 codes), `already_filed` (a draft for that lead and channel exists; nothing
 was changed), `not_written_yet`. `sent` is always 0.
 
@@ -700,6 +740,11 @@ list again: a person who opted out after the brief is held back with
 `no_longer_allowed`.
 
 ## Recording what happened
+
+The rep can also type in the `status` column of the day's sheet: give it back
+with `mark --in outreach/<date>.csv`. Rows still marked `drafted` or `on_hold`
+are left alone (`rows_without_a_new_status`). Everyday words are understood
+("interested", "مهتم", "bounce", "wa", "واتساب").
 
 ```bash
 python scripts/outreach.py mark -w <ws> --lead demo-001 --channel email --status sent
@@ -724,6 +769,10 @@ first `sent_date` and `reply_date` are kept.
 and always for `opted_out`, which is accepted at any stage, even for a lead
 that was never drafted.
 
+**`record_how_they_agreed`** lists leads whose WhatsApp was marked sent while
+it was on hold and with no `--note`: ask the rep how the person agreed, and
+write it down (`relationship` in the overrides).
+
 **`added_to_do_not_contact`** counts the rows added to `exclusions.csv`. Each
 holds the email, LinkedIn profile and phone (`phone:+…` in `note`) found in
 the lead list, in any earlier brief or in the log, so the person stays
@@ -735,13 +784,16 @@ add the row.
 **Results per update:** `ok`; `unknown_status`; `no_draft_found` (no filed
 draft for that lead and channel); `say_which_channel` (the lead has drafts
 on more than one channel); `already_<status>` (the row is already at that
-stage or beyond, or is closed).
+stage or beyond, or is closed); `date_not_readable`.
 
-`stats` gives `drafted`, `sent`, `replies`, `positive`, `bounced`,
+`stats` gives `drafted`, `sent`, `delivered` (sent and not bounced), `replies`, `positive`, `bounced`,
 `opted_out`, `reply_rate` and `positive_rate` in total and by channel,
-tone, grade and angle, with `small_sample: true` wherever fewer than 30
-messages were sent, and `drafts_not_sent_yet`. An opt-out counts as a
-reply. Read `review-and-learning.md` before drawing conclusions.
+tone, grade, angle, ask (`by_ask`) and `by_variant`, with `small_sample: true`
+wherever fewer than 30 messages were delivered. Rates are of delivered
+messages. It also gives `drafts_not_sent_yet`, and `on_hold`: how many of
+those wait for the person's agreement or number. An opt-out after a message
+went out counts as a reply; one recorded on a draft that was never sent does
+not. Read `review-and-learning.md` before drawing conclusions.
 
 ## Config keys
 
@@ -774,7 +826,7 @@ template's value.
 | `channels.linkedin.mode` | `connection_note`, `message` or `inmail` |
 | `channels.linkedin.notes_per_month` | Connection notes the account allows each month; 0 for no cap |
 | `channels.linkedin.note_max_chars`, `message_max_chars`, `inmail_max_chars`, `inmail_subject_max_chars` | LinkedIn limits |
-| `channels.whatsapp.policy` | `warm_only` (default), `always` or `never` |
+| `channels.whatsapp.policy` | `warm_only` (default), `hold` (write ahead for people who have not agreed yet, marked not to be sent), `always` or `never` |
 | `channels.whatsapp.max_chars`, `max_emojis` | WhatsApp limits |
 | `tone.default` | The tone when the country has none |
 | `tone.by_country` | Country code to a tone, or to `{channel: tone, "default": tone}` |
@@ -788,6 +840,10 @@ template's value.
 | `compliance.optout_required_countries` | Countries where the opt-out is required even if `channels.email.optout` is weaker |
 | `compliance.never_contact_countries` | Countries to skip entirely |
 | `setup.steps`, `setup.open_items` | Setup progress and open questions; not read by the script |
+
+Countries may be written as a code, a name or a calling code (`SA`, `KSA`,
+"Saudi Arabia", `966`). `validate` fails on one it does not know, because a
+mistyped country in `never_contact_countries` would otherwise be written to.
 
 **Tone precedence**, strongest first: the lead's override; the country's
 per-channel entry; `tone.by_channel`; the country's single tone or its
@@ -821,7 +877,8 @@ valid: `valid`, `verified`, `deliverable`, `ok`; as accept-all:
 
 How values are read:
 
-- **`tier`**: "Hot 🔥", "warm lead", "ساخن", "دافئ" all work. A list that
+- **`tier`**: a number (a 4.5 rating) is not a tier, and the lead is kept with
+  `tier_unknown`. "Hot 🔥", "warm lead", "ساخن", "دافئ" all work. A list that
   grades with its own letters or numbers needs them in `audience.tiers`.
 - **`country`**: a name, a code, or a city with or without its country
   ("Jeddah, KSA", "القاهرة"). عمّان and "عمان، الأردن" are Jordan; عمان alone
@@ -862,6 +919,9 @@ its domain in the row. `validate` warns about rows that match nobody.
 the lead sheet:
 
 `lead_id, channel, tone, relationship, note`
+
+Two rows for one lead add up. `validate` stops on a tone or a channel it does
+not know and names lead ids that are not in the list.
 
 - `channel`: write this channel first, if it is open
 - `tone`: use this tone on every channel
@@ -952,7 +1012,8 @@ Rules:
 
 - State only facts with `usable: true`. A signal with no source link is
   `usable: false`; you may not mention it, not even as "I heard". Use the
-  role instead.
+  role instead. (In Instant mode there is no brief: the user may state an event
+  without a link, and you ask them to confirm it. See `SKILL.md`.)
 - List every fact you leaned on in the draft's `facts_used`. The check
   compares numbers in your message with the facts you cited.
 - A signal's `note` tells you how to speak about time. "No date: do not call
@@ -1080,6 +1141,7 @@ deserves a reply.
 - Phrases that cost replies
 - What the evidence says, and does not
 - The checklist
+- Scoring a message
 
 ## The shape of a first message
 
@@ -1144,6 +1206,19 @@ sets the usual kind:
 
 Rules for all three:
 
+- **Ask about the problem, not about interest.** "من يتابع العروض المتأخرة
+  عندكم؟" and "is that you or the sales manager?" are easier to answer than
+  "هل الموضوع يهمك؟", and the answer tells the rep something either way. A
+  choice between two real options works well. Do not ask what the lead's own
+  news already answered, or for something a stranger would not say.
+- **Say when, if the news is not fresh.** "قرأت عن جولتكم المعلنة في نوفمبر" is
+  honest about a six-week-old event; a bare "مبروك" sounds late.
+- **Terms must make sense to a stranger.** "A meeting counts only if they
+  attended" leaves them asking "counts for what?". Say what they pay or do
+  not pay: "ما تدفعون على اجتماع ما حضره صاحب القرار".
+- **Vary the ask and the way out across a batch.** Fifteen messages with the
+  same last two lines are a template, and colleagues compare. `tones.md` has
+  several ways out for each register.
 - **One question.** Two asks split the reply; three questions get none.
 - **Answerable in one line**, from a phone.
 - **No calendar pressure.** Do not propose a specific day and hour to a
@@ -1192,6 +1267,10 @@ read.
 
 - No number that is not in a fact you cited.
 - No client named unless the proof point says they may be.
+- Prices and terms exactly as the proof point has them. "You pay only for
+  meetings" is false if the client also pays for leads; "only", "always",
+  "فقط" and "كل" are claims. The script catches some of them
+  (`payment_terms_unproven`); you read for the rest.
 - No relationship, referral, meeting or earlier conversation that is not
   recorded.
 - No "recently" for an undated or old event.
@@ -1289,6 +1368,32 @@ adult, not an advert.
 
 **Read once as the recipient**, on a phone: in five seconds, do you know why
 this is for you and what is being asked?
+
+## Scoring a message
+
+When the user asks "how good is it?", or in Critique mode, score out of 100.
+The number is a reading of the text against these rules. It is not a
+prediction of replies: say so, once.
+
+**First, the gate.** If anything under "True" in the checklist fails, there is
+no score: the message may not be sent. Say what is untrue or unproven.
+
+| Part | Points | Full marks | Half | Near zero |
+|---|---|---|---|---|
+| **Reason to write** | 25 | A dated, sourced event at their company, in the first sentence | Their role in a named kind of company | Works for anyone |
+| **Relevance** | 25 | Says what that sets in motion for this role, and the offer answers exactly that | A true problem, loosely tied to the fact | Jumps from the fact to the advert |
+| **Easy to answer** | 20 | One question, one line to answer, a way to say no | The question needs thought, or there are two | A meeting request, or no question |
+| **Voice and register** | 15 | Sounds like this sender, natural to this reader | Correct but anyone could have written it | Reads as translated, or as an advert |
+| **Shape** | 15 | Clear in five seconds on a phone, nothing to cut | One sentence too many | A wall of text |
+
+**Evidence sets a ceiling.** Grade B cannot pass 80 and grade C cannot pass
+60, however well it is written, because the reason to write is not there. Do
+not lift a score to be kind: a list full of 95s tells the user nothing.
+
+Give the total, the weakest part in a few words, and the one change or the one
+missing fact that would raise it. If you wrote the message yourself, say that
+you are scoring your own work; a reader who did not write it, and best of all
+a native speaker from that market, is a better judge.
 
 ---
 
@@ -1431,7 +1536,7 @@ link, no ask for a meeting.
   with the flag `linkedin_note_budget_used`: the rep sends the request with
   no note, and the drafted message once it is accepted. Write that message
   as a first message, opening with a thank-you for connecting in half a
-  line.
+  line ("شكرًا على قبول الإضافة", "thanks for connecting").
 
 **Message after connecting (600 characters)**
 
@@ -1474,9 +1579,41 @@ One question?
 - **Register.** A notch warmer than email in the same market, never
   slangy. See `tones.md`.
 - **No broadcast lists and no groups.** One person, one chat.
+- **Ask with your question, not for a meeting.** One line they can answer
+  while walking. If the ask is only permission, that is a good first message
+  too: "أرسل لك التفاصيل هنا، أو الإيميل أنسب لك؟"
+- **After a call they did not answer**, one WhatsApp saying who called and why
+  is normal and welcome; the call is the reason to write. Record it in
+  `relationship` only if they spoke.
+- **A number the company publishes for enquiries** reaches a team, not the
+  decision maker. Ask who the right person is; do not pitch it.
+- **The rep's profile is part of the message.** A real photo, name and company
+  on a WhatsApp Business profile answer "who is this?" before the text does.
 - If the policy is `always` and there is no relationship, the draft carries
   `whatsapp_cold`. Add a line that makes it easy to say no ("وإذا ما كان
   الوقت مناسب، كلمة «لا» كافية وما راح أزعجك") and tell the rep what the flag means.
+
+### Written ahead, sent after they agree (`hold`)
+
+Many reps want the WhatsApp messages ready while they collect agreement by
+email, LinkedIn or a call. Set `channels.whatsapp.policy` to `hold` for that.
+`brief` then opens WhatsApp for leads with no recorded relationship or no
+number, with the flag `whatsapp_on_hold`; `commit` files the draft marked
+"on hold" with what is missing, and gives no link to send it.
+
+- Write it as a first WhatsApp to someone who has not written back: who is
+  writing, why them, one question, the way out. Greeting first, then the
+  name ("السلام عليكم محمد، معك..."): a name and a comma on top is how an
+  email starts. **Do not write as if they had
+  agreed.** Nothing says so yet.
+- When they agree, put it in `outreach-overrides.csv` in the words that prove
+  it ("agreed by email on 5 January to hear from us on WhatsApp"), add their
+  number to the lead list, and run `brief --lead <id> --channel whatsapp
+  --redo`. The hold is gone and the agreement is now fact `r1`: change the
+  opening to say it ("شكرًا على ردك بالإيميل، هذا أنا نادر من…"), drop the way
+  out, then `check` and `commit --redo`.
+- Agreement means they said yes to WhatsApp. An accepted LinkedIn request, a
+  number on a website or a number from a data tool is not agreement.
 
 ## One lead, more than one channel
 
@@ -1538,6 +1675,7 @@ lead and per channel. Write the whole message in it.
 - `ar-MSA`
 - `en`
 - One idea in six tones
+- More than one way out
 - What the check looks for
 - Getting it reviewed
 
@@ -1885,6 +2023,20 @@ register. Use it to hear the difference, not as templates.
 | `ar-WHITE` | أهلاً أستاذ سامي | هل هذا الموضوع يهمك حالياً؟ | أرسل لك مثالاً؟ | إن لم يكن مناسباً، فكلمة «لا» كافية ولن أراسلك |
 | `ar-MSA` | السلام عليكم ورحمة الله وبركاته | هل يهمكم هذا الموضوع في الوقت الحالي؟ | يسعدني أن أرسل لكم مثالًا | إن لم يكن مناسبًا، فيكفي أن تخبروني |
 | `en` | Hi Emily, | Is this on your list this quarter? | Want me to send an example? | If it's not relevant, tell me |
+
+## More than one way out
+
+The check accepts all of these. Rotate them inside a batch. When the way out
+is one word ("لا", "no"), do not ask a yes-or-no question above it: "عندكم
+أحد متفرغ لهذا؟" answered with "لا" is a good lead, and it reads as a refusal.
+Ask a question with two real answers instead.
+
+| | |
+|---|---|
+| `ar-EG` | ولو مش مناسب، كفاية كلمة «لا» ومش هبعت تاني. · ولو الموضوع مش في وقته، قول لأ ومش هراسلك تاني. (only when the gender is known) · لو مش محتاجين ده دلوقتي، كلمة «لا» كفاية. |
+| `ar-SA`, `ar-GULF` | وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية. · وإذا مو وقته، كلمة «لا» تكفي وما راح أتواصل مرة ثانية. · ولو الموضوع بعيد عنكم، يكفي «لا» وما راح أتواصل مرة ثانية. |
+| `ar-WHITE` | وإن لم يكن مناسباً، فكلمة «لا» كافية ولن أراسلك مرة أخرى. · وإن لم يكن الوقت مناسباً، تكفي كلمة «لا» ولن أتواصل مرة أخرى. |
+| `en` | If it's not relevant, tell me and I won't write again. · If the timing is wrong, just say no and I'll leave it there. · Not for you? One word back and I'll stop. |
 
 ## What the check looks for
 
@@ -2353,7 +2505,8 @@ That is why `channels.whatsapp.policy` defaults to `warm_only`. If the user
 chooses `always`, tell them first, in plain words: writing to strangers on
 WhatsApp is against the platform's rules, can get the number banned, and in
 the UAE may fall under the telemarketing rules. The `whatsapp_cold` flag
-then appears on every such draft.
+then appears on every such draft. A user who wants the messages ready while
+they ask for agreement needs `hold`, not `always`: see `channels.md`.
 
 ## LinkedIn
 
@@ -2473,6 +2626,11 @@ working":
 > "Email got 3 replies from 12 and LinkedIn 1 from 9. That is too few to
 > call. I would keep both going and look again after about 30 each."
 
+Thirty is where a rate starts to mean something, not where a comparison is
+settled: telling a 5% reply rate from a 10% one takes about 430 messages of
+each. For most reps, reading twenty replies closely teaches more than any
+rate.
+
 Do not report a rate without the two numbers behind it. Do not rank tones
 or angles from a handful of sends. Published benchmarks do not settle it
 either: they come from other markets and mostly from English email.
@@ -2499,7 +2657,8 @@ That section is what makes the next batch sound like the sender.
 
 If the user wants to test two subject lines or two asks:
 
-- Change one thing only.
+- Change one thing only, and put `"variant": "A"` or `"B"` in each draft:
+  `stats` then counts them under `by_variant`.
 - Split leads of the same tier and market between the two, alternating down
   the list rather than choosing.
 - Decide beforehand how many sends each gets (at least 30) and what counts
@@ -2511,7 +2670,9 @@ If the user wants to test two subject lines or two asks:
 
 It does not write the second message. What to send someone who did not
 reply, when, and how many times, is follow-up: a separate skill with its
-own rules. If the user asks for it here, say so, and record the outcomes so
+own rules. Until then, one line is enough guidance: after about five working days
+of silence, one short message on another channel that adds something new, then
+stop. If the user asks for more here, say so, and record the outcomes so
 that skill has them when it is installed.
 
 ---
@@ -2661,4 +2822,4 @@ better than any description. Say which channel and market each was for. -->
 
 ## Template: outreach-log.csv
 
-`date,lead_id,company,contact_name,channel,tone,angle,grade,status,subject,chars,words,facts_used,warnings,owner,sent_date,reply_date,mode,note,to`
+`date,lead_id,company,contact_name,channel,tone,angle,grade,status,subject,chars,words,facts_used,warnings,owner,sent_date,reply_date,mode,note,to,cta,variant`

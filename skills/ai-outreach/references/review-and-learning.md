@@ -68,6 +68,11 @@ working":
 > "Email got 3 replies from 12 and LinkedIn 1 from 9. That is too few to
 > call. I would keep both going and look again after about 30 each."
 
+Thirty is where a rate starts to mean something, not where a comparison is
+settled: telling a 5% reply rate from a 10% one takes about 430 messages of
+each. For most reps, reading twenty replies closely teaches more than any
+rate.
+
 Do not report a rate without the two numbers behind it. Do not rank tones
 or angles from a handful of sends. Published benchmarks do not settle it
 either: they come from other markets and mostly from English email.
@@ -94,7 +99,8 @@ That section is what makes the next batch sound like the sender.
 
 If the user wants to test two subject lines or two asks:
 
-- Change one thing only.
+- Change one thing only, and put `"variant": "A"` or `"B"` in each draft:
+  `stats` then counts them under `by_variant`.
 - Split leads of the same tier and market between the two, alternating down
   the list rather than choosing.
 - Decide beforehand how many sends each gets (at least 30) and what counts
@@ -106,5 +112,7 @@ If the user wants to test two subject lines or two asks:
 
 It does not write the second message. What to send someone who did not
 reply, when, and how many times, is follow-up: a separate skill with its
-own rules. If the user asks for it here, say so, and record the outcomes so
+own rules. Until then, one line is enough guidance: after about five working days
+of silence, one short message on another channel that adds something new, then
+stop. If the user asks for more here, say so, and record the outcomes so
 that skill has them when it is installed.

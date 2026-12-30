@@ -16,6 +16,7 @@ deserves a reply.
 - Phrases that cost replies
 - What the evidence says, and does not
 - The checklist
+- Scoring a message
 
 ## The shape of a first message
 
@@ -80,6 +81,19 @@ sets the usual kind:
 
 Rules for all three:
 
+- **Ask about the problem, not about interest.** "من يتابع العروض المتأخرة
+  عندكم؟" and "is that you or the sales manager?" are easier to answer than
+  "هل الموضوع يهمك؟", and the answer tells the rep something either way. A
+  choice between two real options works well. Do not ask what the lead's own
+  news already answered, or for something a stranger would not say.
+- **Say when, if the news is not fresh.** "قرأت عن جولتكم المعلنة في نوفمبر" is
+  honest about a six-week-old event; a bare "مبروك" sounds late.
+- **Terms must make sense to a stranger.** "A meeting counts only if they
+  attended" leaves them asking "counts for what?". Say what they pay or do
+  not pay: "ما تدفعون على اجتماع ما حضره صاحب القرار".
+- **Vary the ask and the way out across a batch.** Fifteen messages with the
+  same last two lines are a template, and colleagues compare. `tones.md` has
+  several ways out for each register.
 - **One question.** Two asks split the reply; three questions get none.
 - **Answerable in one line**, from a phone.
 - **No calendar pressure.** Do not propose a specific day and hour to a
@@ -128,6 +142,10 @@ read.
 
 - No number that is not in a fact you cited.
 - No client named unless the proof point says they may be.
+- Prices and terms exactly as the proof point has them. "You pay only for
+  meetings" is false if the client also pays for leads; "only", "always",
+  "فقط" and "كل" are claims. The script catches some of them
+  (`payment_terms_unproven`); you read for the rest.
 - No relationship, referral, meeting or earlier conversation that is not
   recorded.
 - No "recently" for an undated or old event.
@@ -225,3 +243,29 @@ adult, not an advert.
 
 **Read once as the recipient**, on a phone: in five seconds, do you know why
 this is for you and what is being asked?
+
+## Scoring a message
+
+When the user asks "how good is it?", or in Critique mode, score out of 100.
+The number is a reading of the text against these rules. It is not a
+prediction of replies: say so, once.
+
+**First, the gate.** If anything under "True" in the checklist fails, there is
+no score: the message may not be sent. Say what is untrue or unproven.
+
+| Part | Points | Full marks | Half | Near zero |
+|---|---|---|---|---|
+| **Reason to write** | 25 | A dated, sourced event at their company, in the first sentence | Their role in a named kind of company | Works for anyone |
+| **Relevance** | 25 | Says what that sets in motion for this role, and the offer answers exactly that | A true problem, loosely tied to the fact | Jumps from the fact to the advert |
+| **Easy to answer** | 20 | One question, one line to answer, a way to say no | The question needs thought, or there are two | A meeting request, or no question |
+| **Voice and register** | 15 | Sounds like this sender, natural to this reader | Correct but anyone could have written it | Reads as translated, or as an advert |
+| **Shape** | 15 | Clear in five seconds on a phone, nothing to cut | One sentence too many | A wall of text |
+
+**Evidence sets a ceiling.** Grade B cannot pass 80 and grade C cannot pass
+60, however well it is written, because the reason to write is not there. Do
+not lift a score to be kind: a list full of 95s tells the user nothing.
+
+Give the total, the weakest part in a few words, and the one change or the one
+missing fact that would raise it. If you wrote the message yourself, say that
+you are scoring your own work; a reader who did not write it, and best of all
+a native speaker from that market, is a better judge.

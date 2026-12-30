@@ -58,7 +58,8 @@ Rules:
 
 - State only facts with `usable: true`. A signal with no source link is
   `usable: false`; you may not mention it, not even as "I heard". Use the
-  role instead.
+  role instead. (In Instant mode there is no brief: the user may state an event
+  without a link, and you ask them to confirm it. See `SKILL.md`.)
 - List every fact you leaned on in the draft's `facts_used`. The check
   compares numbers in your message with the facts you cited.
 - A signal's `note` tells you how to speak about time. "No date: do not call

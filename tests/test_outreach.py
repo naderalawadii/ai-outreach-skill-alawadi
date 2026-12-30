@@ -276,6 +276,82 @@ class Briefs(Base):
         self.config(**{"channels.whatsapp.policy": "never"})
         self.assertIn("whatsapp_off", self.brief()["skipped"][0]["reason"])
 
+    WA = ("السلام عليكم، معك Sara من Rawy.\n\nأكتب لك لأنك مدير المبيعات في شركة تجارة، وعادةً العروض المفتوحة تضيع "
+          "بين الفريق.\n\nهل الموضوع يهمك حالياً؟\n\nوإن لم يكن مناسباً، فكلمة «لا» كافية ولن أراسلك مرة أخرى.")
+
+    def on_hold(self, **lead):
+        self.config(**{"channels.whatsapp.policy": "hold", "channels.order": ["email", "linkedin", "whatsapp"]})
+        self.leads([self.lead(lead_id="w", **lead)])
+        return self.one(self.brief("--channel", "whatsapp"), "w")
+
+    def commit_wa(self, *extra, **changes):
+        draft = dict({"lead_id": "w", "channel": "whatsapp", "tone": "ar-WHITE", "body": self.WA, "facts_used": ["c4"]}, **changes)
+        return self.run_cmd("commit", "--date", DATE, "--in", self.drafts([draft]), *extra, code=0)
+
+    def test_whatsapp_on_hold_is_written_without_a_way_to_send_it(self):
+        brief = self.on_hold(phone="")
+        self.assertEqual([c["channel"] for c in brief["channels"]], ["whatsapp"])
+        plan = brief["channels"][0]
+        self.assertEqual((plan["hold"], plan["action"], plan["to"]), (["consent_needed", "phone_needed"], "write", ""))
+        self.assertTrue(plan["optout_line"])
+        self.assertEqual(self.commit_wa()["summary"]["on_hold"], 1)
+        with open(self.path("outreach", DATE + ".csv"), encoding="utf-8-sig") as fh:
+            row = next(csv.DictReader(fh))
+        self.assertEqual((row["send_link"], row["status"]), ("", "on_hold"))
+        self.assertIn("ON HOLD", read(self.path("outreach", DATE + ".md")))
+        self.assertEqual(self.run_cmd("stats")["on_hold"], 1)
+
+    def test_a_known_number_without_agreement_gets_no_link(self):
+        plan = self.on_hold(phone="+962 79 000 0000")["channels"][0]
+        self.assertEqual(plan["hold"], ["consent_needed"])
+        self.commit_wa()
+        self.assertNotIn("wa.me", read(self.path("outreach", DATE + ".csv")))
+
+    def test_recorded_agreement_and_number_release_the_message(self):
+        self.on_hold(phone="")
+        self.commit_wa()
+        self.leads([self.lead(lead_id="w", phone="+962 79 000 0000")])
+        with open(self.path("outreach-overrides.csv"), "a", encoding="utf-8") as fh:
+            fh.write("w,,,agreed by email on 5 January to hear from us on WhatsApp,\n")
+        plan = self.one(self.brief("--channel", "whatsapp", "--lead", "w", "--redo"), "w")["channels"][0]
+        self.assertNotIn("hold", plan)
+        self.assertEqual(self.commit_wa("--redo", facts_used=["c4", "r1"])["summary"]["on_hold"], 0)
+        with open(self.path("outreach", DATE + ".csv"), encoding="utf-8-sig") as fh:
+            rows = list(csv.DictReader(fh))
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(rows[0]["send_link"].startswith("https://wa.me/962790000000"))
+        self.assertNotIn("ON HOLD", read(self.path("outreach", DATE + ".md")))
+
+    def test_a_held_message_never_takes_the_place_of_one_that_can_go(self):
+        self.config(**{"channels.whatsapp.policy": "hold", "channels.order": ["whatsapp", "email"]})
+        self.leads([self.lead(lead_id="w")])
+        self.assertEqual([(c["channel"], c["action"]) for c in self.one(self.brief(), "w")["channels"]],
+                         [("email", "write"), ("whatsapp", "available")])
+
+    def test_one_channel_run_leaves_the_other_drafts_alone(self):
+        self.brief()
+        self.run_cmd("commit", "--date", DATE, "--in", self.drafts(self.good("demo-001")), code=0)
+        self.assertIn("already_drafted", [s["reason"] for s in self.brief("--lead", "demo-001")["skipped"]])
+        self.config(**{"channels.whatsapp.policy": "hold"})
+        brief = self.one(self.brief("--channel", "whatsapp"), "demo-001")
+        self.assertEqual([c["channel"] for c in brief["channels"]], ["whatsapp"])
+        stored = json.loads(read(self.path("outreach", "briefs-" + DATE + ".json")))
+        self.assertIn("email", [c["channel"] for c in self.one(stored, "demo-004")["channels"]])
+        self.assertEqual({r["status"] for r in outreach.read_log(self.ws)}, {"drafted"})
+        self.assertEqual(self.brief("--channel", "fax", code=2)["ok"], False)
+
+    def test_sent_while_on_hold_asks_how_they_agreed(self):
+        self.on_hold(phone="")
+        self.commit_wa()
+        out = self.run_cmd("mark", "--lead", "w", "--status", "sent", "--date", DATE, code=0)
+        self.assertEqual(out["record_how_they_agreed"], ["w"])
+
+    def test_cold_whatsapp_wants_a_way_out(self):
+        self.on_hold(phone="")
+        body = self.WA.split("\n\nوإن")[0]
+        errors, _, _ = self.codes([{"lead_id": "w", "channel": "whatsapp", "tone": "ar-WHITE", "body": body, "facts_used": ["c4"]}])
+        self.assertIn("optout_missing", errors)
+
     def test_channel_turned_off(self):
         self.config(**{"channels.order": ["linkedin"]})
         brief = self.one(self.brief(), "demo-001")
@@ -724,14 +800,14 @@ class CommitAndAfter(Base):
         self.assertIn("Nothing was sent", pack)
         self.assertIn("Sara Mansour\nRawy · rawy.test", pack)
         self.assertIn("https://news.test/nakheel-jeddah-hub", pack)
-        self.assertIn("`consent_market`", pack)
+        self.assertEqual(pack.count("asks for consent before marketing messages"), 1)
         self.assertIn("`demo-008` Zad Foods: `excluded:client`", pack)
         with open(self.path("outreach", f"{DATE}.csv"), "rb") as fh:
             raw = fh.read()
         self.assertTrue(raw.startswith(b"\xef\xbb\xbf"))
         rows = outreach.read_csv(self.path("outreach", f"{DATE}.csv"))
         links = {r["lead_id"]: r["send_link"] for r in rows}
-        self.assertTrue(links["demo-001"].startswith("mailto:fahad%40nakheel-logistics.test?subject="))
+        self.assertTrue(links["demo-001"].startswith("mailto:fahad@nakheel-logistics.test?subject="))
         self.assertTrue(links["demo-007"].startswith("https://wa.me/962790000000?text="))
         self.assertEqual(links["demo-002"], "https://www.linkedin.com/in/mona-example")
         modes = {r["lead_id"]: r["mode"] for r in self.log()}
@@ -755,7 +831,7 @@ class CommitAndAfter(Base):
         drafts = self.good()
         drafts[3]["subject"] = "Re: hello"
         result = self.commit(drafts, code=1)
-        self.assertEqual(result["summary"], {"filed": 4, "held_back": 1, "already_filed": 0,
+        self.assertEqual(result["summary"], {"filed": 4, "on_hold": 0, "held_back": 1, "already_filed": 0,
                                              "not_written_yet": [{"lead_id": "demo-005", "channel": "email"}]})
         self.assertEqual(result["held_back"][0]["errors"], ["fake_thread_subject"])
         self.assertNotIn("demo-004", {r["lead_id"] for r in self.log()})
@@ -871,7 +947,7 @@ class CommitAndAfter(Base):
         stats = self.run_cmd("stats", code=0)
         total = stats["total"]
         self.assertEqual((total["drafted"], total["sent"], total["replies"], total["positive"], total["bounced"]), (5, 4, 2, 1, 1))
-        self.assertEqual(total["reply_rate"], 0.5)
+        self.assertEqual((total["delivered"], total["reply_rate"]), (3, 0.667))      # a bounce reached nobody
         self.assertTrue(total["small_sample"])
         self.assertEqual(stats["drafts_not_sent_yet"], 1)
         self.assertEqual(stats["by_channel"]["linkedin"]["positive"], 1)
@@ -1521,7 +1597,7 @@ class Files(Base):
         rows = [dict(self.draft(i, "أنا Sara Mansour من راوي.", "x"), lead_id=i) for i in (1, 2)]
         out = self.commit(rows)
         self.assertEqual(out["summary"]["filed"], 2, out)
-        self.assertEqual(read(self.path("outreach", DATE + ".md")).count("rawy.test"), 2)
+        self.assertEqual(re.sub(r"\]\(mailto:.*", "", read(self.path("outreach", DATE + ".md"))).count("rawy.test"), 2)
 
 
 class Values(Base):
@@ -1664,6 +1740,155 @@ class FalseAlarms(Base):
             self.assertTrue(self.said("number_in_words", text)[0], text)
 
 
+class LaunchReview(Base):
+    """Found by an outside reader before the first public release."""
+
+    def test_countries_in_the_config_may_be_names(self):
+        self.leads([self.lead(lead_id=i, country=c, email=i + "@x" + i + ".test", company="Firm " + i)
+                    for i, c in (("sa", "Saudi Arabia"), ("gb", "UK"), ("il", "Israel"), ("jo", "Jordan"))])
+        self.config(**{"compliance.never_contact_countries": ["KSA", "UK", "IL"], "tone.by_country": {"Jordan": "ar-MSA"}})
+        self.run_cmd("validate", code=0)
+        briefs = self.brief()
+        self.assertEqual({s["lead_id"]: s["reason"] for s in briefs["skipped"]}, dict.fromkeys(("sa", "gb", "il"), "country_blocked"))
+        self.assertEqual(briefs["leads"][0]["channels"][0]["tone"], "ar-MSA")
+
+    def test_an_unknown_country_stops_validate(self):
+        self.config(**{"compliance.never_contact_countries": ["Saudia Arabi"], "tone.by_country": {"XQ": "en"}})
+        self.assertEqual(len(self.run_cmd("validate", code=1)["errors"]), 2)
+
+    def test_more_countries_do_not_disturb_the_old_ones(self):
+        for text, code in (("Mali Trading, Jeddah", "SA"), ("Medina, Ohio", "US"), ("South Sudan", "SS"), ("Sudan", "SD"),
+                           ("Hong Kong, China", "CN"), ("Tehran, Iran", "IR"), ("باكستان", "PK")):
+            self.assertEqual(outreach.country_code(text), code, text)
+
+    def test_a_file_open_in_excel_stops_commit_before_it_writes(self):
+        self.brief()
+        drafts = self.drafts(self.good())
+        real = outreach.os.replace
+
+        def locked(src, dst):
+            if dst.endswith(DATE + ".csv"):
+                raise PermissionError(13, "in use")
+            return real(src, dst)
+        outreach.os.replace = locked
+        try:
+            out = self.run_cmd("commit", "--date", DATE, "--in", drafts, code=2)
+        finally:
+            outreach.os.replace = real
+        self.assertIn("Close it", out["error"])
+        self.assertEqual(outreach.read_log(self.ws), [])
+        self.assertEqual(self.run_cmd("commit", "--date", DATE, "--in", drafts, code=0)["summary"]["filed"], 5)
+        self.assertEqual(read(self.path("outreach", DATE + ".md")).count("](mailto:"), 3)
+
+    def test_nothing_newer_than_python_3_8(self):
+        self.assertNotRegex(read(SCRIPT), r"\.remove(?:suffix|prefix)\(|^\s*match .*:$|zip\(.*strict=")
+
+    def test_a_mobile_is_preferred_to_a_landline(self):
+        self.assertEqual(outreach.whatsapp_number("0112345678 / 0501234567", "SA"), "+966501234567")
+        self.config(**{"channels.whatsapp.policy": "always", "channels.order": ["whatsapp"]})
+        self.leads([self.lead(lead_id="l", country="Saudi Arabia", phone="0112345678")])
+        self.assertIn("number_not_mobile", self.one(self.brief(), "l")["channels"][0]["flags"])
+        for number, code in (("01001234567", "EG"), ("0501234567", "AE"), ("99123456", "KW"), ("+1 212 555 0100", "")):
+            self.assertTrue(outreach.is_mobile(outreach.clean_phone(number, code)), number)
+
+    def test_a_star_rating_is_not_a_tier(self):
+        self.leads([self.lead(lead_id="r", tier="4.5")])
+        self.assertIn("tier_unknown", self.one(self.brief(), "r")["flags"])
+
+    def test_text_lost_to_question_marks_is_skipped(self):
+        self.leads([self.lead(lead_id="q", company="???? ??????")])
+        self.assertEqual(self.brief()["skipped"][0]["reason"], "text_damaged")
+
+    def test_mark_refuses_what_it_cannot_read(self):
+        self.brief()
+        self.run_cmd("commit", "--date", DATE, "--in", self.drafts(self.good()), code=0)
+        self.assertIn("not found", self.run_cmd("mark", "--in", "nope.csv", code=2)["error"])
+        self.run_cmd("mark", "--lead", "demo-001", "--status", "sent", "--date", "2026-31-31", code=2)
+        self.run_cmd("mark", "--lead", "demo-004", "--channel", "E-mail", "--status", "مهتم", code=0)
+        self.assertEqual(self.run_cmd("stats")["total"]["positive"], 1)
+
+    def test_the_days_sheet_can_be_given_back(self):
+        self.brief()
+        self.run_cmd("commit", "--date", DATE, "--in", self.drafts(self.good()), code=0)
+        path = self.path("outreach", DATE + ".csv")
+        rows = outreach.read_csv(path)
+        rows[0]["status"] = "sent"
+        outreach.write_csv(path, list(rows[0]), rows)
+        out = self.run_cmd("mark", "--in", path, code=0)
+        self.assertEqual((len(out["applied"]), out["rows_without_a_new_status"]), (1, 4))
+
+    def test_an_opt_out_before_sending_is_not_a_reply(self):
+        self.brief()
+        self.run_cmd("commit", "--date", DATE, "--in", self.drafts(self.good("demo-004")), code=0)
+        self.run_cmd("mark", "--lead", "demo-004", "--status", "opted_out", code=0)
+        total = self.run_cmd("stats")["total"]
+        self.assertEqual((total["sent"], total["replies"], total["opted_out"]), (0, 0, 1))
+
+    def test_asks_and_variants_can_be_compared(self):
+        self.brief()
+        draft = dict(self.good("demo-004")[0], cta="interest", variant="B")
+        self.run_cmd("commit", "--date", DATE, "--in", self.drafts([draft]), code=0)
+        stats = self.run_cmd("stats")
+        self.assertEqual((stats["by_ask"]["interest"]["drafted"], stats["by_variant"]["B"]["drafted"]), (1, 1))
+
+    def test_overrides_add_up_and_mistakes_are_named(self):
+        def write(text):
+            with open(self.path("outreach-overrides.csv"), "w", encoding="utf-8") as fh:
+                fh.write("lead_id,channel,tone,relationship,note\n" + text)
+        write("DEMO-004,,,met at LEAP,\ndemo-004,,ar-msa,,\n")
+        self.run_cmd("validate", code=0)
+        brief = self.one(self.brief(), "demo-004")
+        self.assertEqual((brief["relationship"], brief["channels"][0]["tone"]), ("met at LEAP", "ar-MSA"))
+        write("demo-004,fax,klingon,,\nghost,,,x,\n")
+        out = self.run_cmd("validate", code=1)
+        self.assertEqual(len(out["errors"]), 2)
+        self.assertIn("ghost", " ".join(out["warnings"]))
+
+    def test_validate_says_when_exclusions_or_the_arabic_name_are_missing(self):
+        os.remove(self.path("exclusions.csv"))
+        self.config(**{"sender.names": ["Sara Mansour"], "sender.company_names": ["Rawy"], "sender.name": "Sara Mansour",
+                       "sender.company": "Rawy"})
+        text = " ".join(self.run_cmd("validate", code=0)["warnings"])
+        self.assertIn("exclusions.csv is empty", text)
+        self.assertIn("Arabic spelling", text)
+        self.assertIn("exclusions.csv", self.run_cmd("init")["created"])
+
+    def test_the_arabic_pack_speaks_arabic(self):
+        self.config(rep_language="ar")
+        self.brief()
+        self.run_cmd("commit", "--date", DATE, "--in", self.drafts(self.good()), code=0)
+        pack = read(self.path("outreach", DATE + ".md"))
+        self.assertIn("افتحها في الإيميل", pack)
+        self.assertEqual(pack.count("القانون في بلدهم"), 1)
+        self.assertNotIn("the mail server", pack)
+        warned = set(re.findall(r'\bwarn\("([a-z_]+)', read(SCRIPT))) | {"template_feel"} | set(outreach.FLAG_NOTES)
+        self.assertEqual(warned - set(outreach.WARNINGS_AR) - {"consent_market", "whatsapp_on_hold"}, set())
+
+    def test_every_way_out_in_the_docs_is_recognised(self):
+        text = read(os.path.join(SKILL, "references", "tones.md")).split("## More than one way out")[1].split("## ")[0]
+        lines = [re.sub(r"\(only.*?\)", "", x).strip() for row in re.findall(r"^\| `.*?\| (.+) \|$", text, re.M)
+                 for x in row.split(" · ")]
+        self.assertGreater(len(lines), 9)
+        self.assertEqual([x for x in lines if not outreach.search_any(outreach.OPTOUT_MARKS, outreach.fold(x))], [])
+
+    def test_the_log_opens_in_excel(self):
+        self.brief()
+        self.run_cmd("commit", "--date", DATE, "--in", self.drafts(self.good()), code=0)
+        with open(self.path("outreach-log.csv"), "rb") as fh:
+            self.assertEqual(fh.read(3), b"\xef\xbb\xbf")
+
+    def test_paying_only_for_one_thing_needs_a_proof_point(self):
+        body = "أستاذ عمر، السلام عليكم. معك Sara من Rawy. %s هل يهمك؟ وإذا ما كان مناسب، كلمة «لا» كافية."
+        for said, wrong in (("تدفعون فقط على الاجتماع.", 1), ("The client pays only for meetings.", 1),
+                            ("بدون اشتراك شهري.", 0), ("الاجتماع ما ينحسب إلا إذا حضره صاحب القرار.", 0)):
+            self.assertEqual(bool(outreach.search_any(outreach.PAY_ONLY, outreach.fold(body % said))), bool(wrong), said)
+
+    def test_a_long_message_keeps_its_link_short(self):
+        link = outreach.send_link("email", "a@b.test", "عنوان", "كلمة " * 200)
+        self.assertLessEqual(len(link), outreach.MAX_LINK)
+        self.assertNotIn("body=", link)
+
+
 class Documentation(unittest.TestCase):
     """Every code the script can print and every config key must be explained in the skill's files."""
 
@@ -1791,7 +2016,7 @@ class Packaging(unittest.TestCase):
             self.assertEqual(archive.read("ai-outreach/SKILL.md").decode("utf-8"), read(os.path.join(SKILL, "SKILL.md")))
 
     def test_the_script_uses_only_the_standard_library(self):
-        allowed = {"argparse", "csv", "datetime", "difflib", "hashlib", "io", "json", "os", "re", "sys", "tempfile",
+        allowed = {"argparse", "csv", "datetime", "difflib", "functools", "hashlib", "io", "json", "os", "re", "sys", "tempfile",
                    "unicodedata", "urllib.parse"}
         imports = set(re.findall(r"^import ([\w.]+)", read(SCRIPT), re.M))
         self.assertEqual(imports - allowed, set())

@@ -150,7 +150,8 @@ That is why `channels.whatsapp.policy` defaults to `warm_only`. If the user
 chooses `always`, tell them first, in plain words: writing to strangers on
 WhatsApp is against the platform's rules, can get the number banned, and in
 the UAE may fall under the telemarketing rules. The `whatsapp_cold` flag
-then appears on every such draft.
+then appears on every such draft. A user who wants the messages ready while
+they ask for agreement needs `hold`, not `always`: see `channels.md`.
 
 ## LinkedIn
 

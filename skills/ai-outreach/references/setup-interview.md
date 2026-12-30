@@ -61,6 +61,11 @@ that is not in a proof point or in a lead's facts will be rejected by the
 check. If they have no proof yet, say that messages will rest on relevance
 alone, which is fine for a new company and better than an invented number.
 
+**Record how clients pay as its own proof point, and read it against the
+one-liner.** Ask "what does a client pay for, all of it?" If one place says
+"per meeting" and another "per lead and per meeting", every message written
+from the first is a false promise. Agree one sentence and use it in both.
+
 ## Step 3: Voice
 
 Open `voice.md` and fill it with the user. The most valuable part is the
@@ -117,6 +122,8 @@ can confirm it sounds right.
 3. **WhatsApp.** Read the WhatsApp section of `references/compliance.md` to
    the user in two sentences, then set `channels.whatsapp.policy`:
    - `warm_only` (default): only leads with a recorded relationship
+   - `hold`: written ahead for people who have not agreed yet, marked not to
+     be sent until their agreement and number are recorded
    - `never`: no WhatsApp drafts
    - `always`: the user accepts the risk of writing to strangers; say what
      the risk is first
@@ -132,8 +139,9 @@ can confirm it sounds right.
    `compliance.consent_markets_action` to `flag` (write, and warn in the
    pack) or `skip` (do not write unless a relationship is recorded). This is
    their decision and their legal responsibility; do not make it for them.
-6. **Do not contact.** Ask whether there is anyone or any company to leave
-   alone that is not already in `exclusions.csv`, and add them.
+6. **Do not contact.** `init` creates `exclusions.csv` when there is none. Ask
+   for their current clients, open deals, competitors and anyone who asked to
+   be left alone, and add them. `validate` warns while it is empty.
 
 ## Step 6: Pilot
 

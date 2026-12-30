@@ -3,7 +3,7 @@ name: ai-outreach
 description: Writes the first message to a qualified B2B lead, personalised from evidence and ready for a person to send. Takes Hot and Warm leads from the ai-sdr skill, any lead list, a pasted profile or a single name, and drafts a first-touch email, LinkedIn note or message, or WhatsApp message in six registers (Egyptian, Saudi, Gulf, light Arabic, formal Arabic, English). Picks channel and tone by rule, uses sourced facts only, checks each draft for invented numbers, placeholders, wrong names, fake familiarity, length and spam wording, files a copy-ready pack, and learns from replies. Drafts only, never sends. Use whenever the user wants to write, personalise, improve or review a cold or first outreach message, cold email, LinkedIn note or InMail, WhatsApp intro or opener, or to turn a lead list into messages, including in Arabic (اكتبلي رسالة لعميل، رسالة واتساب أو لينكدإن أو إيميل للـ Lead، أول رسالة، Cold Message، قيّم رسالتي), even if they never say outreach. Not for follow-up sequences or finding leads.
 license: MIT
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # AI Outreach
@@ -118,6 +118,8 @@ Read `references/workflow.md` once per session, then:
 
 1. **Brief.** `outreach.py brief -w <ws> [--date D]`. Read the summary. Tell
    the user how many leads were skipped and why before writing anything.
+   When they want one channel only ("واتساب بس"), add `--channel whatsapp`: it
+   also reaches leads that already have a draft on another channel.
 2. **Read before writing.** For each brief: the `facts` (only `usable` ones
    may be stated), the `grade`, the `suggested_angle`, each channel's `tone`,
    `limits` and `flags`, and the lead's `flags`. With `no_honorific`, do not
@@ -128,6 +130,12 @@ Read `references/workflow.md` once per session, then:
      from that, and say plainly that you are guessing.
    - Grade C: a name and a company, little else. Shortest honest note, or
      propose to the user that the lead goes back for research.
+   With `whatsapp_on_hold`, write the message but never as if the person had
+   agreed, and tell the user what is missing before it can go
+   (`references/channels.md`).
+   Leads skipped only because WhatsApp needs a relationship: offer the policy
+   `hold`. Leads with a phone and no other route: list them for a call, with
+   one opening line each.
    With `similar_to_excluded`, ask the user whether it is the same company
    as the one on the exclusions list before writing.
    You may read the signal's source page to understand it better. A new fact
@@ -145,7 +153,8 @@ Read `references/workflow.md` once per session, then:
      "why": "one line for the rep: why this message says what it says"}]}
    ```
 
-   Do not add the email signature; `commit` adds it.
+   Do not add the email signature; `commit` adds it. Vary the question and
+   the way out from one message to the next.
 4. **Check.** `outreach.py check -w <ws> --in drafts.json`. Fix every error
    by rewriting the message, not by weakening the fact list. Read each
    warning and either fix it or decide it is acceptable; a warning you leave
@@ -195,9 +204,11 @@ list, and you do the checks by reading.
 4. **Write** for the channel asked; with none named, an email and a LinkedIn
    connection note. The limits and shape of each are in
    `references/channels.md`. A bare "LinkedIn message" to someone they have
-   not said they are connected to is a connection note. WhatsApp only when
-   the user knows the person: if they asked for it and have not said, ask,
-   and give a LinkedIn note meanwhile.
+   not said they are connected to is a connection note. WhatsApp to
+   someone the user knows is written as usual. If they asked for it and have
+   not said how they know the person, write it as in "Written ahead" in
+   `references/channels.md`, say above the message that it waits for the
+   person's agreement, and add a LinkedIn note they can use now to ask.
 5. **Signature.** Nothing will add one here, so end an email with the
    sender's name and company as the user gave them. If you do not have them,
    end at the last line and say so under the message. Never leave `[Name]`
@@ -222,7 +233,7 @@ make an Instant message feel personal.
 
 ## Critique (a message the user wrote)
 
-Score it against the checklist in `references/writing-rules.md`: say what
+Score it with "Scoring a message" in `references/writing-rules.md`: say what
 works, list the problems in order of damage, and give one rewritten version
 that keeps their voice. Do not flatter and do not rewrite into your own
 style. If the message claims something you cannot verify, ask whether it is
@@ -243,7 +254,7 @@ Copy lines that got replies into `voice.md`.
 | Running setup | `references/setup-interview.md` |
 | Commands, files, every flag and config key | `references/workflow.md` |
 | Turning a fact into a reason to write | `references/personalization.md` |
-| Structure, subject lines, asks, the checklist | `references/writing-rules.md` |
+| Structure, subject lines, asks, the checklist, scoring | `references/writing-rules.md` |
 | Email, LinkedIn, WhatsApp: limits and habits | `references/channels.md` |
 | The six registers | `references/tones.md` |
 | Worked examples, good and bad | `references/examples.md` |

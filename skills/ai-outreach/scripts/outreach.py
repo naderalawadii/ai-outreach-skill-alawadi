@@ -21,6 +21,7 @@ import argparse
 import csv
 import datetime as dt
 import difflib
+import functools
 import hashlib
 import io
 import json
@@ -31,12 +32,12 @@ import tempfile
 import unicodedata
 import urllib.parse
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 
 TONES = ("ar-EG", "ar-SA", "ar-GULF", "ar-WHITE", "ar-MSA", "en")
 CHANNELS = ("email", "linkedin", "whatsapp")
 LINKEDIN_MODES = ("connection_note", "message", "inmail")
-WHATSAPP_POLICIES = ("warm_only", "always", "never")
+WHATSAPP_POLICIES = ("warm_only", "hold", "always", "never")
 OPTOUT_MODES = ("required", "recommended", "off")
 STATUSES = ("drafted", "approved", "sent", "replied", "positive", "negative",
             "bounced", "opted_out", "skipped", "replaced")
@@ -46,14 +47,20 @@ STATUS_NAMES = {"opt_out": "opted_out", "optout": "opted_out", "unsubscribed": "
                 "stop": "opted_out", "do_not_contact": "opted_out", "dnc": "opted_out", "not_interested": "negative",
                 "declined": "negative", "rejected": "negative", "no": "negative", "interested": "positive",
                 "meeting": "positive", "booked": "positive", "reply": "replied", "answered": "replied", "bounce": "bounced",
-                "draft": "drafted", "": "drafted"}
+                "draft": "drafted", "on_hold": "drafted", "": "drafted",
+                "اتبعتت": "sent", "تم_الارسال": "sent", "ارسلت": "sent", "رد": "replied", "مهتم": "positive",
+                "مهتمه": "positive", "مش_مهتم": "negative", "مش_مهتمه": "negative", "غير_مهتم": "negative",
+                "غير_مهتمه": "negative", "رفض": "negative", "ماتبعتش": "skipped", "no_reply": "sent"}
+CHANNEL_NAMES = {"wa": "whatsapp", "whats_app": "whatsapp", "whats": "whatsapp", "واتساب": "whatsapp", "واتس": "whatsapp",
+                 "e_mail": "email", "mail": "email", "ايميل": "email", "الايميل": "email", "linked_in": "linkedin",
+                 "li": "linkedin", "لينكدان": "linkedin", "لينكد_ان": "linkedin"}
 TERMINAL = ("bounced", "opted_out", "skipped", "replaced")
 COUNTS_AS_SENT = ("sent", "replied", "positive", "negative", "bounced", "opted_out")
 COUNTS_AS_REPLY = ("replied", "positive", "negative", "opted_out")
 
 LOG_HEADER = ["date", "lead_id", "company", "contact_name", "channel", "tone", "angle", "grade",
               "status", "subject", "chars", "words", "facts_used", "warnings", "owner",
-              "sent_date", "reply_date", "mode", "note", "to"]
+              "sent_date", "reply_date", "mode", "note", "to", "cta", "variant"]
 LEAD_HEADER = ["date", "tier", "score", "owner", "company", "contact_name", "title", "dmu_role",
                "email", "email_status", "phone", "linkedin_url", "country", "industry", "why_now",
                "signal_date", "source_url", "relationship", "lead_id", "outcome"]
@@ -149,6 +156,57 @@ CALLING_CODES = {"EG": "20", "SA": "966", "AE": "971", "KW": "965", "QA": "974",
                  "JO": "962", "LB": "961", "IQ": "964", "SY": "963", "PS": "970", "YE": "967", "LY": "218",
                  "TN": "216", "DZ": "213", "MA": "212", "SD": "249", "US": "1", "CA": "1", "GB": "44",
                  "DE": "49", "FR": "33", "TR": "90", "IN": "91"}
+# the rest of the world: read only when the whole name stands alone, so "Mali Trading, Jeddah" stays Saudi
+MORE_COUNTRIES = {
+    "IL": ("israel", "اسراييل",), "IR": ("iran", "ايران",), "ES": ("spain", "اسبانيا",),
+    "IT": ("italy", "ايطاليا",), "NL": ("netherlands", "the netherlands", "holland", "هولندا",),
+    "BE": ("belgium", "بلجيكا",), "CH": ("switzerland", "سويسرا",), "AT": ("austria", "النمسا",),
+    "SE": ("sweden", "السويد",), "NO": ("norway", "النرويج",), "DK": ("denmark", "الدنمارك",),
+    "FI": ("finland", "فنلندا",), "IE": ("ireland", "ايرلندا",), "PT": ("portugal", "البرتغال",),
+    "PL": ("poland", "بولندا",), "CZ": ("czech republic", "czechia", "التشيك",), "SK": ("slovakia",),
+    "HU": ("hungary", "المجر",), "RO": ("romania", "رومانيا",), "BG": ("bulgaria", "بلغاريا",),
+    "GR": ("greece", "اليونان",), "CY": ("cyprus", "قبرص",), "MT": ("malta", "مالطا",),
+    "HR": ("croatia", "كرواتيا",), "RS": ("serbia", "صربيا",), "SI": ("slovenia",),
+    "BA": ("bosnia and herzegovina", "bosnia",), "AL": ("albania",), "MK": ("north macedonia",),
+    "ME": ("montenegro",), "XK": ("kosovo",), "EE": ("estonia",), "LV": ("latvia",), "LT": ("lithuania",),
+    "LU": ("luxembourg",), "IS": ("iceland",), "MC": ("monaco",), "LI": ("liechtenstein",),
+    "UA": ("ukraine", "اوكرانيا",), "BY": ("belarus",), "MD": ("moldova",),
+    "RU": ("russia", "russian federation", "روسيا",), "AM": ("armenia", "ارمينيا",),
+    "AZ": ("azerbaijan", "اذربيجان",), "GE": ("republic of georgia", "جورجيا",), "KZ": ("kazakhstan", "كازاخستان",),
+    "UZ": ("uzbekistan", "اوزبكستان",), "TM": ("turkmenistan",), "KG": ("kyrgyzstan",), "TJ": ("tajikistan",),
+    "AF": ("afghanistan", "افغانستان",), "PK": ("pakistan", "باكستان",), "BD": ("bangladesh", "بنجلاديش",),
+    "LK": ("sri lanka",), "NP": ("nepal",), "BT": ("bhutan",), "MV": ("maldives",), "CN": ("china", "الصين",),
+    "HK": ("hong kong", "هونج كونج",), "MO": ("macau", "macao",), "TW": ("taiwan", "تايوان",),
+    "JP": ("japan", "اليابان",), "KR": ("south korea", "korea", "republic of korea", "كوريا الجنوبيه", "كوريا",),
+    "KP": ("north korea", "كوريا الشماليه",), "MN": ("mongolia",), "SG": ("singapore", "سنغافوره",),
+    "MY": ("malaysia", "ماليزيا",), "ID": ("indonesia", "اندونيسيا",), "TH": ("thailand", "تايلاند",),
+    "VN": ("vietnam", "فيتنام",), "PH": ("philippines", "the philippines", "الفلبين",), "KH": ("cambodia",),
+    "LA": ("laos",), "MM": ("myanmar",), "BN": ("brunei",), "AU": ("australia", "استراليا",),
+    "NZ": ("new zealand", "نيوزيلندا",), "FJ": ("fiji",), "PG": ("papua new guinea",), "MX": ("mexico", "المكسيك",),
+    "BR": ("brazil", "البرازيل",), "AR": ("argentina", "الارجنتين",), "CL": ("chile", "تشيلي",),
+    "CO": ("colombia", "كولومبيا",), "PE": ("peru",), "VE": ("venezuela",), "EC": ("ecuador",), "BO": ("bolivia",),
+    "PY": ("paraguay",), "UY": ("uruguay",), "CR": ("costa rica",), "PA": ("panama", "بنما",), "GT": ("guatemala",),
+    "HN": ("honduras",), "SV": ("el salvador",), "NI": ("nicaragua",), "DO": ("dominican republic",),
+    "CU": ("cuba", "كوبا",), "JM": ("jamaica",), "TT": ("trinidad and tobago",), "BS": ("bahamas",),
+    "BB": ("barbados",), "HT": ("haiti",), "PR": ("puerto rico",), "ZA": ("south africa", "جنوب افريقيا",),
+    "NG": ("nigeria", "نيجيريا",), "KE": ("kenya", "كينيا",), "GH": ("ghana", "غانا",),
+    "ET": ("ethiopia", "اثيوبيا",), "ER": ("eritrea", "اريتريا",), "DJ": ("djibouti", "جيبوتي",),
+    "SO": ("somalia", "الصومال",), "SS": ("south sudan", "جنوب السودان",), "MR": ("mauritania", "موريتانيا",),
+    "KM": ("comoros", "جزر القمر",), "SN": ("senegal", "السنغال",),
+    "CI": ("ivory coast", "cote d'ivoire", "ساحل العاج",), "CM": ("cameroon", "الكاميرون",),
+    "UG": ("uganda", "اوغندا",), "TZ": ("tanzania", "تنزانيا",), "RW": ("rwanda", "رواندا",), "ZM": ("zambia",),
+    "ZW": ("zimbabwe",), "AO": ("angola",), "MZ": ("mozambique",), "NA": ("namibia",), "BW": ("botswana",),
+    "ML": ("mali",), "NE": ("niger",), "TD": ("chad", "تشاد",), "BF": ("burkina faso",), "BJ": ("benin",),
+    "TG": ("togo",), "GN": ("guinea",), "GA": ("gabon",), "CG": ("congo",),
+    "CD": ("dr congo", "democratic republic of the congo",), "MG": ("madagascar",), "MU": ("mauritius",),
+    "SC": ("seychelles",), "MW": ("malawi",), "LR": ("liberia",), "SL": ("sierra leone",), "GM": ("gambia",),
+    "CV": ("cape verde",),
+}
+KNOWN_CODES = set(COUNTRIES) | set(MORE_COUNTRIES)
+# how a mobile number starts, after the country's code; a number that starts otherwise is a landline or a call centre
+MOBILE_STARTS = {"20": "1", "966": "5", "971": "5", "965": "569", "974": "3567", "973": "36", "968": "79", "962": "7",
+                 "964": "7", "963": "9", "970": "5", "967": "7", "218": "9", "216": "2459", "213": "567", "212": "67",
+                 "249": "19"}
 # digits after the calling code, without the leading 0. A number of any other length is a mistake in the list
 NATIONAL_LENGTHS = {"20": (8, 9, 10), "966": (9,), "971": (8, 9), "965": (8,), "974": (8,), "973": (8,), "968": (8,),
                     "962": (8, 9), "961": (7, 8), "964": (8, 9, 10), "963": (8, 9), "970": (8, 9), "967": (7, 8, 9),
@@ -249,6 +307,9 @@ BANNED = (_NOT + r"\bguaranteed\b", r"\b(?:money[- ]back|results?|100%|satisfact
           _NOT_AR + r"(?<!\w)(?:و|ب|ه|س|بن|هن)?نضمن(?:لك|لكم)?(?!\w)",
           r"(?<!خطاب )(?<!\w)ب?ضمان (?:100|كامل)", r"لا تعوض", r"لفتره محدوده", r"اخر فرصه", r"فرصه ذهبيه", r"(?<!حتي )(?<!كي )(?<!لكي )(?<!بحيث )لا تفوت(?!وا? علي)",
           r"اضغط (?:هنا|علي الرابط)", r"ضاعف\w* (?:مبيعات|ارباح)", r"بدون (?:اي )?مخاطره", r"عرض حصري")
+PAY_ONLY = (r"\b(?:pay|pays|paying|paid|charge|charges|charged)(?: \w+)? only\b", r"\bonly (?:pay|pays|paying|charge)\b",
+            r"(?<!\w)(?:ال)?(?:دفع|تدفع|تدفعون|تدفعوا|بتدفع|بتدفعوا|ندفع)(?: \w+)? فقط(?!\w)",
+            r"(?<!\w)(?:مش |ما )(?:ه|ح)?(?:تدفع|بتدفع)\w* (?:غير|الا)(?!\w)")
 SELF_PRAISE = (r"\b(?:leading|premier|top) (?:provider|company|platform|agency)\b", r"\bbest[- ]in[- ]class\b",
                r"\bworld[- ]class\b", r"\binnovative solutions?\b", r"\bcutting[- ]edge\b", r"\brevolutionary\b",
                r"\bthe best (?:\w+ )?(?:in the|on the) (?:market|region|world)\b", r"(?:^|\s)#1\b", r"\bnumber one\b",
@@ -321,8 +382,32 @@ FLAG_NOTES = {
     "email_unverified": "this address was never verified",
     "generic_mailbox": "a shared mailbox, not a person: the message should not use a personal name",
     "whatsapp_cold": "no recorded relationship: an unexpected WhatsApp gets numbers reported",
+    "number_not_mobile": "this looks like a landline or a call-centre number: check that it has WhatsApp",
+    "whatsapp_on_hold": "written ahead, not to be sent yet: record how they agreed and their number, then run brief again",
     "linkedin_note_budget_used": "no connection notes left this month: send the request without a note, "
                                  "then this message once it is accepted",
+}
+WARNINGS_AR = {
+    "name_script_differs": "الاسم في الـ List بحروف تانية: اتأكد إنه مكتوب صح في الرسالة",
+    "email_accept_all": "السيرفر بيقبل أي عنوان، فالإيميل ممكن يرجع",
+    "email_unverified": "الإيميل ده ماتأكدناش منه",
+    "generic_mailbox": "ده إيميل عام للشركة مش بتاع شخص",
+    "whatsapp_cold": "مفيش علاقة مسجلة: رسالة واتساب مفاجئة ممكن تجيب بلاغ على رقمك",
+    "number_not_mobile": "الرقم شكله أرضي أو Call Center: اتأكد إن عليه واتساب",
+    "linkedin_note_budget_used": "رصيد الـ Notes خلص الشهر ده: ابعت الطلب من غير Note، والرسالة دي بعد ما يقبل",
+    "tone_differs_from_brief": "اللهجة غير اللي الـ Brief اختارها",
+    "subject_too_long": "العنوان طويل", "subject_generic": "العنوان عام وبيتبعت لأي حد",
+    "too_short": "الرسالة أقصر من المتوقع", "dialect_marker": "كلمات من لهجة تانية",
+    "number_in_words": "رقم مكتوب بالكلام: اتأكد إن ليه مصدر", "self_praise": "كلام مدح في نفسك",
+    "payment_terms_unproven": "بتقول إن العميل بيدفع على حاجة واحدة بس، ومفيش Proof Point بيقول كده",
+    "unusable_fact_stated": "الرسالة ذاكرة معلومة مالهاش مصدر", "no_facts_used": "مفيش معلومة متسجلة وراها",
+    "signal_not_used": "فيه خبر عنهم بمصدر والرسالة ماستخدمتهوش", "cliche_opener": "بداية محفوظة",
+    "self_first_opener": "أول جملة عنك مش عنه", "multiple_asks": "أكتر من سؤال في رسالة واحدة",
+    "links_over_limit": "لينكات أكتر من المسموح", "shortener_link": "لينك مختصر شكله Spam",
+    "too_many_exclamations": "علامات تعجب كتير", "shouting_caps": "كلمة كلها Capital", "emoji_over_limit": "إيموجي زيادة",
+    "name_missing": "اسمه مش في الرسالة", "title_guessed": "اللقب بيحدد راجل ولا ست ومش موجود في الـ List: اتأكد",
+    "company_missing": "اسم الشركة مش مذكور", "optout_recommended": "ضيف سطر يسهّل عليه يقول لأ",
+    "template_feel": "شبه رسالة تانية جداً",
 }
 GENERIC_SUBJECTS = ("quick question", "hello", "hi", "introduction", "intro", "partnership", "collaboration",
                     "business opportunity", "opportunity", "touching base", "checking in", "proposal",
@@ -378,11 +463,23 @@ LABELS = {
            "why": "Why this message", "facts": "Facts used (check them before sending)",
            "read": "Read before sending", "held": "Held back (fix and commit again)",
            "skipped": "Not written", "nothing": "Nothing was sent. These are drafts for you to send.",
+           "open_email": "Open it in your mail program", "open_whatsapp": "Open it in WhatsApp",
+           "paste": "the message is too long for a link: copy it from above and paste it",
+           "consent": "Before sending to {}: their countries' law asks for consent before marketing messages. Send where you have "
+                      "agreement or a clear reason they expect you, and check the rest with your lawyer (references/compliance.md).",
+           "hold": "ON HOLD, do not send yet. Still needed",
+           "consent_needed": "their agreement to be written to on WhatsApp", "phone_needed": "their number",
            "lead": "Lead", "channel": "Channel", "tone": "Tone", "angle": "Angle", "grade": "Evidence"},
     "ar": {"title": "مسودات الـ Outreach", "to": "إلى", "subject": "العنوان", "message": "الرسالة",
            "why": "ليه الرسالة دي", "facts": "المعلومات المستخدمة (راجعها قبل الإرسال)",
            "read": "اقرأ قبل الإرسال", "held": "متوقفة (تتصلح وتتسجل تاني)",
            "skipped": "ماتكتبش ليهم", "nothing": "مفيش حاجة اتبعتت. دي مسودات تبعتها انت.",
+           "open_email": "افتحها في الإيميل", "open_whatsapp": "افتحها في الواتساب",
+           "paste": "الرسالة أطول من إنها تتحط في لينك: انسخها من فوق والصقها",
+           "consent": "قبل ما تبعت لـ {}: القانون في بلدهم بيطلب موافقة قبل الرسايل التسويقية. ابعت للي وافق أو عنده سبب واضح "
+                      "يستنى رسالتك، والباقي اسأل فيه محاميك.",
+           "hold": "موقوفة، ماتتبعتش دلوقتي. لسه ناقص",
+           "consent_needed": "موافقته إنك تراسله واتساب", "phone_needed": "رقمه",
            "lead": "Lead", "channel": "القناة", "tone": "النبرة", "angle": "الزاوية", "grade": "الدليل"},
 }
 
@@ -410,7 +507,12 @@ def visible(text):
 
 def fold(text):
     """Lower-case, Arabic letters and digits normalised, spaces collapsed: for comparing, never for output."""
-    text = unicodedata.normalize("NFC", _TASHKEEL.sub("", visible(text)))
+    return fold_text(visible(text))
+
+
+@functools.lru_cache(maxsize=20000)
+def fold_text(text):
+    text = unicodedata.normalize("NFC", _TASHKEEL.sub("", text))
     if re.search("[\uFB50-\uFDFF\uFE70-\uFEFC\uFF01-\uFF5E]", text):
         text = unicodedata.normalize("NFKC", text)
     text = text.translate(_FOLD).lower()
@@ -458,8 +560,22 @@ def as_int(value, default):
         return default
 
 
+def config_country(text):
+    """A country as the user wrote it in the config (KSA, Egypt, مصر, IL, 966) as a two-letter code."""
+    calling = re.sub(r"^\+|^00", "", str(text).strip())
+    return next((c for c, n in CALLING_CODES.items() if n == calling), "") or country_code(str(text)) or str(text).strip().upper()
+
+
 def codes_of(value):
-    return [str(c).strip().upper() for c in as_list(value)]
+    return [config_country(c) for c in as_list(value)]
+
+
+def unknown_countries(value):
+    return [str(c) for c in as_list(value) if config_country(c) not in KNOWN_CODES]
+
+
+def tones_by_country(cfg):
+    return {config_country(k): v for k, v in (cfg["tone"].get("by_country") or {}).items()}
 
 
 ARABIC_MONTHS = {"يناير": "jan", "فبراير": "feb", "مارس": "mar", "ابريل": "apr", "مايو": "may", "يونيو": "jun",
@@ -583,6 +699,21 @@ def clean_phone(text, code=""):
             rest = re.sub("^0", "", digits[len(calling):])
             return "+" + calling + rest if len(rest) in NATIONAL_LENGTHS[calling] else ""
     return "+" + digits if international and 10 <= len(digits) <= 15 else ""
+
+
+def is_mobile(number):
+    """False only when the country's numbering says this is a landline or a call centre."""
+    digits = re.sub(r"\D", "", number)
+    for calling in sorted(MOBILE_STARTS, key=len, reverse=True):
+        if digits.startswith(calling):
+            return digits[len(calling):][:1] in MOBILE_STARTS[calling]
+    return True
+
+
+def whatsapp_number(text, code=""):
+    """The number in the cell most likely to have WhatsApp: a mobile before a landline."""
+    numbers = [n for n in (clean_phone(part, code) for part in split_phones(text)) if n]
+    return next((n for n in numbers if is_mobile(n)), numbers[0] if numbers else "")
 
 
 def phones_in(text, code=""):
@@ -746,7 +877,7 @@ def is_common_word(core):
 
 def contains_phrase(haystack, phrase):
     """Whole-phrase match on folded text, so 'Acme' does not match inside 'Acmeville'."""
-    if not phrase:
+    if not phrase or phrase not in haystack:         # most phrases are not there: no need to build a pattern
         return False
     return re.search(r"(?<![\w])" + re.escape(phrase) + r"(?![\w])", haystack) is not None
 
@@ -773,6 +904,9 @@ def read_text(path):
     return raw.decode("utf-8", "replace")
 
 
+IN_USE = "{} is open in another program (Excel?) or read-only. Close it and run the same command again"
+
+
 def write_file(path, text, bom=False):
     """Write through a temporary file so an interrupted run never leaves half a file."""
     folder = os.path.dirname(os.path.abspath(path))
@@ -782,10 +916,23 @@ def write_file(path, text, bom=False):
         with os.fdopen(fd, "w", encoding="utf-8-sig" if bom else "utf-8", newline="") as fh:
             fh.write(text)
         os.replace(tmp, path)
-    except BaseException:
+    except BaseException as exc:
         if os.path.exists(tmp):
             os.unlink(tmp)
+        if isinstance(exc, PermissionError):
+            raise Fail(IN_USE.format(os.path.basename(path)))
         raise
+
+
+def must_be_writable(*paths):
+    """Excel locks the file it has open. Find that out before anything is written, not half way."""
+    for path in paths:
+        if path and os.path.exists(path):
+            try:
+                with open(path, "r+b"):
+                    pass
+            except PermissionError:
+                raise Fail(IN_USE.format(os.path.basename(path)))
 
 
 def csv_text(path):
@@ -945,7 +1092,7 @@ def shape_errors(cfg):
     if ch["linkedin"].get("mode") not in LINKEDIN_MODES:
         errors.append("channels.linkedin.mode must be connection_note, message or inmail")
     if ch["whatsapp"].get("policy") not in WHATSAPP_POLICIES:
-        errors.append("channels.whatsapp.policy must be warm_only, always or never")
+        errors.append("channels.whatsapp.policy must be warm_only, hold, always or never")
     if ch["email"].get("optout") not in OPTOUT_MODES:
         errors.append("channels.email.optout must be required, recommended or off")
     for path, low in (("email.min_words", 1), ("email.max_words", 20), ("email.subject_max_chars", 10),
@@ -971,9 +1118,14 @@ def shape_errors(cfg):
                 errors.append(f"tone.by_channel has an unknown channel '{key}'")
             if isinstance(value, dict) and any(k not in CHANNELS and k != "default" for k in value):
                 errors.append(f"tone.by_country.{key} has an unknown channel (use email, linkedin, whatsapp, default)")
+            if label == "by_country" and unknown_countries([key]):
+                errors.append(f"tone.by_country has '{key}', which is not a country this script knows: use a code (SA, EG, GB)")
             for v in values:
                 if v not in TONES:
                     errors.append(f"tone.{label}.{key} is '{v}', which is not a tone ({', '.join(TONES)})")
+    for field in ("consent_markets", "optout_required_countries", "never_contact_countries"):
+        for name in unknown_countries(cfg["compliance"].get(field)):     # a typo here would write to a country you closed
+            errors.append(f"compliance.{field} has '{name}', which is not a country this script knows: use a code (SA, EG, GB)")
     if not isinstance(cfg.get("proof_points", []), list) or not all(
             isinstance(p, dict) for p in cfg.get("proof_points", [])):
         errors.append('proof_points must be a list of objects like {"id": "p1", "text": "..."}')
@@ -1035,6 +1187,10 @@ def country_code(text):
         return "US"
     for part in reversed(parts):
         for code, names in CITIES.items():
+            if part in names:
+                return code
+    for part in [folded] + parts[::-1]:
+        for code, names in MORE_COUNTRIES.items():
             if part in names:
                 return code
     text_only = re.sub(r"new england|(?:latin|south|central|north) america|امريكا (?:اللاتينيه|الجنوبيه|الوسطي|الشماليه)", " ", folded)
@@ -1279,9 +1435,22 @@ def identity_blocked(identity, exclusions):
 def read_overrides(ws):
     out = {}
     for row in read_csv(os.path.join(ws, "outreach-overrides.csv")):
-        if row.get("lead_id"):
-            out[row["lead_id"]] = row
+        lid = fold(row.get("lead_id"))
+        if lid:                                 # two rows about one lead add up; the later one wins where both speak
+            mine = out.setdefault(lid, {})
+            mine.update({k: v for k, v in row.items() if v or k not in mine})
+            mine["channel"] = channel_name(mine.get("channel"))
+            mine["tone"] = tone_name(mine.get("tone"))
     return out
+
+
+def channel_name(text):
+    return CHANNEL_NAMES.get(key_of(text), fold(text))
+
+
+def tone_name(text):
+    """ar-msa, AR_EG: the tone however its capitals were typed."""
+    return next((t for t in TONES if fold(t) == fold(text).replace("_", "-")), str(text or "").strip())
 
 
 def read_log(ws):
@@ -1299,7 +1468,7 @@ def read_log(ws):
 def write_log(ws, log):
     """Columns someone added to the log are kept, after this script's own."""
     extra = [name for name in (log[0] if log else {}) if name not in LOG_HEADER]
-    write_csv(os.path.join(ws, "outreach-log.csv"), LOG_HEADER + extra, log)
+    write_csv(os.path.join(ws, "outreach-log.csv"), LOG_HEADER + extra, log, bom=True)
 
 
 def not_contacted(outcome):
@@ -1378,7 +1547,7 @@ def tone_for(cfg, code, channel, override=""):
     if override in TONES:
         return override, "override"
     tone = cfg["tone"]
-    table = deep_merge(DEFAULT_TONE_BY_COUNTRY, {k.upper(): v for k, v in (tone.get("by_country") or {}).items()})
+    table = deep_merge(DEFAULT_TONE_BY_COUNTRY, tones_by_country(cfg))
     entry = table.get(code)
     if isinstance(entry, dict) and entry.get(channel) in TONES:
         return entry[channel], "by_country"
@@ -1415,15 +1584,19 @@ def relationship_of(lead, override):
     return text
 
 
-def channel_plan(cfg, lead, override, flags, budget=None, used=None):
-    """Which channels this lead may be written to, in order, and why the others are closed."""
+def channel_plan(cfg, lead, override, flags, budget=None, used=None, asked=""):
+    """Which channels this lead may be written to, in order, and why the others are closed.
+    asked: the one channel this run is about, if any."""
     ch = cfg["channels"]
     allowed, blocked = [], []
     relationship = relationship_of(lead, override)
     for name in [c for c in as_list(ch.get("order")) if c in CHANNELS] + [c for c in CHANNELS
                                                                            if c not in as_list(ch.get("order"))]:
         conf = ch[name]
-        if name not in as_list(ch.get("order")) or not as_bool(conf.get("enabled", True)):
+        if asked and name != asked:
+            blocked.append({"channel": name, "reason": "not_asked_for"})
+            continue
+        if (name not in as_list(ch.get("order")) and name != asked) or not as_bool(conf.get("enabled", True)):
             blocked.append({"channel": name, "reason": "channel_off"})
             continue
         if name in (used or {}):
@@ -1469,9 +1642,14 @@ def channel_plan(cfg, lead, override, flags, budget=None, used=None):
                     "mode": mode, "max_chars": as_int(conf.get(limit), 200),
                     "subject_max_chars": as_int(conf.get("inmail_subject_max_chars"), 60) if mode == "inmail" else 0}})
         else:
-            phone = clean_phone(lead.get("phone"), lead.get("country_code", ""))
+            phone = whatsapp_number(lead.get("phone"), lead.get("country_code", ""))
             policy = conf.get("policy", "warm_only")
-            if not re.search(r"\d", fold(lead.get("phone"))):
+            needs = ([] if relationship else ["consent_needed"]) + ([] if phone else ["phone_needed"])
+            if policy == "hold" and needs:      # written ahead: the pack and the sheet give no way to send it
+                allowed.append({"channel": name, "to": phone, "flags": ["whatsapp_on_hold"], "hold": needs,
+                                "limits": {"max_chars": as_int(conf.get("max_chars"), 450),
+                                           "max_emojis": as_int(conf.get("max_emojis"), 1)}})
+            elif not re.search(r"\d", fold(lead.get("phone"))):
                 blocked.append({"channel": name, "reason": "no_phone"})
             elif not phone:
                 blocked.append({"channel": name, "reason": "phone_not_usable"})
@@ -1483,11 +1661,15 @@ def channel_plan(cfg, lead, override, flags, budget=None, used=None):
                 allowed.append({"channel": name, "to": phone, "flags": [] if relationship else ["whatsapp_cold"],
                                 "limits": {"max_chars": as_int(conf.get("max_chars"), 450),
                                            "max_emojis": as_int(conf.get("max_emojis"), 1)}})
-    forced = override.get("channel", "").strip().lower()
+    for item in allowed:
+        if item["channel"] == "whatsapp" and item["to"] and not is_mobile(item["to"]):
+            item["flags"].append("number_not_mobile")
+    allowed.sort(key=lambda a: "hold" in a)     # a message that cannot go yet never takes the place of one that can
+    forced = asked or override.get("channel", "").strip().lower()
     if forced in CHANNELS:
         if any(a["channel"] == forced for a in allowed):
             allowed.sort(key=lambda a: a["channel"] != forced)
-        else:
+        elif not asked:
             flags.append("override_channel_not_available")
     per_lead = as_int(ch.get("per_lead"), 1)
     for i, item in enumerate(allowed):
@@ -1586,7 +1768,8 @@ def log_history(log):
         status = row.get("status")
         if status in ("replaced", "skipped"):
             continue
-        item = out.setdefault(row["lead_id"], {"closed": "", "channels": {}})
+        item = out.setdefault(row["lead_id"], {"closed": "", "channels": {}, "written": set()})
+        item["written"].add(row.get("channel"))
         if status == "opted_out":
             item["closed"] = "opted_out"
         elif status in ("replied", "positive", "negative") or status not in STATUSES:   # a word only the rep knows
@@ -1596,7 +1779,7 @@ def log_history(log):
     return out
 
 
-def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=False):
+def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=False, asked=""):
     leads, source_path = load_leads(ws, explicit)
     exclusions = read_exclusions(ws)
     overrides = read_overrides(ws)
@@ -1655,8 +1838,13 @@ def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=F
                 skipped[-1]["listed_id"] = lead["listed_id"]
 
         tier = tier_name(lead.get("tier"))
+        if re.fullmatch(r"[\d.,/ ]+", fold(lead.get("tier"))) and not any(t.isdigit() for t in tiers):
+            tier = ""                           # a 4.5 star rating is not a tier: the lead is kept and flagged
         if not (lead.get("company") or "").strip() and not (lead.get("contact_name") or "").strip():
             skip("no_company_or_name")
+            continue
+        if any(re.search(r"\?{3,}|\ufffd", lead.get(field) or "") for field in ("company", "contact_name")):
+            skip("text_damaged")
             continue
         if tier and tiers and tier not in tiers:
             skip("tier_not_in_audience")
@@ -1681,7 +1869,7 @@ def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=F
         if past.get("closed"):
             skip(past["closed"])
             continue
-        if past and not redo:
+        if past and not redo and (not asked or asked in past["written"]):
             skip("already_drafted")
             continue
         twin = met(lead, people)
@@ -1689,7 +1877,7 @@ def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=F
             skip("same_person_as:" + twin)
             continue
         flags = []
-        override = overrides.get(lid, {})
+        override = overrides.get(fold(lid)) or overrides.get(fold(lead.get("listed_id")), {})
         known = relationship_of(lead, override)
         if lead["country_code"] in consent and not known:
             if consent_skip:
@@ -1697,13 +1885,13 @@ def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=F
                 continue
             flags.append("consent_market")
         if len(briefs) >= max_run:
-            probe, closed, _ = channel_plan(cfg, lead, override, [], used=past.get("channels"))
+            probe, closed, _ = channel_plan(cfg, lead, override, [], used=past.get("channels"), asked=asked)
             if probe:
                 waiting.append(lid)
             else:
                 skip("no_route:" + ",".join(sorted({b["reason"] for b in closed})))
             continue
-        allowed, blocked, relationship = channel_plan(cfg, lead, override, flags, budget, past.get("channels"))
+        allowed, blocked, relationship = channel_plan(cfg, lead, override, flags, budget, past.get("channels"), asked)
         if not allowed:
             skip("no_route:" + ",".join(sorted({b["reason"] for b in blocked})))
             continue
@@ -1711,6 +1899,8 @@ def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=F
             people[key] = (lid, lead)
         if lead.get("listed_id"):
             flags.append("lead_id_reused")
+        if "already_sent" in past.get("channels", {}).values():
+            flags.append("written_on_another_channel")
         if close_to_excluded(lead, exclusions):
             flags.append("similar_to_excluded")
         facts, grade, fact_flags = facts_for(cfg, lead, run_date)
@@ -1731,7 +1921,8 @@ def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=F
                                                        override.get("tone", "").strip())
             if first and script_of(first) and script_of(first) != ("latin" if item["tone"] == "en" else "arabic"):
                 item["flags"].append("name_script_differs")
-            if item["channel"] == "email" and item["limits"].get("optout") != "off":
+            if (item["channel"] == "email" and item["limits"].get("optout") != "off") or (
+                    item["channel"] == "whatsapp" and not relationship):
                 item["optout_line"] = optout_line(cfg, item["tone"])
         signal_usable = any(f["kind"] == "signal" and f["usable"] for f in facts)
         angle = angle_for(lead.get("why_now"), lead.get("signal_type")) if signal_usable else (
@@ -2028,7 +2219,8 @@ def check_drafts(cfg, briefs, drafts, closed=None):
 
         # honesty
         if not brief.get("relationship"):
-            said = search_any(PRIOR_CONTACT, lined)
+            accepted = channel == "linkedin" and limits.get("mode") == "message"     # it goes after they accept
+            said = search_any(PRIOR_CONTACT, re.sub(r"thanks for connecting with me", " ", lined) if accepted else lined)
             if said:
                 err("claims_prior_contact", f"'{said}' but there is no recorded relationship")
         said = banned_words(folded, extra_banned, allowed_phrases)
@@ -2037,6 +2229,9 @@ def check_drafts(cfg, briefs, drafts, closed=None):
         said = search_any(SELF_PRAISE, banned_free(folded, allowed_phrases))
         if said:
             warn("self_praise", f"'{said}': say what it does for them instead")
+        said = search_any(PAY_ONLY, folded)
+        if said and not any(search_any(PAY_ONLY, fold(f["text"])) for f in brief["facts"] if f["kind"] == "proof"):
+            warn("payment_terms_unproven", f"'{said}': no proof point says this is the only thing the client pays for")
         own_words = set(words_of(brief["contact_name"])) | set(words_of(brief["company"])) | set(
             w for n in sender_names for w in words_of(n))
         opening = re.sub(r"(?:صباح|مساء) (?:الخير|النور|الورد)|السلام عليكم", " ", re.sub(r"^\W*(?:يا )?هلا(?: والله| وغلا)?(?!\w)", " ", greeted_name(body)))
@@ -2070,7 +2265,8 @@ def check_drafts(cfg, briefs, drafts, closed=None):
         questions = folded_body.count("?")
         if questions > (2 if channel == "email" else 1):
             warn("multiple_asks", f"{questions} questions; a first message asks for one thing")
-        links = URL_RE.findall(text)
+        booking = str((offer.get("cta") or {}).get("booking_link") or "").strip()
+        links = URL_RE.findall(text.replace(booking, " ") if booking and key_of(draft.get("cta")) == "meeting" else text)
         max_links = limits.get("max_links", 0 if channel != "linkedin" or limits.get("mode") == "connection_note" else 1)
         if len(links) > max_links:
             warn("links_over_limit", f"{len(links)} links, limit {max_links}")
@@ -2102,39 +2298,44 @@ def check_drafts(cfg, briefs, drafts, closed=None):
             warn("company_missing", "the company is not named")
         if channel == "whatsapp" and sender_names and not any(contains_phrase(folded, n) for n in sender_names):
             err("sender_not_identified", "a WhatsApp from an unknown number must say who is writing")
-        if channel == "email":
+        if channel == "email" or (channel == "whatsapp" and not brief.get("relationship")):
+            wanted = limits.get("optout", "required")
             lines = [fold(x) for x in as_list(sender.get("email_optout_lines"))
                      + list((sender.get("email_optout_line") or {}).values()) if str(x or "").strip()]
             has_optout = any(l in folded for l in lines) or bool(search_any(OPTOUT_MARKS, folded))
-            if not has_optout and limits["optout"] == "required":
-                err("optout_missing", "this market needs a way to say no in the first email")
-            elif not has_optout and limits["optout"] == "recommended":
+            if not has_optout and wanted == "required":
+                err("optout_missing", "a first message to someone who does not know you needs an easy way to say no")
+            elif not has_optout and wanted == "recommended":
                 warn("optout_recommended", "add one plain line that makes it easy to say no")
-        result["_strip"] = [fold(brief["company"]), fold(brief["contact_name"]), first]
+        result["_text"] = strip_tokens(draft, [fold(brief["company"]), fold(brief["contact_name"]), first])
 
     # the same message sent to everyone
     for i, a in enumerate(results):
+        match = difflib.SequenceMatcher(None, "", a.get("_text", ""))       # it keeps its index of the second text
         for b in results[i + 1:]:
-            if "_strip" not in a or "_strip" not in b or a["channel"] != b["channel"] or a["lead_id"] == b["lead_id"]:
+            if "template_feel" in a["warnings"] and "template_feel" in b["warnings"]:
                 continue
-            ta = strip_tokens(next(d for d in drafts if d.get("lead_id") == a["lead_id"]
-                                   and fold(d.get("channel")) == a["channel"]), a["_strip"])
-            tb = strip_tokens(next(d for d in drafts if d.get("lead_id") == b["lead_id"]
-                                   and fold(d.get("channel")) == b["channel"]), b["_strip"])
-            if len(ta) > 60 and difflib.SequenceMatcher(None, ta, tb).ratio() >= 0.85:
+            if "_text" not in a or "_text" not in b or a["channel"] != b["channel"] or a["lead_id"] == b["lead_id"]:
+                continue
+            ta, tb = a["_text"], b["_text"]
+            if len(ta) <= 60 or 2 * min(len(ta), len(tb)) < 0.85 * (len(ta) + len(tb)):
+                continue
+            match.set_seq1(tb)
+            if match.quick_ratio() >= 0.85 and match.ratio() >= 0.85:
                 for item, other in ((a, b), (b, a)):
                     if "template_feel" not in item["warnings"]:
                         item["warnings"].append("template_feel")
                         item["details"]["template_feel"] = "almost the same text as the message to " + other.get("company", other["lead_id"])
     for r in results:
-        r.pop("_strip", None)
+        r.pop("_text", None)
     expected = {(b["lead_id"], c["channel"]) for b in briefs.get("leads", []) for c in b["channels"]
                 if c["action"] == "write"}
     missing = sorted(expected - {(r["lead_id"], r["channel"]) for r in results})
     return {"results": results,
-            "summary": {"drafts": len(results), "clean": sum(not r["errors"] and not r["warnings"] for r in results),
+            "summary": {"drafts": len(results), "clean": sum(not r["errors"] and not set(r["warnings"]) - {"consent_market", "whatsapp_on_hold"} for r in results),
                         "with_errors": sum(bool(r["errors"]) for r in results),
-                        "with_warnings_only": sum(bool(r["warnings"]) and not r["errors"] for r in results),
+                        "with_warnings_only": sum(
+                            bool(set(r["warnings"]) - {"consent_market", "whatsapp_on_hold"}) and not r["errors"] for r in results),
                         "not_written_yet": [{"lead_id": l, "channel": c} for l, c in missing]}}
 
 
@@ -2201,7 +2402,7 @@ def cmd_init(args):
     ws = args.workspace
     os.makedirs(os.path.join(ws, "outreach"), exist_ok=True)
     created, kept = [], []
-    names = ["outreach-config.json", "voice.md", "outreach-log.csv", "outreach-overrides.csv"]
+    names = ["outreach-config.json", "voice.md", "outreach-log.csv", "outreach-overrides.csv", "exclusions.csv"]
     has_sheet = os.path.exists(os.path.join(ws, "lead-sheet.csv"))
     if args.standalone or not has_sheet:
         names.append("leads.csv")
@@ -2257,10 +2458,30 @@ def cmd_validate(args):
             warnings.append("voice.md is missing: run init")
         elif "_template: true" in read_text(voice):
             warnings.append("voice.md is still the template: fill it in setup step 3")
+        known = set()
         try:
-            load_leads(ws)
+            known = {fold(x) for a in load_leads(ws)[0] for x in (a["lead_id"], a.get("listed_id")) if x}
         except Fail as exc:
             warnings.append(str(exc))
+        overrides = read_overrides(ws)
+        for lid, row in overrides.items():
+            if row.get("tone") and row["tone"] not in TONES:
+                errors.append(f"outreach-overrides.csv: the tone '{row['tone']}' for {lid} is not one of " + ", ".join(TONES))
+            if row.get("channel") and row["channel"] not in CHANNELS:
+                errors.append(f"outreach-overrides.csv: the channel '{row['channel']}' for {lid} is not email, linkedin or whatsapp")
+        if known:
+            lost = sorted(set(overrides) - known)
+            if lost:
+                warnings.append("outreach-overrides.csv has lead ids that are not in the lead list: " + ", ".join(lost[:5]))
+        tones = {str(v) for v in tones_by_country(cfg).values()} | set((cfg["tone"].get("by_channel") or {}).values())
+        if not re.search(r"[\u0621-\u064a]", " ".join(str(x) for x in as_list(sender.get("names")) + as_list(
+                sender.get("company_names")) + [sender.get("name"), sender.get("company")])) and "arabic" in {
+                "latin" if t == "en" else "arabic" for t in tones | {cfg["tone"]["default"]} | set(DEFAULT_TONE_BY_COUNTRY.values())}:
+            warnings.append("sender.names has no Arabic spelling: add one (sender.names, sender.company_names) if you will write "
+                            "WhatsApp messages in Arabic, or they are held back as if nobody signed them")
+        if not os.path.exists(os.path.join(ws, "exclusions.csv")) or not read_csv(os.path.join(ws, "exclusions.csv")):
+            warnings.append("exclusions.csv is empty: list your clients, open deals and anyone who asked not to be contacted, "
+                            "or they will get a first message like a stranger")
         read_exclusions(ws)
         rows = read_csv(os.path.join(ws, "exclusions.csv"), lead_columns=True)
         idle = [str(i) for i, row in enumerate(rows, 2) if protects_nobody(row)]
@@ -2277,7 +2498,10 @@ def cmd_brief(args):
     if not run_date:
         raise Fail("--date must look like 2026-03-10")
     only = set(as_list(args.lead)) or None
-    briefs = build_briefs(ws, cfg, run_date, args.infile, only, args.limit, args.redo)
+    asked = channel_name(args.channel)
+    if asked and asked not in CHANNELS:
+        raise Fail("--channel must be email, linkedin or whatsapp")
+    briefs = build_briefs(ws, cfg, run_date, args.infile, only, args.limit, args.redo, asked)
     if only:
         found = {b["lead_id"] for b in briefs["leads"]} | {s["lead_id"] for s in briefs["skipped"]} | {
             x.get("listed_id", "") for x in briefs["leads"] + briefs["skipped"]}
@@ -2290,9 +2514,18 @@ def cmd_brief(args):
             person = {"lead_id": b["lead_id"], "identity": b.get("identity") or {}}
             if b["lead_id"] in logged and person not in stored["written_to_earlier"]:
                 stored["written_to_earlier"].append(person)
-    if only and os.path.exists(briefs_path(ws, run_date)):      # asking about one lead keeps the day's other briefs
-        fresh = {b["lead_id"] for b in briefs["leads"]} | {s["lead_id"] for s in briefs["skipped"]}
+    if (only or asked) and os.path.exists(briefs_path(ws, run_date)):   # asking about one lead or one channel
+        fresh = {b["lead_id"] for b in briefs["leads"]} | {     # keeps the day's other briefs
+            s["lead_id"] for s in briefs["skipped"] if not (asked and s["reason"].startswith(("no_route:", "already_drafted")))}
         earlier = load_briefs(ws, run_date)
+        if asked:
+            before = {b["lead_id"]: b for b in earlier.get("leads", [])}
+            for i, brief in enumerate(briefs["leads"]):
+                others = [dict(c, action="available") for c in before.get(brief["lead_id"], {}).get("channels", [])
+                          if c["channel"] != asked]
+                kept = {c["channel"] for c in others}
+                briefs["leads"][i] = dict(brief, channels=brief["channels"] + others, blocked_channels=[
+                    b for b in brief["blocked_channels"] if b["channel"] not in kept])
         stored["leads"] = [b for b in earlier.get("leads", []) if b["lead_id"] not in fresh] + briefs["leads"]
         stored["skipped"] = [s for s in earlier.get("skipped", []) if s["lead_id"] not in fresh] + briefs["skipped"]
     write_file(briefs_path(ws, run_date), json.dumps(stored, ensure_ascii=False, indent=2) + "\n")
@@ -2313,10 +2546,14 @@ def cmd_check(args):
     return report
 
 
+MAX_LINK = 2000         # some mail programs cut a longer link, and an Arabic letter takes six characters in one
+
+
 def send_link(channel, to, subject, body):
     if channel == "email":
-        return "mailto:" + urllib.parse.quote(to) + "?" + urllib.parse.urlencode(
-            {"subject": subject, "body": body}, quote_via=urllib.parse.quote)
+        full, short = ("mailto:" + urllib.parse.quote(to, safe="@") + "?" + urllib.parse.urlencode(
+            fields, quote_via=urllib.parse.quote) for fields in ({"subject": subject, "body": body}, {"subject": subject}))
+        return full if len(full) <= MAX_LINK else short
     if channel == "whatsapp":
         return "https://wa.me/" + re.sub(r"\D", "", to) + "?text=" + urllib.parse.quote(body)
     return to
@@ -2334,6 +2571,8 @@ def cmd_commit(args):
     by_lead = {b["lead_id"]: b for b in briefs["leads"]}
     log = read_log(ws)
     filed, held, repeated, moved = [], [], [], {}
+    pack_path, sheet_path = (os.path.join(ws, "outreach", run_date.isoformat() + ext) for ext in (".md", ".csv"))
+    must_be_writable(os.path.join(ws, "outreach-log.csv"), pack_path, sheet_path)
     signature = str(cfg["sender"].get("signature") or "").strip()
     existing = {(r["lead_id"], r["channel"]) for r in log if r.get("status") not in ("replaced", "skipped")}
     for draft, result in zip(drafts, report["results"]):
@@ -2364,11 +2603,34 @@ def cmd_commit(args):
                "status": "drafted", "subject": subject, "chars": len(body), "words": len(body.split()),
                "facts_used": " ".join(str(x) for x in as_list(draft.get("facts_used"))),
                "warnings": " ".join(result["warnings"]), "owner": brief.get("owner", ""),
-               "sent_date": "", "reply_date": "", "mode": plan["limits"].get("mode", ""), "note": "", "to": plan["to"]}
+               "sent_date": "", "reply_date": "", "mode": plan["limits"].get("mode", ""), "note": "", "to": plan["to"],
+               "cta": key_of(draft.get("cta")), "variant": str(draft.get("variant") or "").strip()}
         log.append(row)
         existing.add((lid, channel))
         filed.append({"row": row, "brief": brief, "plan": plan, "body": body, "result": result,
                       "why": str(draft.get("why") or draft.get("notes") or "").strip()})
+    # the pack and the sheet first, the log last: a run that stops half way can simply be run again
+    if filed or held:
+        lang = rep_language(ws, cfg)
+        previous = []
+        if os.path.exists(sheet_path):
+            previous = [r for r in read_csv(sheet_path)
+                        if (r.get("lead_id"), r.get("channel")) not in {(f["row"]["lead_id"], f["row"]["channel"]) for f in filed}]
+        sheet_rows = previous + [{
+            "lead_id": f["row"]["lead_id"], "company": f["row"]["company"], "contact_name": f["row"]["contact_name"],
+            "title": f["brief"]["title"], "owner": f["row"]["owner"], "channel": f["row"]["channel"],
+            "tone": f["row"]["tone"], "to": f["plan"]["to"], "subject": f["row"]["subject"], "message": f["body"],
+            "send_link": "" if f["plan"].get("hold") else send_link(
+                f["row"]["channel"], f["plan"]["to"], f["row"]["subject"], f["body"]),
+            "read_before_sending": " ".join(f["result"]["warnings"]),
+            "status": "on_hold" if f["plan"].get("hold") else "drafted"} for f in filed]
+        header = ["lead_id", "company", "contact_name", "title", "owner", "channel", "tone", "to", "subject", "message",
+                  "send_link", "read_before_sending", "status"]
+        write_csv(sheet_path, header + [c for c in (previous[0] if previous else {}) if c not in header], sheet_rows, bom=True)
+        pack = render_pack(LABELS[lang], run_date, filed, held, briefs, os.path.exists(pack_path) and read_text(pack_path))
+        write_file(pack_path, pack)
+    else:
+        pack_path = sheet_path = ""
     if filed or any(r.get("status") == "replaced" for r in log):
         write_log(ws, log)
     for day, gone in moved.items():         # one live draft per message: take the old one out of its own day's files
@@ -2379,31 +2641,12 @@ def cmd_commit(args):
         if rows:
             write_csv(old_sheet, list(rows[0]), [r for r in rows if (r.get("lead_id"), r.get("channel")) not in {
                 (g["row"]["lead_id"], g["row"]["channel"]) for g in gone}], bom=True)
-    pack = pack_path = sheet_path = ""
-    if filed or held:
-        lang = rep_language(ws, cfg)
-        pack_path = os.path.join(ws, "outreach", f"{run_date.isoformat()}.md")
-        sheet_path = os.path.join(ws, "outreach", f"{run_date.isoformat()}.csv")
-        previous = []
-        if os.path.exists(sheet_path):
-            previous = [r for r in read_csv(sheet_path)
-                        if (r.get("lead_id"), r.get("channel")) not in {(f["row"]["lead_id"], f["row"]["channel"]) for f in filed}]
-        sheet_rows = previous + [{
-            "lead_id": f["row"]["lead_id"], "company": f["row"]["company"], "contact_name": f["row"]["contact_name"],
-            "title": f["brief"]["title"], "owner": f["row"]["owner"], "channel": f["row"]["channel"],
-            "tone": f["row"]["tone"], "to": f["plan"]["to"], "subject": f["row"]["subject"], "message": f["body"],
-            "send_link": send_link(f["row"]["channel"], f["plan"]["to"], f["row"]["subject"], f["body"]),
-            "read_before_sending": " ".join(f["result"]["warnings"]), "status": "drafted"} for f in filed]
-        header = ["lead_id", "company", "contact_name", "title", "owner", "channel", "tone", "to", "subject", "message",
-                  "send_link", "read_before_sending", "status"]
-        write_csv(sheet_path, header + [c for c in (previous[0] if previous else {}) if c not in header], sheet_rows, bom=True)
-        pack = render_pack(LABELS[lang], run_date, filed, held, briefs, os.path.exists(pack_path) and read_text(pack_path))
-        write_file(pack_path, pack)
     return {"ok": not held, "date": run_date.isoformat(),
             "filed": [{"lead_id": f["row"]["lead_id"], "channel": f["row"]["channel"], "company": f["row"]["company"],
                        "warnings": f["result"]["warnings"]} for f in filed],
             "held_back": held, "already_filed": repeated,
-            "summary": {"filed": len(filed), "held_back": len(held), "already_filed": len(repeated),
+            "summary": {"filed": len(filed), "on_hold": sum(bool(f["plan"].get("hold")) for f in filed),
+                        "held_back": len(held), "already_filed": len(repeated),
                         "not_written_yet": report["summary"]["not_written_yet"]},
             "pack": pack_path, "sheet": sheet_path, "sent": 0,
             "note": "Nothing was sent. The pack and the sheet hold drafts for a person to send."}
@@ -2430,8 +2673,18 @@ def drop_sections(text, filed, keep_held=False):
                for channel in re.findall(r"^- \*\*[^*]+\*\* (email|linkedin|whatsapp) ", "\n".join(section[:6]), re.M)}
         if ids & again or (not keep_held and section and section[0] in held_titles):
             continue
-        kept.append("\n".join(section).rstrip().removesuffix("---").rstrip())
+        kept.append(re.sub(r"\s*(?:---)?\s*$", "", "\n".join(section)))
     return "\n\n".join(k for k in kept if k)
+
+
+def warning_text(code, detail, L):
+    """What the rep reads: the reason in their language, with the exact words the check stopped at."""
+    if L is not LABELS["ar"]:
+        return detail or code.replace("_", " ")
+    said = WARNINGS_AR.get(code, "")
+    quoted = re.search(r"'([^']+)'|^([^A-Za-z]+)$|: (.+)$", detail or "") if code not in FLAG_NOTES else None
+    words = next((g for g in quoted.groups() if g), "").strip() if quoted else ""
+    return (said or detail or code) + (f" «{words}»" if said and words else "")
 
 
 def render_pack(L, run_date, filed, held, briefs, previous_text):
@@ -2440,6 +2693,9 @@ def render_pack(L, run_date, filed, held, briefs, previous_text):
         lines += [drop_sections(previous_text, filed), "", "---", ""]
     else:
         lines += [f"# {L['title']}: {run_date.isoformat()}", "", f"> {L['nothing']}", ""]
+    consent = sorted({f["row"]["company"] for f in filed if "consent_market" in f["result"]["warnings"]})
+    if consent:
+        lines += ["> " + L["consent"].format("، ".join(consent) if L is LABELS["ar"] else ", ".join(consent)), ""]
     for f in filed:
         row, brief, plan = f["row"], f["brief"], f["plan"]
         who = " · ".join(x for x in (brief["contact_name"], brief["title"]) if x)
@@ -2447,11 +2703,17 @@ def render_pack(L, run_date, filed, held, briefs, previous_text):
                   f"- **{L['lead']}:** `{row['lead_id']}` · {brief.get('tier') or '-'} · {brief.get('score') or '-'}",
                   f"- **{L['channel']}:** {row['channel']} · **{L['tone']}:** {row['tone']} · "
                   f"**{L['angle']}:** {row['angle']} · **{L['grade']}:** {row['grade']}",
-                  f"- **{L['to']}:** {plan['to']}"]
+                  f"- **{L['to']}:** {plan['to'] or '-'}"]
+        if plan.get("hold"):
+            lines.append(f"- **{L['hold']}:** " + " + ".join(L[need] for need in plan["hold"]))
         if row["subject"]:
             lines += ["", f"**{L['subject']}:** {row['subject']}"]
         fence = "`" * max([3] + [len(run) + 1 for run in re.findall(r"`{3,}", f["body"])])
         lines += ["", f"**{L['message']}:**", "", fence + "text", f["body"], fence, ""]
+        if not plan.get("hold") and row["channel"] in ("email", "whatsapp"):
+            link = send_link(row["channel"], plan["to"], row["subject"], f["body"])
+            paste = row["channel"] == "email" and "&body=" not in link
+            lines += [f"[{L['open_' + row['channel']]}]({link})" + (f" ({L['paste']})" if paste else ""), ""]
         if f["why"]:
             lines += [f"**{L['why']}:** {f['why']}", ""]
         used = [x for x in brief["facts"] if x["id"] in row["facts_used"].split()]
@@ -2460,10 +2722,10 @@ def render_pack(L, run_date, filed, held, briefs, previous_text):
             lines += [f"- `{x['id']}` {x['text']}" + (f" ({x['source']}"
                       + (f", {x['date']}" if x.get("date") else "") + ")" if x.get("source") else "") for x in used]
             lines.append("")
-        if f["result"]["warnings"]:
+        notes = [w for w in f["result"]["warnings"] if w not in ("consent_market", "whatsapp_on_hold")]    # said already
+        if notes:
             lines.append(f"**{L['read']}:**")
-            lines += [f"- `{w}`" + (f": {f['result']['details'][w]}" if f["result"]["details"].get(w) else "")
-                      for w in f["result"]["warnings"]]
+            lines += [f"- {warning_text(w, f['result']['details'].get(w), L)} (`{w}`)" for w in notes]
             lines.append("")
     if held:
         lines += [f"## {L['held']}", ""]
@@ -2505,9 +2767,10 @@ def apply_mark(log, lead, channel, status, when, note):
         if (status == "skipped" and current in COUNTS_AS_SENT) or (status == "bounced" and current in COUNTS_AS_REPLY):
             return "already_" + current, None
     row["status"] = status
-    if status in COUNTS_AS_SENT and not row.get("sent_date"):
+    never_sent = status == "opted_out" and current in ("drafted", "approved")     # they asked before it went
+    if status in COUNTS_AS_SENT and not row.get("sent_date") and not never_sent:
         row["sent_date"] = when
-    if status in COUNTS_AS_REPLY and not row.get("reply_date"):
+    if status in COUNTS_AS_REPLY and not row.get("reply_date") and not never_sent:
         row["reply_date"] = when
     if note and note not in row.get("note", ""):
         row["note"] = (row.get("note", "") + " " + note).strip()
@@ -2598,20 +2861,33 @@ def cmd_mark(args):
     log = read_log(ws)
     if not log and key_of(args.status) != "opted_out" and not args.infile:
         raise Fail("outreach-log.csv is empty: nothing has been drafted yet")
-    today = (parse_date(args.date) or dt.date.today()).isoformat() if args.date else dt.date.today().isoformat()
-    updates = []
+    if args.date and not parse_date(args.date):
+        raise Fail("--date must look like 2026-03-10")
+    today = (parse_date(args.date) if args.date else dt.date.today()).isoformat()
+    updates, unchanged = [], 0
+    if args.infile and not os.path.exists(args.infile):
+        raise Fail(f"file not found: {args.infile}")
     if args.infile:
         for row in read_csv(args.infile):
-            updates.append((row.get("lead_id", ""), fold(row.get("channel")), row.get("status", ""),
-                            (parse_date(row.get("date")) or dt.date.fromisoformat(today)).isoformat(),
+            if key_of(row.get("status")) in ("", "drafted", "on_hold"):     # the day's sheet, row not touched
+                unchanged += 1
+                continue
+            when = (row.get("date") or "").strip()
+            updates.append((row.get("lead_id", ""), channel_name(row.get("channel")), row.get("status", ""),
+                            parse_date(when).isoformat() if parse_date(when) else "" if when else today,
                             row.get("note") or ""))
     elif args.lead and args.status:
-        updates.append((args.lead, fold(args.channel), args.status, today, args.note or ""))
+        updates.append((args.lead, channel_name(args.channel), args.status, today, args.note or ""))
     else:
         raise Fail("give --lead, --status (and --channel), or --in updates.csv")
-    applied, refused, opted = [], [], []
+    applied, refused, opted, unproven = [], [], [], []
     known_leads = None
     for lead, channel, status, when, note in updates:
+        status = STATUS_NAMES.get(key_of(status), key_of(status))
+        if not when and status != "opted_out":
+            refused.append({"lead_id": lead, "channel": channel, "status": status, "result": "date_not_readable"})
+            continue
+        when = when or today
         outcome, row = apply_mark(log, lead, channel, status, when, note)
         if key_of(status) == "opted_out" and outcome == "no_draft_found":
             # they asked before anything was drafted: still a person who must never be written to
@@ -2626,14 +2902,21 @@ def cmd_mark(args):
             opted.append((lead, when, channel or (row or {}).get("channel", ""), row))
         (applied if outcome == "ok" else refused).append(
             {"lead_id": lead, "channel": channel, "status": key_of(status), "result": outcome})
+        if outcome == "ok" and row and "whatsapp_on_hold" in (row.get("warnings") or "").split() \
+                and row.get("status") in COUNTS_AS_SENT and not row.get("note"):
+            unproven.append(lead)
     # the do-not-contact list first: if anything stops the run, that is the part that must not be lost
     added, unknown = do_not_contact(ws, opted) if opted else (0, [])
     if applied:
         write_log(ws, log)
     result = {"ok": not refused and not unknown, "applied": applied, "not_applied": refused,
               "added_to_do_not_contact": added}
+    if unchanged:
+        result["rows_without_a_new_status"] = unchanged
     if unknown:
         result["add_to_exclusions_by_hand"] = unknown
+    if unproven:        # it went out while on hold: the log says so, and what is missing is how they agreed
+        result["record_how_they_agreed"] = unproven
     return result
 
 
@@ -2643,15 +2926,17 @@ def cmd_stats(args):
     log = [r for r in read_log(ws) if r.get("status") != "replaced"]
 
     def block(rows):
-        sent = [r for r in rows if r.get("status") in COUNTS_AS_SENT]
-        replies = [r for r in sent if r.get("status") in COUNTS_AS_REPLY]
+        sent = [r for r in rows if r.get("status") in COUNTS_AS_SENT
+                and (r.get("status") != "opted_out" or r.get("sent_date"))]
+        arrived = [r for r in sent if r.get("status") != "bounced"]
+        replies = [r for r in arrived if r.get("status") in COUNTS_AS_REPLY]
         positive = [r for r in sent if r.get("status") == "positive"]
-        return {"drafted": len(rows), "sent": len(sent), "replies": len(replies), "positive": len(positive),
+        return {"drafted": len(rows), "sent": len(sent), "delivered": len(arrived), "replies": len(replies), "positive": len(positive),
                 "bounced": sum(r.get("status") == "bounced" for r in sent),
-                "opted_out": sum(r.get("status") == "opted_out" for r in sent),
-                "reply_rate": round(len(replies) / len(sent), 3) if sent else None,
-                "positive_rate": round(len(positive) / len(sent), 3) if sent else None,
-                "small_sample": len(sent) < 30}
+                "opted_out": sum(r.get("status") == "opted_out" for r in rows),
+                "reply_rate": round(len(replies) / len(arrived), 3) if arrived else None,
+                "positive_rate": round(len(positive) / len(arrived), 3) if arrived else None,
+                "small_sample": len(arrived) < 30}
 
     def split(field):
         return {value: block([r for r in log if (r.get(field) or "-") == value])
@@ -2660,9 +2945,11 @@ def cmd_stats(args):
     waiting = [r for r in log if r.get("status") in ("drafted", "approved")]
     return {"ok": True, "total": block(log), "by_channel": split("channel"), "by_tone": split("tone"),
             "by_grade": split("grade"), "by_angle": split("angle"),
+            "by_ask": split("cta"), "by_variant": split("variant"),
             "drafts_not_sent_yet": len(waiting),
-            "note": "A rate with small_sample true rests on fewer than 30 sent messages: treat it as a hint, "
-                    "not as proof that one tone or angle works better."}
+            "on_hold": sum("whatsapp_on_hold" in (r.get("warnings") or "").split() for r in waiting),
+            "note": "Rates are of delivered messages. small_sample true means fewer than 30 of them: read nothing into it. "
+                    "Above 30 it is still a hint: telling a 5% reply rate from 10% takes about 430 messages each."}
 
 
 def main(argv=None):
@@ -2690,6 +2977,7 @@ def main(argv=None):
     p.add_argument("--limit", type=int)
     p.add_argument("--lead", action="append")
     p.add_argument("--redo", action="store_true")
+    p.add_argument("--channel", default="")
     add("check", cmd_check, date=True, infile="required")
     add("commit", cmd_commit, date=True, infile="required").add_argument("--redo", action="store_true")
     p = add("mark", cmd_mark, date=True, infile="optional")
