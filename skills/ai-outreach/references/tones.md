@@ -9,7 +9,7 @@ lead and per channel. Write the whole message in it.
 | `ar-SA` | Saudi business Arabic | Saudi Arabia |
 | `ar-GULF` | Gulf business Arabic | UAE, Kuwait, Qatar, Bahrain, Oman |
 | `ar-WHITE` | Light "white" Arabic, understood everywhere | Other Arab countries; mixed or unknown audiences |
-| `ar-MSA` | Formal standard Arabic (الفصحى) | Government, legal, very senior or very formal readers |
+| `ar-MSA` | Formal standard Arabic (الفصحى) | Never picked from the country. For government, banks, law firms and very senior readers, set it per lead in the overrides, or per country or channel in the config |
 | `en` | Plain business English | Everywhere else; companies that work in English |
 
 ## Contents
@@ -30,17 +30,22 @@ lead and per channel. Write the whole message in it.
 
 ## Which tone, when it is not obvious
 
-The brief decides by country, channel and the user's settings. Without a
+The brief decides by country, channel and the user's settings. It does not
+know that a company is a ministry or a bank: when you see one, write the
+override and run `brief` again. Without a
 brief (Instant mode), decide in this order and say which you picked:
 
-1. What the user asked for.
+1. What the user asked for. If the user writes to you in English and the
+   lead's own language is unknown, give the Arabic and an `en` version: they
+   must be able to read what they send.
 2. The language the lead writes in, if the user pasted something of theirs:
    an Arabic post means Arabic, an English profile and an English company
    page mean `en`.
 3. The reader. A name that is plainly not Arabic at a company in the Gulf
    means `en`. A name in Latin letters alone means nothing: CRMs store
    Arabic names that way.
-4. The country, from the table above. For email to a private company in the
+4. A ministry, authority, bank or law firm in an Arab country means `ar-MSA`.
+5. The country, from the table above. For email to a private company in the
    Gulf, offer the `en` version in one line, since many of them do business
    email in English.
 
@@ -72,7 +77,9 @@ business writing sits a step above how friends chat.
 
 - **A greeting is part of the message.** "السلام عليكم" or a time-of-day
   greeting comes first and is never skipped to save words. One line, then
-  the point. Do not stack three courtesies before saying anything.
+  the point. Do not stack three courtesies before saying anything. The one
+  exception is a LinkedIn connection note, where the title and name alone
+  open the message and the space goes to the fact.
 - **Arabic punctuation.** "،" and "؟", not "," and "?".
 - **Digits.** Western digits (3, 15) are normal in business writing across
   the region. Use Eastern digits (٣، ١٥) only if `voice.md` asks.
@@ -82,7 +89,8 @@ business writing sits a step above how friends chat.
   in brackets once.
 - **Latin words in a right-to-left line.** Put them in the middle of a
   sentence, not at the very start or end of a line, or the punctuation
-  jumps to the wrong side on some phones.
+  jumps to the wrong side on some phones. With a name you kept in Latin
+  letters, put the greeting first: "السلام عليكم Noura،".
 - **Names.** Write the person's name exactly as the lead list has it. When
   the list has the name in Latin letters and the message is Arabic, the
   brief flags `name_script_differs`: write the Arabic form only when it is
@@ -114,7 +122,8 @@ or "Dr.", use م. or د.
 and adjective endings. Do not guess a person's gender from their name: many
 Arabic names are used for both men and women (نور، رضا، وسام، جهاد، إحسان،
 عصمت، صباح), and transliterated names hide more. When the brief has no
-`honorific` (flag `no_honorific`) and the user has not said:
+`honorific` (flag `no_honorific`) and the user has not said (their own words
+count: "مديرة التسويق" or "ask her" says it):
 
 - greet without a title: "السلام عليكم ورحمة الله" then start, or use the
   respectful plural in the Gulf and formal tones ("حياكم الله"، "يهمكم"،
@@ -123,7 +132,7 @@ Arabic names are used for both men and women (نور، رضا، وسام، جه�
   "أرسل لك"، "وقتك"
 - avoid the forms that differ: imperatives ("شوف/شوفي"، "قل لي/قولي لي"،
   "بلّغني/بلّغيني"), adjectives about the reader ("مهتم/مهتمة"). That is why
-  the way out in every tone below asks for a word ("تكفي كلمة «لا»") and
+  the way out in every tone below asks for a word ("كلمة «لا» كافية") and
   does not tell the reader to do something
 - then keep the first name out of the greeting, or use it alone when the
   market and channel allow it (`ar-WHITE`, `en`, LinkedIn). A bare first
@@ -193,9 +202,9 @@ plural where the reader is senior, and not rushing.
 | Greeting | "السلام عليكم ورحمة الله وبركاته" · "حياك الله أستاذ فهد" · "مساك الله بالخير" (evening, warm) |
 | Address | أستاذ/أستاذة، م.، د. + first name; plural "لكم/وقتكم" for senior readers |
 | Typical words | أبغى/ودي، الحين/حاليًا، كيف، وش/إيش (casual; "ما" is safer in writing)، عشان، مرة (= very, casual)، إذا يناسبك |
-| Courtesies | "الله يعطيك العافية" · "تسلم" · "الله يوفقكم" · "شاكر لك وقتك" |
+| Courtesies | "الله يعطيك العافية" · "الله يوفقكم" · "شكرًا لوقتك" · only when the gender is known: "تسلم"/"تسلمين" |
 | Asking | "هل الموضوع يهمك حاليًا؟" · "إذا يناسبك أرسل لك مثال من صفحة واحدة" |
-| Way out | "وإذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك مرة ثانية." |
+| Way out | "وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية." |
 | Avoid | Egyptian markers (عايز، دلوقتي، إزاي، كده، أوي، حضرتك); Kuwaiti or Emirati words (وايد، شلون); slang that is too familiar for a stranger (يا رجّال، يا طويل العمر used jokingly) |
 
 ```text
@@ -208,7 +217,7 @@ plural where the reader is senior, and not rushing.
 
 هذا بالضبط اللي نشتغل عليه. هل الموضوع يهمك حاليًا؟
 
-وإذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك مرة ثانية.
+وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية.
 ```
 
 ## `ar-GULF`
@@ -227,9 +236,9 @@ shared across the Gulf and leave each country's own slang alone.
 | Greeting | "السلام عليكم ورحمة الله" · "حياك الله أستاذ عمر" · "مساء الخير" |
 | Address | أستاذ/أستاذة، م.، د. + first name; plural of respect |
 | Typical words | ودي، الحين، شنو/وش (casual; "ما" is safer)، وين، هال (هالنوع)، عشان، إذا يناسبك |
-| Courtesies | "يعطيك العافية" · "مشكور" · "ما تقصر" · "الله يوفقك" |
+| Courtesies | "يعطيك العافية" · "الله يوفقك" · "شكرًا لوقتك" · only when the gender is known: "مشكور"/"مشكورة"، "ما تقصر"/"ما تقصرين" |
 | Asking | "هل الموضوع يهمك حاليًا؟" · "إذا يناسبك أرسل لك التفاصيل" |
-| Way out | "وإذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك مرة ثانية." |
+| Way out | "وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية." |
 | Avoid | Egyptian markers; one country's slang sent to another (Kuwaiti "شلونك"، "جذي"; Emirati "شحالك"، "وايد" outside the UAE); imitating a local accent you do not have |
 
 ```text
@@ -240,7 +249,7 @@ shared across the Gulf and leave each country's own slang alone.
 
 هل الموضوع يهمك حاليًا؟ إذا يناسبك أرسل لك مثال من صفحة واحدة.
 
-وإذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك مرة ثانية.
+وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية.
 ```
 
 ## `ar-WHITE`
@@ -261,7 +270,7 @@ write to a colleague from another.
 | Typical words | أريد/أحب أن، الآن/حالياً، كيف، ما/ماذا، لأن، جداً، ليس/لا |
 | Allowed lightness | "اللي" is avoided; short spoken connectors are fine: "بس" (but) sparingly, "يعني" never |
 | Asking | "هل هذا الموضوع يهمك حالياً؟" · "أرسل لك مثالاً من صفحة واحدة؟" |
-| Way out | "وإن لم يكن مناسباً، تكفي كلمة «لا» ولن أراسلك مرة أخرى." |
+| Way out | "وإن لم يكن مناسباً، فكلمة «لا» كافية ولن أراسلك مرة أخرى." |
 | Avoid | Strong markers of any dialect (عايز، دلوقتي، إزاي، أبغى، الحين، وايد، شلون، هلق، بدي); heavy classical phrasing (حيث إن، نود إفادتكم، تفضلوا بقبول) |
 
 ```text
@@ -274,7 +283,7 @@ write to a colleague from another.
 
 هذا بالضبط ما نعمل عليه. هل هذا الموضوع يهمك حالياً؟
 
-وإن لم يكن مناسباً، تكفي كلمة «لا» ولن أراسلك مرة أخرى.
+وإن لم يكن مناسباً، فكلمة «لا» كافية ولن أراسلك مرة أخرى.
 ```
 
 ## `ar-MSA`
@@ -302,9 +311,9 @@ correspondence; a modern formal email is brief.
 الأستاذ فهد العتيبي المحترم
 السلام عليكم ورحمة الله وبركاته
 
-اطّلعتُ على خبر افتتاح مركز التوزيع الجديد في جدة، وأنكم تعيّنون فريق مبيعات له.
+اطّلعتُ على خبر افتتاح مركز التوزيع الجديد في جدة، وعلى أنكم تعيّنون فريق مبيعات له.
 
-في مثل هذه المرحلة، يصعب على إدارة المبيعات متابعة عروض الأسعار المفتوحة:
+في مثل هذه المرحلة، كثيرًا ما يصعب على إدارة المبيعات متابعة عروض الأسعار المفتوحة:
 أيّها متوقف، ولدى من، وما السبب.
 
 هذا تحديدًا ما نعمل عليه. هل يهمكم هذا الموضوع في الوقت الحالي؟
@@ -358,9 +367,9 @@ register. Use it to hear the difference, not as templates.
 | | Greeting | "Is this relevant now?" | "Shall I send an example?" | "If not, tell me" |
 |---|---|---|---|---|
 | `ar-EG` | أستاذ أحمد، صباح الخير | ده موضوع يهم حضرتك دلوقتي؟ | أبعت لحضرتك مثال؟ | لو مش مناسب، كفاية كلمة «لا» ومش هبعت تاني |
-| `ar-SA` | أستاذ فهد، السلام عليكم ورحمة الله | هل الموضوع يهمك حاليًا؟ | إذا يناسبك أرسل لك مثال | إذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك |
-| `ar-GULF` | حياك الله أستاذ عمر | هل الموضوع يهمك الحين؟ | ودي أرسل لك مثال إذا يناسبك | إذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك |
-| `ar-WHITE` | أهلاً أستاذ سامي | هل هذا الموضوع يهمك حالياً؟ | أرسل لك مثالاً؟ | إن لم يكن مناسباً، تكفي كلمة «لا» ولن أراسلك |
+| `ar-SA` | أستاذ فهد، السلام عليكم ورحمة الله | هل الموضوع يهمك حاليًا؟ | إذا يناسبك أرسل لك مثال | إذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك |
+| `ar-GULF` | حياك الله أستاذ عمر | هل الموضوع يهمك الحين؟ | ودي أرسل لك مثال إذا يناسبك | إذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك |
+| `ar-WHITE` | أهلاً أستاذ سامي | هل هذا الموضوع يهمك حالياً؟ | أرسل لك مثالاً؟ | إن لم يكن مناسباً، فكلمة «لا» كافية ولن أراسلك |
 | `ar-MSA` | السلام عليكم ورحمة الله وبركاته | هل يهمكم هذا الموضوع في الوقت الحالي؟ | يسعدني أن أرسل لكم مثالًا | إن لم يكن مناسبًا، فيكفي أن تخبروني |
 | `en` | Hi Emily, | Is this on your list this quarter? | Want me to send an example? | If it's not relevant, tell me |
 

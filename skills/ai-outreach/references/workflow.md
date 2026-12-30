@@ -82,10 +82,10 @@ first.
 | `tier_not_in_audience` | The lead's tier is not in `audience.tiers` (nurture, for example) |
 | `excluded:<type>` | The person, their domain or their company is in `exclusions.csv` (`dnc`, `client`, `competitor` ...). `excluded:unsubscribed`: the list's `email_status` says they refused mail |
 | `country_blocked` | The country is in `compliance.never_contact_countries` |
-| `already_contacted` | The lead's `outcome` shows a human has already been in touch, or the log shows they answered |
+| `already_contacted` | The lead's `outcome` (in any row about this person) shows a human has already been in touch, or the log shows they answered |
 | `opted_out` | They asked not to be contacted |
 | `already_drafted` | A message for this lead is already in the log (use `--redo` to write again) |
-| `same_person_as:<lead_id>` | The same address, profile or number is already covered by another row |
+| `same_person_as:<lead_id>` | The same address, LinkedIn profile, number, or full name at the same company is already covered by another row or by an earlier message, under any id. Colleagues who share a switchboard number are not the same person |
 | `consent_market` | The country is in `compliance.consent_markets`, the action is `skip`, and no relationship is recorded |
 | `no_route:<reasons>` | No channel is open; the reasons are the blocked-channel codes |
 
@@ -121,6 +121,7 @@ first.
 | `tier_unknown` | The list has no tier; the lead is treated as eligible |
 | `country_unknown` | The country is empty or not recognised; `tone.default` applies |
 | `similar_to_excluded` | The company's name is close to one in `exclusions.csv`: ask the user whether it is the same company before writing |
+| `lead_id_reused` | The list gives this `lead_id` to somebody else already in the log or higher in the list (rows numbered from 1 again, one id per company). This lead gets an id of its own; the list's id is in `listed_id` |
 | `no_contact_name` | No person's name (or a team's name): address the role or the team |
 | `no_honorific` | No title with the name: do not guess a gendered title (see `tones.md`) |
 | `override_channel_not_available` | The rep forced a channel that is closed for this lead |
@@ -184,13 +185,13 @@ the rep under "Read before sending".
 | `unknown_fact` | `facts_used` names an id that is not in the brief | Cite real ids |
 | `unusable_fact` | A cited fact has `usable: false` | Remove the claim |
 | `stale_signal_called_recent` | "recently", "last week", "مؤخرًا" and the like when the signal's date does not bear it out. Questions are not read ("is this on your list this week?") | Say what happened, not when |
-| `ungrounded_number` | A number that is in none of the cited facts, the offer or `allowed_numbers`. A percentage or a multiple needs a fact with the same percentage or multiple. Numbers inside names (B2B, 3PL, Q2, Vision 2030) are not counted | Remove it, or cite the fact it comes from |
+| `ungrounded_number` | A number that is in none of the cited facts, the offer or `allowed_numbers`. A percentage or a multiple needs a fact with the same percentage or multiple, and "3 days" in a fact does not allow "3 clients". 10k and 10,000 are the same figure, and a fact's "six" allows "6". Numbers inside names (B2B, 3PL, Q2, Vision 2030) are not counted | Remove it, or cite the fact it comes from |
 | `client_named_without_permission` | A proof point's `client` is named and `may_name_client` is false | Describe the client without the name |
 | `claims_prior_contact` | "as discussed", "following up", "زي ما اتفقنا" with no recorded relationship | Remove; this is a first message |
 | `banned_phrase` | Hype or spam wording | Rewrite plainly; a phrase the user truly needs goes in `language_rules.allowed_phrases` |
 | `other_lead_mentioned` | Another lead's company or name is in this message | A copy-paste slip; rewrite |
 | `sender_not_identified` | A WhatsApp that names neither the sender nor the company | Say who is writing in the first line |
-| `optout_missing` | A first email with no easy way to decline, where one is required | Add `sender.email_optout_line` |
+| `optout_missing` | A first email with no easy way to decline, where one is required | Add the brief's `optout_line` |
 
 **Warnings**
 
@@ -201,7 +202,7 @@ the rep under "Read before sending".
 | `subject_generic` | "Quick question", "فرصة تعاون" and similar |
 | `too_short` | An email under `min_words`: usually missing the bridge or the ask |
 | `dialect_marker` | A word from another register (see `tones.md`) |
-| `number_in_words` | "half", "three times", "النصف", "أضعاف": a figure written as a word. The script cannot match it to a fact; you must |
+| `number_in_words` | "half", "three times", "hundreds of", "النصف", "أضعاف", "مئات الشركات": a figure written as a word. The script cannot match it to a fact; you must |
 | `self_praise` | "leading company", "world-class", "شركة رائدة", "الأفضل في السوق" |
 | `unusable_fact_stated` | The message repeats a fact that may not be stated, without citing it |
 | `no_facts_used` | `facts_used` is empty, so nothing can be traced |
@@ -214,7 +215,8 @@ the rep under "Read before sending".
 | `too_many_exclamations` | More than one exclamation mark |
 | `shouting_caps` | A word in capitals that is not a known acronym; add real acronyms to `language_rules.acronyms` |
 | `emoji_over_limit` | More emoji than the channel allows |
-| `name_missing` | The person's name is not in the message |
+| `name_missing` | The person's name is not in the message. Not said of an Arabic message to someone with no title, where leaving the name out is the polite form |
+| `title_guessed` | The greeting has a title that says man or woman (أستاذ، أستاذة، Mr., Ms.) and the lead list has none |
 | `company_missing` | The company is not named (grade A and B) |
 | `optout_recommended` | An email with no easy way to decline, where one is recommended |
 | `template_feel` | Two messages on the same channel are at least 85% the same text once names are removed |
@@ -245,7 +247,13 @@ codes), `already_filed` (a draft for that lead and channel exists; nothing
 was changed), `not_written_yet`. `sent` is always 0.
 
 Running `commit` twice with the same file files nothing the second time. A
-second batch on the same date is added to the same pack and sheet.
+second batch on the same date is added to the same pack and sheet, and columns
+the rep added to that sheet stay. `--redo` on a later date takes the replaced
+draft out of the earlier day's pack and sheet, so one version is live.
+
+`check` and `commit` read the exclusions, the log, `outcomes.csv` and the lead
+list again: a person who opted out after the brief is held back with
+`no_longer_allowed`.
 
 ## Recording what happened
 
@@ -275,7 +283,8 @@ that was never drafted.
 **`added_to_do_not_contact`** counts the rows added to `exclusions.csv`. Each
 holds the email, LinkedIn profile and phone (`phone:+…` in `note`) found in
 the lead list, in any earlier brief or in the log, so the person stays
-excluded when the lead list is replaced. **`add_to_exclusions_by_hand`**
+excluded when the lead list is replaced. The person is the one the message was
+sent to, even when a new list gives the same `lead_id` to somebody else. **`add_to_exclusions_by_hand`**
 lists leads for whom none of these is known: exit code 1, and a person must
 add the row.
 
@@ -302,7 +311,7 @@ template's value.
 | `sender.name`, `sender.first_name`, `sender.title`, `sender.company`, `sender.website` | Who writes |
 | `sender.names`, `sender.company_names` | Every accepted spelling of the sender and the company, in Arabic and English. A WhatsApp draft must contain one of them. |
 | `sender.signature` | Added to the end of every email by `commit` |
-| `sender.email_optout_line` | The sentence that makes it easy to say no, per language (`ar`, `en`) |
+| `sender.email_optout_line` | The sentence that makes it easy to say no, per language (`ar`, `en`) or per tone (`ar-EG`, `ar-SA` ...). The brief gives each email the line for its tone as `optout_line`: yours for that tone, else yours for the language unless it is plainly in another register, else the one in `tones.md` |
 | `offer.one_liner` | What the sender does and for whom, in one sentence |
 | `offer.problems_solved` | Two or three buyer problems, in the buyer's words |
 | `offer.cta.default` | `interest`, `offer` or `meeting` |
@@ -393,9 +402,12 @@ note`) is shared with ai-sdr and read the same way:
 - `dnc` closes the person named in the row. With no person in it, it closes
   the company.
 
-People are matched by email (ignoring case and `+tags`), LinkedIn profile,
-phone, or full name plus company. Companies are matched without legal forms
-and country names, so "Zad Foods LLC" and "ZadFoods KSA" are "Zad Foods"; a
+People are matched by email (ignoring case and `+tags`; a cell may hold
+several), LinkedIn profile (a company page says nothing about a person),
+phone in any format, or full name plus company. The file needs its header
+line: without one `brief` stops rather than exclude nobody. Companies are matched without legal forms
+and country names (kept where the country is what tells two names apart, as in
+Air France), so "Zad Foods LLC" and "ZadFoods KSA" are "Zad Foods"; a
 nearly identical name is not excluded but flagged `similar_to_excluded`. The
 same company written in Arabic and in English is not matched by name: put
 its domain in the row. `validate` warns about rows that match nobody.

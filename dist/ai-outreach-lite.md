@@ -22,7 +22,7 @@ Before writing, work out four links:
 No fact from me? Open with why I chose them (their role in that kind of company), describe the usual problem, and admit it is a guess.
 
 ## Shape
-Greeting line. The fact in one sentence. What it means for them in one or two. What I do in one. The question alone as its own line. In email: one plain line that makes it easy to say no ("If it's not relevant, tell me and I won't write again." / "ولو مش مناسب، كفاية كلمة «لا» ومش هبعت تاني.").
+Greeting line. The fact in one sentence. What it means for them in one or two. What I do in one. The question alone as its own line. In email: one plain line that makes it easy to say no (English: "If it's not relevant, tell me and I won't write again." Egyptian: "ولو مش مناسب، كفاية كلمة «لا» ومش هبعت تاني." Saudi and Gulf: "وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية." Light: "وإن لم يكن مناسباً، فكلمة «لا» كافية ولن أراسلك مرة أخرى." Formal: "وإن لم يكن مناسبًا، فيكفي أن تخبروني ولن أراسلكم مجددًا.").
 The first sentence after the greeting is about THEM, not about me. Exception: WhatsApp starts with who I am.
 
 ## Channel limits

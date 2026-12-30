@@ -74,12 +74,14 @@ One line that makes no easy.
   attachments in a first message.
 - **Signature.** `commit` appends `sender.signature`. Do not write it into
   the body. Keep it to name, company and one way to reach the sender.
-- **The way out.** One human sentence, from `sender.email_optout_line`. Not
-  a legal footer, not "click to unsubscribe" unless the user sends through
+- **The way out.** One human sentence in the wording of the message's own
+  tone: the brief gives it as `optout_line`, and without a brief it is the
+  "Way out" row in `tones.md`. An Egyptian line at the end of a Saudi message
+  undoes the rest. Not a legal footer, not "click to unsubscribe" unless the user sends through
   a tool that adds a real one.
 - **A shared mailbox** (`generic_mailbox`: info@, sales@): address the
   team or the role ("To whoever looks after sales operations"), ask to be
-  pointed to the right person, and keep it to three sentences.
+  pointed to the right person, and keep it to three or four short sentences.
 - **`email_accept_all` and `email_unverified`** flags mean the address may
   bounce. Tell the rep; a few bounces hurt the sending domain.
 
@@ -120,8 +122,9 @@ Space for two things: why them, and a soft reason to connect. No pitch, no
 link, no ask for a meeting.
 
 ```text
-أستاذة منى، مبروك جولة الـ Series A. بشتغل مع شركات توزيع على متابعة عروض
-الأسعار وقت التوسع لمحافظات جديدة. حابة أشاركك حاجة عملية شفناها، لو يهمك.
+أستاذة منى، مبروك جولة الـ Series A والتوسع في الصعيد. بشتغل على أداة بتوضح
+لمديري المبيعات في شركات التوزيع أنهي عرض سعر واقف وليه. حابة نتواصل هنا لو
+الموضوع يهم حضرتك.
 ```
 
 - Count characters, not words. Arabic and English count the same; an emoji
@@ -177,7 +180,7 @@ One question?
 - **No broadcast lists and no groups.** One person, one chat.
 - If the policy is `always` and there is no relationship, the draft carries
   `whatsapp_cold`. Add a line that makes it easy to say no ("وإذا ما كان
-  الوقت مناسب، تكفي كلمة وما راح أزعجك") and tell the rep what the flag means.
+  الوقت مناسب، كلمة «لا» كافية وما راح أزعجك") and tell the rep what the flag means.
 
 ## One lead, more than one channel
 

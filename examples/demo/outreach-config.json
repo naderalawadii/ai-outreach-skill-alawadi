@@ -12,7 +12,7 @@
     "website": "https://rawy.test",
     "signature": "Sara Mansour\nRawy · rawy.test",
     "email_optout_line": {
-      "ar": "وإذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك مرة ثانية.",
+      "ar": "وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية.",
       "en": "If it's not relevant, tell me and I won't write again."
     }
   },
@@ -22,7 +22,8 @@
     "cta": {"default": "interest", "meeting_minutes": 15, "booking_link": ""}
   },
   "proof_points": [
-    {"id": "p1", "text": "A food distributor in Riyadh cut quote turnaround from 3 days to 4 hours in one quarter.", "client": "Zad Foods", "may_name_client": false, "industries": [], "countries": []}
+    {"id": "p1", "text": "A food distributor in Riyadh cut quote turnaround from 3 days to 4 hours in one quarter.", "client": "Zad Foods", "may_name_client": false, "industries": [], "countries": []},
+    {"id": "p2", "text": "A one-page summary of how that distributor did it is ready to send to anyone who asks.", "client": "Zad Foods", "may_name_client": false, "industries": [], "countries": []}
   ],
   "audience": {"tiers": ["hot", "warm"], "max_per_run": 15, "max_lead_age_days": 30, "signal_fresh_days": 90},
   "channels": {

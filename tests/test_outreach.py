@@ -78,6 +78,8 @@ class Base(unittest.TestCase):
         base = {"date": "2026-03-09", "tier": "warm", "score": "60", "company": "Acme Trading",
                 "contact_name": "Mr. Sami Nader", "title": "Sales Director", "email": "sami@acme.test",
                 "email_status": "valid", "country": "Jordan", "industry": "Trading", "lead_id": "t-1"}
+        if fields.get("lead_id", "t-1") != "t-1":       # another person, not the same one listed twice
+            base["contact_name"] = "Mr. Sami " + "".join(c for c in fields["lead_id"] if c.isalpha()).title() + "zadeh"
         base.update(fields)
         return base
 
@@ -547,7 +549,7 @@ class Checks(Base):
         egyptian = self.good("demo-002")[0]
         _, warnings, _ = self.codes([egyptian])
         self.assertNotIn("dialect_marker", warnings)
-        egyptian["body"] = egyptian["body"].replace("حابة أشاركك", "أبغى أشاركك الحين")
+        egyptian["body"] = egyptian["body"].replace("حابة نتواصل", "أبغى نتواصل الحين")
         _, warnings, _ = self.codes([egyptian])
         self.assertIn("dialect_marker", warnings)
 
@@ -1265,11 +1267,45 @@ class Wording(Base):
         for line in ("Let me know and I will send the example.", "Many tools are not relevant to freight."):
             body = EMAIL_EN.replace("If it's not relevant, tell me and I won't write again.", line)
             self.assertIn("optout_missing", self.codes([email_en(body=body)])[0], line)
-        for line in ("ولو مش مناسب، كفاية كلمة «لا» ومش هبعت تاني.", "وإذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك مرة ثانية.",
-                     "وإن لم يكن مناسباً، تكفي كلمة «لا» ولن أراسلك مرة أخرى.", "وإذا ما يناسبك، قل لي وأنسحب."):
+        for line in ("ولو مش مناسب، كفاية كلمة «لا» ومش هبعت تاني.", "وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية.",
+                     "وإن لم يكن مناسباً، فكلمة «لا» كافية ولن أراسلك مرة أخرى.", "وإذا ما يناسبك، قل لي وأنسحب."):
             self.assertTrue(outreach.search_any(outreach.OPTOUT_MARKS, outreach.fold(line)), line)
         for line in ("إذا لم يكن لديكم نظام، فالمتابعة صعبة", "قولي وأرسل لك المثال"):
             self.assertFalse(outreach.search_any(outreach.OPTOUT_MARKS, outreach.fold(line)), line)
+
+    def test_the_way_out_is_in_the_tone_of_the_message(self):
+        cfg = outreach.default_config()
+        for tone, line in outreach.OPTOUT_LINES.items():
+            self.assertEqual(outreach.dialect_hits(line, tone), [], tone)
+            self.assertTrue(outreach.search_any(outreach.OPTOUT_MARKS, outreach.fold(line)), tone)
+            self.assertEqual(outreach.optout_line(cfg, tone), line)
+            if tone != "en":
+                self.assertIn(line.split("،")[1].strip().rstrip("."), read(os.path.join(SKILL, "references", "tones.md")), tone)
+        egyptian, saudi = outreach.OPTOUT_LINES["ar-EG"], outreach.OPTOUT_LINES["ar-SA"]
+        cfg["sender"]["email_optout_line"] = {"ar": egyptian + " شكرا"}
+        self.assertEqual(outreach.optout_line(cfg, "ar-EG"), egyptian + " شكرا")
+        self.assertEqual(outreach.optout_line(cfg, "ar-SA"), saudi)
+        cfg["sender"]["email_optout_line"] = {"ar": saudi, "ar-EG": "خاص"}
+        self.assertEqual(outreach.optout_line(cfg, "ar-EG"), "خاص")
+        self.assertEqual(outreach.optout_line(cfg, "ar-WHITE"), outreach.OPTOUT_LINES["ar-WHITE"])
+        cfg["sender"]["email_optout_line"] = {"ar-SAU": "x"}
+        self.assertTrue(any("ar-SAU" in e for e in outreach.shape_errors(cfg)))
+
+    def test_a_title_nobody_gave_is_noticed(self):
+        self.leads([self.lead(contact_name="Rami Haddad", country="Jordan")])
+        self.brief()
+        for opening, guessed in (("أستاذ رامي، صباح الخير", True), ("الأستاذة رامي", True), ("السلام عليكم ورحمة الله", False),
+                                 ("أهلاً رامي", False)):
+            draft = {"lead_id": "t-1", "channel": "email", "tone": "ar-WHITE", "subject": "عروض الأسعار", "facts_used": ["c1"],
+                     "body": opening + "\n\nأكتب لك بخصوص متابعة عروض الأسعار. هل هذا الموضوع يهمك حالياً؟"}
+            warnings = self.codes([draft])[1]
+            self.assertEqual("title_guessed" in warnings, guessed, opening)
+            self.assertNotIn("name_missing", warnings)
+
+    def test_an_industry_alone_is_grade_b(self):
+        self.leads([self.lead(title="", industry="Retail"), self.lead(lead_id="t-2", contact_name="Mr. Adam Cole", email="a@b.test",
+                                                                     company="Beta", domain="beta.test", title="", industry="")])
+        self.assertEqual({b["lead_id"]: b["grade"] for b in self.brief()["leads"]}, {"t-1": "B", "t-2": "C"})
 
     def test_reply_subjects(self):
         for subject in ("Re; stuck quotes", "RE- stuck quotes", "\u200fRe: stuck", "Re： stuck", "AW: stuck", "ردّ: عروض", "الرد: عروض",
@@ -1297,6 +1333,337 @@ class Wording(Base):
         self.assertTrue(outreach.dialect_hits("عايز أعرف دلوقتي", "ar-SA"))
 
 
+class Identity(Base):
+    """Who is who: ids that are used again, one person under two ids, two people behind one number."""
+
+    def sheet(self, text, name="leads.csv"):
+        with open(self.path(name), "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+    def exclusions(self, text="type,company,domain,email,contact_name,linkedin_url,note\n"):
+        self.sheet(text, "exclusions.csv")
+
+    def reasons(self, *extra):
+        out = self.brief(*extra)
+        return {**{b["lead_id"]: "" for b in out["leads"]}, **{s["lead_id"]: s["reason"] for s in out["skipped"]}}
+
+    def file_one(self, lead_id="1", channel="email", **changes):
+        draft = {"lead_id": lead_id, "channel": channel, "tone": "ar-WHITE", "subject": "متابعة عروض الأسعار", "facts_used": ["c1"],
+                 "body": "السلام عليكم\n\nأكتب لكم من راوي بخصوص متابعة عروض الأسعار في الشركة. هل هذا الموضوع يهمكم حالياً؟\n\n"
+                         "وإن لم يكن مناسباً، فكلمة «لا» كافية ولن أراسلك مرة أخرى."}
+        draft.update(changes)
+        return self.run_cmd("commit", "--date", DATE, "--in", self.drafts([draft]))
+
+    def setUp(self):
+        super().setUp()
+        self.exclusions()
+
+    def test_an_opt_out_is_for_the_person_who_was_written_to(self):
+        self.leads([self.lead(lead_id="1", contact_name="Omar Saleh", company="Alpha", email="omar@alpha.test",
+                              linkedin_url="https://linkedin.com/in/omar-s")])
+        self.brief()
+        self.assertEqual(self.file_one()["summary"]["filed"], 1)
+        self.leads([self.lead(lead_id="1", contact_name="Lina Haddad", company="Beta", email="lina@beta.test"),
+                    self.lead(lead_id="2", contact_name="Omar Saleh", company="Alpha", email="", linkedin_url="https://linkedin.com/in/omar-s")])
+        self.run_cmd("mark", "--lead", "1", "--channel", "email", "--status", "opted_out", code=0)
+        listed = read(self.path("exclusions.csv"))
+        self.assertIn("omar@alpha.test", listed)
+        self.assertNotIn("lina", listed)
+        out = self.brief()
+        self.assertEqual([(b["listed_id"], b["contact_name"]) for b in out["leads"]], [("1", "Lina Haddad")])
+        self.assertIn("lead_id_reused", out["leads"][0]["flags"])
+        self.assertEqual({s["lead_id"]: s["reason"] for s in out["skipped"]}, {"2": "excluded:dnc"})
+
+    def test_one_id_for_a_whole_company_loses_nobody(self):
+        self.leads([self.lead(lead_id="acc-9", contact_name="Omar Saleh", email="omar@acme.test"),
+                    self.lead(lead_id="acc-9", contact_name="Lina Haddad", email="lina@acme.test")])
+        self.assertEqual(sorted(b["contact_name"] for b in self.brief()["leads"]), ["Lina Haddad", "Omar Saleh"])
+
+    def test_no_is_not_a_relationship(self):
+        self.config(**{"compliance.consent_markets_action": "skip"})
+        for said in ("No", "FALSE", "لا", "-", "none", "0"):
+            self.leads([self.lead(country="Saudi Arabia", phone="0501234567", relationship=said)])
+            self.assertEqual(self.reasons(), {"t-1": "consent_market"}, said)
+        self.leads([self.lead(country="Saudi Arabia", phone="0501234567", relationship="Yes")])
+        self.assertIn("does not say how", self.brief()["leads"][0]["relationship"])
+
+    def test_two_addresses_in_one_cell(self):
+        for cell in ("omar@alpha.test/info@alpha.test", "omar@alpha.test، info@alpha.test", "info@alpha.test | omar@alpha.test"):
+            self.assertEqual(set(outreach.emails_in(cell)), {"omar@alpha.test", "info@alpha.test"}, cell)
+            self.exclusions("type,email\ndnc,omar@alpha.test\n")
+            self.leads([self.lead(email=cell)])
+            self.assertEqual(self.reasons(), {"t-1": "excluded:dnc"}, cell)
+
+    def test_one_number_written_many_ways(self):
+        for note, phone, country in (("phone:50001234", "+96550001234", "Kuwait"),
+                                     ("phone:+966501112222", "+966501112222 / +966559876543", "Saudi Arabia"),
+                                     ("phone:+201001234567", "201001234567.0", "Egypt"), ("phone: +971 50 123 4599", "+971501234599", "UAE"),
+                                     ("phone:+966501112222", "0501112222", "Saudi Arabia"), ("phone:+966501112222", "966501112222", "")):
+            self.exclusions(f"type,company,note\ndnc,,{note}\n")
+            self.leads([self.lead(phone=phone, country=country)])
+            self.assertEqual(self.reasons(), {"t-1": "excluded:dnc"}, (note, phone))
+        self.leads([self.lead(phone="+966501112223")])
+        self.assertEqual(self.reasons(), {"t-1": ""})
+
+    def test_a_refusal_in_one_row_covers_the_other(self):
+        for fields in ({"outcome": "not interested"}, {"email_status": "unsubscribed"}):
+            self.leads([self.lead(lead_id="a", contact_name="Omar Saleh", **fields), self.lead(lead_id="b", contact_name="Omar Saleh")])
+            self.assertNotIn("", self.reasons().values(), fields)
+            self.leads([self.lead(lead_id="", contact_name="Omar Saleh"), self.lead(lead_id="", contact_name="Omar Saleh", **fields)])
+            self.assertNotIn("", self.reasons().values(), fields)
+
+    def test_someone_who_declined_does_not_come_back_by_another_road(self):
+        self.leads([self.lead(lead_id="1", contact_name="Omar Saleh", company="Alpha", email="omar@alpha.test",
+                              linkedin_url="https://linkedin.com/in/omar-s")])
+        self.brief()
+        self.file_one()
+        self.run_cmd("mark", "--lead", "1", "--status", "negative", code=0)
+        for fields in ({"company": "Alpha", "linkedin_url": ""}, {"company": "Alpha Holding Group 2", "contact_name": "O. Saleh"}):
+            row = self.lead(lead_id="77", contact_name="Omar Saleh", email="new@other.test", linkedin_url="https://linkedin.com/in/omar-s")
+            row.update(fields)
+            self.leads([row])
+            self.assertEqual(self.reasons("--redo"), {"77": "same_person_as:1"}, fields)
+
+    def test_colleagues_share_a_switchboard_and_a_company_page(self):
+        shared = {"company": "Alpha", "phone": "+966112223344", "linkedin_url": "https://linkedin.com/company/alpha"}
+        self.leads([self.lead(lead_id=i, contact_name=n, email=e, **shared) for i, n, e in (
+            ("a", "Omar Saleh", "omar@alpha.test"), ("b", "Lina Haddad", "lina@alpha.test"), ("c", "Sara Nabil", "sara@alpha.test"))])
+        self.assertEqual(self.reasons(), {"a": "", "b": "", "c": ""})
+        self.run_cmd("mark", "--lead", "a", "--status", "opted_out", code=0)
+        self.assertEqual(self.reasons(), {"a": "excluded:dnc", "b": "", "c": ""})
+
+    def test_news_after_the_brief_stops_the_draft(self):
+        self.leads([self.lead(lead_id="1", contact_name="Omar Saleh", email="omar@alpha.test; o.saleh@alpha.test")])
+        self.brief()
+        self.sheet("lead_id,outcome\n1,opted_out\n", "outcomes.csv")
+        self.assertIn("no_longer_allowed", self.file_one()["held_back"][0]["errors"])
+        os.remove(self.path("outcomes.csv"))
+        self.exclusions("type,email\ndnc,o.saleh@alpha.test\n")
+        self.assertIn("no_longer_allowed", self.file_one()["held_back"][0]["errors"])
+        self.exclusions()
+        self.leads([self.lead(lead_id="1", contact_name="Omar Saleh", email="omar@alpha.test", outcome="not interested")])
+        self.assertIn("no_longer_allowed", self.file_one()["held_back"][0]["errors"])
+        self.leads([self.lead(lead_id="1", contact_name="Omar Saleh", email="omar@alpha.test")])
+        self.assertEqual(self.file_one()["summary"]["filed"], 1)
+
+    def test_a_log_edited_by_hand(self):
+        self.leads([self.lead(lead_id="1", contact_name="Omar Saleh")])
+        self.brief()
+        self.file_one()
+        original = read(self.path("outreach-log.csv"))
+        for said, reason in (("Opted out", "opted_out"), ("Unsubscribed", "opted_out"), ("Not interested", "already_contacted"),
+                             ("Call me in June", "already_contacted"), ("Sent", "no_route")):
+            self.sheet(original.replace(",drafted,", f",{said},").replace(",email,", ",Email,"), "outreach-log.csv")
+            self.assertTrue(self.reasons("--redo")["1"].startswith(reason), said)
+
+    def test_an_exclusions_file_without_a_header(self):
+        self.exclusions("client,Acme Trading,acme.test\n")
+        self.assertIn("exclusions.csv has no column", self.brief(code=2)["error"])
+
+    def test_free_mail_everywhere(self):
+        self.exclusions("type,email\nclient,someone@yahoo.co.uk\nclient,x@hotmail.fr\n")
+        self.leads([self.lead(email="other@yahoo.co.uk"), self.lead(lead_id="t-2", email="other@hotmail.fr", company="Beta")])
+        self.assertEqual(self.reasons(), {"t-1": "", "t-2": ""})
+
+
+class Files(Base):
+    def three(self):
+        os.remove(self.path("exclusions.csv"))
+        self.leads([self.lead(lead_id=i, company=c, email=f"{i}@{i}.test") for i, c in (("a", "Alpha"), ("b", "Beta"), ("c", "Gamma"))])
+        self.brief()
+
+    def draft(self, lead_id, text, company):
+        return {"lead_id": lead_id, "channel": "email", "tone": "ar-WHITE", "subject": "متابعة العروض", "facts_used": ["c1"],
+                "body": f"السلام عليكم\n\nأكتب لكم بخصوص متابعة عروض الأسعار. {text}\n\nهل هذا الموضوع يهمكم حالياً؟\n\n"
+                        "وإن لم يكن مناسباً، فكلمة «لا» كافية ولن أراسلك مرة أخرى."}
+
+    def commit(self, drafts, *extra, date=DATE):
+        return self.run_cmd("commit", "--date", date, "--in", self.drafts(drafts), *extra)
+
+    def test_a_code_fence_in_a_message_does_not_eat_the_pack(self):
+        for odd in ("كود\n```\nنص", "كود\n```\n## عنوان\n```\nنص", "كود\n````\n## عنوان"):
+            with self.subTest(odd=odd):
+                self.tearDown()
+                self.setUp()
+                self.three()
+                rows = [self.draft("a", odd, "Alpha"), self.draft("b", "ثانية", "Beta"), self.draft("c", "ثالثة", "Gamma")]
+                self.assertEqual(self.commit(rows)["summary"]["filed"], 3)
+                self.assertEqual(self.commit([self.draft("a", "جديدة", "Alpha")], "--redo")["summary"]["filed"], 1)
+                pack = read(self.path("outreach", DATE + ".md"))
+                for text in ("ثانية", "ثالثة", "جديدة"):
+                    self.assertEqual(pack.count(text), 1, text)
+                self.assertNotIn("كود", pack)
+
+    def test_redo_on_another_day_leaves_one_live_draft(self):
+        self.three()
+        self.commit([self.draft("a", "القديمة", "Alpha"), self.draft("b", "ثانية", "Beta")])
+        self.run_cmd("brief", "--date", "2026-03-12", "--redo")
+        self.commit([self.draft("a", "جديدة", "Alpha")], "--redo", date="2026-03-12")
+        for ext in (".md", ".csv"):
+            self.assertNotIn("القديمة", read(self.path("outreach", DATE + ext)))
+            self.assertIn("ثانية", read(self.path("outreach", DATE + ext)))
+            self.assertIn("جديدة", read(self.path("outreach", "2026-03-12" + ext)))
+
+    def test_columns_added_to_the_sheet_are_kept(self):
+        self.three()
+        self.commit([self.draft("a", "أولى", "Alpha")])
+        path = self.path("outreach", DATE + ".csv")
+        rows = outreach.read_csv(path)
+        rows[0]["my_note"] = "call first"
+        outreach.write_csv(path, list(rows[0]), rows, bom=True)
+        self.commit([self.draft("b", "ثانية", "Beta")])
+        self.assertEqual([r["my_note"] for r in outreach.read_csv(path)], ["call first", ""])
+
+    def test_number_ids_and_a_name_in_the_text(self):
+        os.remove(self.path("exclusions.csv"))
+        self.leads([self.lead(lead_id="1"), self.lead(lead_id="2", company="Beta", email="b@beta.test")])
+        self.brief()
+        rows = [dict(self.draft(i, "أنا Sara Mansour من راوي.", "x"), lead_id=i) for i in (1, 2)]
+        out = self.commit(rows)
+        self.assertEqual(out["summary"]["filed"], 2, out)
+        self.assertEqual(read(self.path("outreach", DATE + ".md")).count("rawy.test"), 2)
+
+
+class Values(Base):
+    def test_countries(self):
+        for text, code in (("المملكة المتحدة", "GB"), ("المملكة الأردنية الهاشمية", "JO"), ("المملكة المغربية", "MA"), ("المملكة", "SA"),
+                           ("مملكة البحرين", "BH"), ("Alexandria, VA", "US"), ("Medina, Ohio", "US"), ("Latin America", ""),
+                           ("Cairo, Egypt", "EG"), ("Casablanca, MA", "MA"), ("Boston, MA", "MA"), ("Riyadh, KSA", "SA"), ("Alexandria", "EG")):
+            if text == "Boston, MA":
+                self.assertNotEqual(outreach.country_code(text), "SA")
+                continue
+            self.assertEqual(outreach.country_code(text), code, text)
+
+    def test_phones_of_an_impossible_length(self):
+        for text, code, number in (("9660501234567", "SA", "+966501234567"), ("9123456789", "IN", "+919123456789"),
+                                   ("01001234567", "SA", ""), ("0501234567", "EG", ""), ("07911123456", "GB", "+447911123456"),
+                                   ("0501234567", "SA", "+966501234567"), ("01001234567", "EG", "+201001234567"),
+                                   ("+39 347 123 4567", "", "+393471234567"), ("966501234567", "EG", "+966501234567"),
+                                   ("50001234", "KW", "+96550001234"), ("+1 (415) 555-0100", "", "+14155550100"),
+                                   ("+966 50 123 456", "SA", "")):
+            self.assertEqual(outreach.clean_phone(text, code), number, (text, code))
+
+    def test_the_country_is_part_of_some_names(self):
+        for a, b in (("Air France", "Air India"), ("بنك مصر", "بنك الأردن"), ("National Bank of Kuwait", "National Bank of Egypt")):
+            self.assertNotEqual(outreach.account_key(a), outreach.account_key(b))
+        self.assertEqual(outreach.account_key("Zad Foods KSA"), outreach.account_key("Zad Foods"))
+
+    def test_letters_after_a_name(self):
+        for text, first in (("Khaled Al-Mutairi, CFA", "Khaled"), ("John Smith, PhD, MBA", "John"), ("John Smith, Ph.D.", "John"),
+                            ("Carter, Emily", "Emily"), ("CARTER, EMILY", "EMILY")):
+            self.assertEqual(outreach.name_parts(text)[1], first, text)
+
+    def test_tiers(self):
+        for text, tier in (("Not hot", "cold"), ("غير ساخن", "cold"), ("Cold (was warm)", "cold"), ("Hot (was warm)", "hot"),
+                           ("🔥 Hot", "hot"), ("🟡 Warm", "warm"), ("warm lead", "warm"), ("دافئ", "warm")):
+            self.assertEqual(outreach.tier_name(text), tier, text)
+
+
+class FalseAlarms(Base):
+    """Honest sentences the check must leave alone, and dishonest ones it must not."""
+
+    def said(self, code, text, tone="en"):
+        errors, warnings, details = self.codes([email_en(body=EMAIL_EN.replace("Is this on your list this quarter?",
+                                                                               text + "\n\nIs this on your list this quarter?"))])
+        return code in errors + warnings, details.get(code)
+
+    def test_prior_contact(self):
+        self.brief()
+        for text in ("Sending quotes is easy, following up is the hard part.", "This will be my last email.",
+                     "Teams spend weeks reconnecting dormant accounts.", "When we spoke with freight sales managers, they named this first.",
+                     "Following up on them is where teams lose time.", "Reps end up circling back to the same five customers.",
+                     "It'd be really good to speak to you about this.", "Nice to meet you by email.", "يسعدني عرض مثال في لقائنا القادم.",
+                     "Thanks for your time on this.", "شكرًا على وقتك في كل الأحوال."):
+            self.assertFalse(self.said("claims_prior_contact", text)[0], text)
+        for text in ("Great catching up with you.", "It was a pleasure meeting you.", "I enjoyed our conversation.", "We met at LEAP.",
+                     "Did you see my email?", "سعدنا بلقائك.", "بناءً على طلبك أرسل التفاصيل.", "Just following up.",
+                     "Thanks for your time on Monday.", "Following up on my last email.",
+                     "Just following up to see if this is on your list.", "Just bumping this up in your inbox.", "Remember me from LEAP?",
+                     "You asked me to send this over.", "Per your request, here it is.", "Your colleague Ahmed told me to contact you.",
+                     "Any update on the below?", "Hope you had a chance to review my proposal.", "I sent you a note before.",
+                     "كنا اتكلمنا الشهر اللي فات.", "تواصلت معك سابقًا بخصوص العروض.", "أرسلت لك رسالة قبل أسبوع.", "متابعة لرسالتي."):
+            self.assertTrue(self.said("claims_prior_contact", text)[0], text)
+
+    def test_banned(self):
+        self.brief()
+        for text in ("Many shippers now buy now, pay later.", "Some buyers ask for a bank guarantee.", "We do not offer any guarantee.",
+                     "When you double your sales team, quotes pile up.", "إزاي نضمن إن كل عرض اتابع؟", "لا نضمن نتائج.", "ما نضمن لك شيء.",
+                     "حتى لا تفوت على فريقك متابعة."):
+            self.assertFalse(self.said("banned_phrase", text)[0], text)
+        for text in ("Results guaranteed.", "We guarantee more deals.", "It will double your sales.", "Buy now.", "نضمن لك نتائج.",
+                     "بنضمن النتيجة.", "لا تفوت الفرصة.", "A money-back guarantee."):
+            self.assertTrue(self.said("banned_phrase", text)[0], text)
+
+    def test_recency(self):
+        self.brief()
+        for text in ("I can send an example this week.", "Every quote sent last week with no reply is listed.", "كل عرض انرسل الأسبوع الماضي."):
+            self.assertFalse(self.said("stale_signal_called_recent", text)[0], text)
+        for text in ("You appointed a CRO last week.", "Congrats on the appointment last week, how is it going?"):
+            self.assertTrue(self.said("stale_signal_called_recent", text)[0], text)
+        signal = {"text": "Opened a branch", "age_days": None, "recent": False}
+        for text in ("You just expanded.", "In recent weeks you opened a branch.", "Saw the recent appointment.", "في الأيام الأخيرة افتتحتم فرعًا.",
+                     "إنتو لسه فاتحين فرع.", "Over the past few weeks you hired a CRO.", "Congrats on the brand new branch.",
+                     "Your new CRO joined a few weeks back.", "قبل كم أسبوع عينتوا مدير.", "من فترة قريبة عينتوا مدير."):
+            self.assertTrue(outreach.recency_claims(outreach.fold_lines(text), signal), text)
+
+    def test_the_same_figure_written_another_way(self):
+        N, S = outreach.numbers_in, outreach.spelled_numbers
+        for fact, text, ok in (("six sales reps", "your 6 reps", True), ("10,000 orders", "10k orders", True), ("SAR 4 million", "SAR 4m", True),
+                               ("4 million", "4,000,000", True), ("9.2 million dollars", "9.2 مليون دولار", True), ("ستة فروع", "6 فروع", True),
+                               ("cut it from 3 days to 4 hours", "3 clients", False), ("cut it from 3 days", "3 weeks", False),
+                               ("4 million", "4 billion", False), ("100 meetings", "100 qualified meetings", True)):
+            facts = N(fact) | S(fact)
+            self.assertEqual(all(outreach.grounded_in(n, facts) for n in N(text)), ok, (fact, text))
+        for text in ("رؤية السعودية 2030", "مدينة 6 أكتوبر", "ISO 9001", "ISO 27001:2022", "Dynamics 365", "24/7"):
+            self.assertEqual(N(text), set(), text)
+
+    def test_long_text_is_quick(self):
+        import time
+        start = time.time()
+        outreach.numbers_in("a" * 5000 + " 1" * 5000)
+        self.assertLess(time.time() - start, 2)
+
+    def test_names_that_are_words(self):
+        os.remove(self.path("exclusions.csv"))
+        def errors(other, body, mine=None, facts=("c1",)):
+            self.leads([self.lead(**(mine or {})), self.lead(**dict({"lead_id": "t-2", "email": "z@z.test"}, **other))])
+            self.brief()
+            return self.codes([{"lead_id": "t-1", "channel": "email", "tone": "ar-WHITE", "subject": "عروض", "body": body,
+                                "facts_used": list(facts)}])[0]
+        code = "other_lead_mentioned"
+        self.assertNotIn(code, errors({"company": "Vision Co"}, "تعملون ضمن Vision 2030 في المنطقة"))
+        self.assertNotIn(code, errors({"company": "The Logistics Company"}, "قطاع logistics عندكم كبير"))
+        self.assertNotIn(code, errors({"company": "شركة النقل"}, "في قطاع النقل تتأخر العروض"))
+        self.assertNotIn(code, errors({"company": "Beta", "contact_name": "هلا الخطيب"}, "هلا أستاذ سامي، صباح الخير"))
+        self.assertNotIn(code, errors({"company": "Beta", "contact_name": "صباح سالم"}, "صباح الخير\n\nأكتب لكم"))
+        self.assertNotIn(code, errors({"company": "Beta", "contact_name": "محمد سعيد"}, "أستاذ محمد، صباح الخير",
+                                      {"contact_name": "Mr. Mohammed Ali"}))
+        self.assertNotIn(code, errors({"company": "Nakheel Logistics"}, "قرأت عن شراكتكم مع Nakheel Logistics",
+                                      {"why_now": "Signed a partnership with Nakheel Logistics", "signal_date": "2026-03-01",
+                                       "source_url": "https://n.test/a"}, ("s1",)))
+        self.assertIn(code, errors({"company": "Nakheel Logistics"}, "قرأت عن Nakheel Logistics"))
+        self.assertIn(code, errors({"company": "Beta", "contact_name": "محمد سعيد"}, "أستاذ محمد، صباح الخير", {"contact_name": "أ. سامي نادر"}))
+
+    def test_more_ways_out(self):
+        for line in ("If this isn't for you, just say so and I'll stop here.", "Say no and I'll take you off my list.", "ولا راح أزعجك.",
+                     "ومش هضايقك تاني.", "يكفي الرد بكلمة لا.", "Happy to stop here, just let me know.", "This will be my last email.",
+                     "كلمة «لأ» كفاية.", "خبرني وما بطرّش لك مرة ثانية.", "إن كنتم لا ترغبون في رسائل أخرى، فيرجى إبلاغي بذلك."):
+            self.assertTrue(outreach.search_any(outreach.OPTOUT_MARKS, outreach.fold(line)), line)
+        for line in ("العروض لا تتابع كلمة بكلمة", "This is a stop on the way."):
+            self.assertFalse(outreach.search_any(outreach.OPTOUT_MARKS, outreach.fold(line)), line)
+
+    def test_more_placeholders(self):
+        for text in ("Hi First Name,", "Hi NAME,", "Hi None,", "Hi ,", "Hi first_name,", "#FirstName#", "أستاذ اسم العميل،", "أهلاً «الاسم»", "أستاذ ،", "Hi XX,", "Hi [Name\nquotes", "Hi @@name@@", "أستاذ ...،"):
+            self.assertTrue(outreach.PLACEHOLDER_RE.search(text), text)
+        for text in ("Hello,\n\nI'm trying", "Hi Emily,", "your first name", "غيرتوا اسم الشركة", "أستاذ أحمد،", "Hi there,"):
+            self.assertFalse(outreach.PLACEHOLDER_RE.search(text), text)
+
+    def test_vague_figures(self):
+        self.brief()
+        for text in ("Hundreds of distributors use it.", "مئات الشركات تستخدمه."):
+            self.assertTrue(self.said("number_in_words", text)[0], text)
+
+
 class Documentation(unittest.TestCase):
     """Every code the script can print and every config key must be explained in the skill's files."""
 
@@ -1309,6 +1676,14 @@ class Documentation(unittest.TestCase):
                 if name.endswith(".md"):
                     cls.docs += read(os.path.join(folder, name)) + "\n"
         cls.workflow = read(os.path.join(SKILL, "references", "workflow.md"))
+
+    def test_the_readme_counts_the_checks(self):
+        text = read(os.path.join(ROOT, "skills", "ai-outreach", "references", "workflow.md"))
+        counts = [len(re.findall(r"^\| `", part.strip().split("\n\n")[0], re.M))
+                  for part in (text.split("**Errors**")[1], text.split("**Warnings**")[1])]
+        readme = read(os.path.join(ROOT, "README.md"))
+        self.assertIn(f"{counts[0]} errors that stop a message + {counts[1]} warnings", readme)
+        self.assertIn(f"{counts[0]} غلطة بتوقف الرسالة + {counts[1]} تنبيه", readme)
 
     def test_every_code_is_documented(self):
         codes = set(re.findall(r'\b(?:err|warn|skip)\("([a-z_]+)', self.source))

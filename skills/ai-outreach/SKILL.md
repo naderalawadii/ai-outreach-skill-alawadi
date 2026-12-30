@@ -3,7 +3,7 @@ name: ai-outreach
 description: Writes the first message to a qualified B2B lead, personalised from evidence and ready for a person to send. Takes Hot and Warm leads from the ai-sdr skill, any lead list, a pasted profile or a single name, and drafts a first-touch email, LinkedIn note or message, or WhatsApp message in six registers (Egyptian, Saudi, Gulf, light Arabic, formal Arabic, English). Picks channel and tone by rule, uses sourced facts only, checks each draft for invented numbers, placeholders, wrong names, fake familiarity, length and spam wording, files a copy-ready pack, and learns from replies. Drafts only, never sends. Use whenever the user wants to write, personalise, improve or review a cold or first outreach message, cold email, LinkedIn note or InMail, WhatsApp intro or opener, or to turn a lead list into messages, including in Arabic (اكتبلي رسالة لعميل، رسالة واتساب أو لينكدإن أو إيميل للـ Lead، أول رسالة، Cold Message، قيّم رسالتي), even if they never say outreach. Not for follow-up sequences or finding leads.
 license: MIT
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # AI Outreach
@@ -169,6 +169,10 @@ report.
 
 ## Instant (one lead, no workspace)
 
+If a configured workspace does exist, use it even for one lead: add the lead
+to the lead list, then `brief --lead <id>`, `check` and `commit`. That is
+what catches someone who asked not to be contacted.
+
 For a user who pastes a lead, a profile screenshot or a line like "write to
 the Head of Sales at X". Works in any chat, including on a phone. There is
 no brief, `voice.md` or script here: what the user gave you is the fact
@@ -176,8 +180,10 @@ list, and you do the checks by reading.
 
 1. **Collect** the lead's name, role, company, country, and any dated fact
    with its source. Ask at most two questions, and only for what blocks you:
-   what the sender sells in one sentence, and which channel. Do not ask for
-   anything you can reasonably default.
+   what the sender sells in one sentence, or, for a WhatsApp message, how
+   they know the person. Everything else has a default, the channel too
+   (step 4). A dated fact with no link may be used here: say that you did
+   not see the source and ask the user to confirm it.
 2. **Tone.** Follow "Which tone, when it is not obvious" in
    `references/tones.md` and say which you picked. With no title given, do
    not guess the reader's gender; if the sender's is not clear either, use
@@ -188,7 +194,10 @@ list, and you do the checks by reading.
    left, else write two or three honest lines.
 4. **Write** for the channel asked; with none named, an email and a LinkedIn
    connection note. The limits and shape of each are in
-   `references/channels.md`. WhatsApp only when the user knows the person.
+   `references/channels.md`. A bare "LinkedIn message" to someone they have
+   not said they are connected to is a connection note. WhatsApp only when
+   the user knows the person: if they asked for it and have not said, ask,
+   and give a LinkedIn note meanwhile.
 5. **Signature.** Nothing will add one here, so end an email with the
    sender's name and company as the user gave them. If you do not have them,
    end at the last line and say so under the message. Never leave `[Name]`
@@ -204,8 +213,11 @@ Reply with the message in a copy block that can be sent as it is, then:
   point in one sentence, whatever the channel (`references/compliance.md`).
 - **Stronger with**: the one missing thing that would lift it.
 
-If the user orders a claim you cannot trace, write the message without it
-and say what you left out and what would let it in. Never invent a detail to
+A result the user states about their own company is theirs to claim: use it
+once, as they gave it, and list it under "Check before sending". A claim
+about the lead that you cannot trace, or a number the user signals is not
+real ("just say 40%", "make it sound big"), stays out: say what you left out
+and what would let it in. Never invent a detail to
 make an Instant message feel personal.
 
 ## Critique (a message the user wrote)

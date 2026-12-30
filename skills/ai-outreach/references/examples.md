@@ -4,7 +4,9 @@ Every company and person here is invented. The sender in all of them is
 Sara Mansour, founder of Rawy (a tool that shows distribution sales
 managers which quotes are stuck, with whom and why). Her one proof point:
 "A food distributor in Riyadh cut quote turnaround from 3 days to 4 hours
-in one quarter", client not to be named.
+in one quarter" (`p1`), client not to be named. She also has a one-page
+summary of that case that she may send (`p2`); without it, no message here
+could offer one.
 
 Read these for how a brief becomes a message, not for sentences to reuse.
 The same leads, briefs and drafts are in `examples/demo/` in the
@@ -45,15 +47,15 @@ Subject: مركز جدة الجديد وفريق المبيعات
 عادةً مع فريق جديد بهذا الحجم، أول شيء يضيع على مدير المبيعات هو متابعة
 عروض الأسعار: أي عرض واقف، وعند من، وليش.
 
-هذا بالضبط اللي نشتغل عليه في راوي. موزّع أغذية في الرياض نزّل وقت الرد على
+هذا بالضبط اللي نشتغل عليه في راوي. موزّع أغذية في الرياض اختصر مدة إصدار
 عروض الأسعار من 3 أيام إلى 4 ساعات خلال ربع واحد.
 
 هل الموضوع يهمك حاليًا؟ أرسل لك صفحة واحدة توضح كيف سووها.
 
-وإذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك مرة ثانية.
+وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية.
 ```
 
-`facts_used: s1, p1`
+`facts_used: s1, p1, p2`
 
 Why it works: the title "م." comes from the list ("Eng."); the first
 sentence is his news in one clause; the second paragraph is the inference,
@@ -73,14 +75,16 @@ Egypt" (sourced, 18 days old). The rep forced LinkedIn in the overrides.
 Mode `connection_note`, 200 characters.
 
 ```text
-أستاذة منى، مبروك جولة الـ Series A. بشتغل مع شركات توزيع على متابعة عروض
-الأسعار وقت التوسع لمحافظات جديدة. حابة أشاركك حاجة عملية شفناها في ده، لو يهمك.
+أستاذة منى، مبروك جولة الـ Series A والتوسع في الصعيد. بشتغل على أداة بتوضح
+لمديري المبيعات في شركات التوزيع أنهي عرض سعر واقف وليه. حابة نتواصل هنا لو
+الموضوع يهم حضرتك.
 ```
 
-`facts_used: s1` · 154 characters
+`facts_used: s1` · 170 characters
 
 Why it works: a note has room for the fact, what the sender works on, and
-a soft offer. No pitch, no link, no meeting. "حابة" matches the sender's
+a soft reason to connect. No pitch, no link, no meeting, and no claim to
+have done this for others: no fact says so. "حابة" matches the sender's
 gender from `voice.md`. Nothing is said about the size of the round,
 because the fact does not give it.
 
@@ -108,7 +112,7 @@ Is this on your list this quarter? If so, I can send a one-page example.
 If it's not relevant, tell me and I won't write again.
 ```
 
-`facts_used: s1, p1`
+`facts_used: s1, p1, p2`
 
 Why it works: it is written to the VP about what her new boss will ask
 her, which is her problem, not the CRO's. It does not say when the
@@ -129,12 +133,12 @@ Subject: متابعة عروض الأسعار عند فريقك
 أكتب لك لأنك مسؤول عن عمليات المبيعات في شركة خدمات مرافق، وهالنوع من
 الشركات غالبًا تتراكم عنده عروض أسعار مفتوحة وما أحد يعرف وين واقفة.
 
-في راوي نعطي مدير المبيعات صورة كل صباح: أي عرض متأخر، وعند من، وشنو السبب.
+في راوي نعطي مدير المبيعات صورة كل صباح: أي عرض متأخر، وعند من، وما السبب.
 
 ما أعرف إذا هذا تحدي عندكم أصلًا، فحبيت أسأل قبل ما أرسل أي تفاصيل: هل
 الموضوع يستاهل دقيقتين من وقتك؟
 
-وإذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك مرة ثانية.
+وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية.
 ```
 
 `facts_used: c2, c4` (industry, job title)
@@ -155,11 +159,11 @@ exists.
 
 ```text
 أهلاً لينا، معك سارة منصور من راوي، تقابلنا في مؤتمر LEAP. ذكرتِ وقتها أن
-متابعة عروض الأسعار تأخذ من فريقك وقتاً كبيراً. عندي مثال من صفحة واحدة
-لطريقة حلّها عند موزّع في الرياض. أرسله لك هنا؟
+متابعة عروض الأسعار تأخذ من فريقك وقتاً كبيراً. عندي ملخص من صفحة واحدة
+عن موزّع في الرياض اختصر مدة إصدار عروضه. أرسله لك هنا؟
 ```
 
-`facts_used: r1, p1` · 193 characters
+`facts_used: r1, p1, p2` · 201 characters
 
 Why it works: who is writing and how they know each other come first; it
 recalls what she said, exactly as recorded; it offers one thing and asks
@@ -177,13 +181,13 @@ Subject: مركز التوزيع الجديد في جدة
 المهندس فهد العتيبي المحترم
 السلام عليكم ورحمة الله وبركاته
 
-اطّلعتُ على خبر افتتاح مركز التوزيع الجديد في جدة، وأنكم تعيّنون 6 مندوبي مبيعات له.
+اطّلعتُ على خبر افتتاح مركز التوزيع الجديد في جدة، وعلى أنكم تعيّنون 6 مندوبي مبيعات له.
 
-في مثل هذه المرحلة، يصعب على إدارة المبيعات متابعة عروض الأسعار المفتوحة:
+في مثل هذه المرحلة، كثيرًا ما يصعب على إدارة المبيعات متابعة عروض الأسعار المفتوحة:
 أيّها متوقف، ولدى من، وما السبب.
 
 هذا تحديدًا ما نعمل عليه في «راوي»، وقد تمكّن أحد موزّعي الأغذية في الرياض من
-تقليص مدة الرد على عروض الأسعار من 3 أيام إلى 4 ساعات خلال ربع واحد.
+تقليص مدة إصدار عروض الأسعار من 3 أيام إلى 4 ساعات خلال ربع واحد.
 
 هل يهمكم هذا الموضوع في الوقت الحالي؟ يسعدني أن أرسل لكم ملخصًا من صفحة واحدة.
 
@@ -192,7 +196,7 @@ Subject: مركز التوزيع الجديد في جدة
 مع خالص التقدير
 ```
 
-`facts_used: s1, p1`
+`facts_used: s1, p1, p2`
 
 Why it works: same bridge, same length, formal register. Plural of respect
 throughout, no dialect word, no English term. Formal did not make it
@@ -208,20 +212,18 @@ Subject: who looks after sales operations?
 
 Hello,
 
-I'm trying to reach whoever looks after sales operations at Harbor Supply.
+I'm trying to reach whoever looks after sales operations at Harbor Supply,
+to ask how open quotes are tracked there today. I'm with Rawy, which shows
+sales managers each morning which quotes are stuck and why.
 
-Rawy shows distribution sales managers each morning which quotes are stuck
-and why. I'd like to ask that person one question about how open quotes
-are tracked today.
-
-Could you point me to them, or pass this on?
+Could you point me to the right person?
 
 If this isn't the right place, tell me and I won't write again.
 ```
 
 Why it works: a shared mailbox is read by someone whose job is to route
-mail. Three sentences, an honest request for a name, nothing that needs
-the reader to understand the product.
+mail. Two sentences, a request for a name and a way out; nothing that needs the
+reader to understand the product.
 
 ## 8. The same lead, written badly
 
@@ -268,8 +270,9 @@ fact is `usable: false` and the lead is grade B, flag
 
 Wrong: "سمعت أنكم تتوسعون في قطر مؤخرًا…". The check returns
 `unusable_fact` and `stale_signal_called_recent`; leaving `s1` out of
-`facts_used` does not hide it, the check still warns `unusable_fact_stated`.
-If the rumour is false,
+`facts_used` does not make it allowed. The check may then miss it (it compares
+words, and this note is in English and the message in Arabic), so catching it
+is your job. If the rumour is false,
 the first sentence of the first message is a mistake about their own
 company.
 

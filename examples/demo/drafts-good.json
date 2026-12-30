@@ -4,20 +4,20 @@
     {
       "lead_id": "demo-001", "channel": "email", "tone": "ar-SA", "angle": "expansion",
       "subject": "مركز جدة الجديد وفريق المبيعات",
-      "body": "م. فهد، السلام عليكم ورحمة الله\n\nقرأت خبر افتتاح مركز التوزيع الجديد في جدة، وأنكم توظفون 6 مندوبي مبيعات له.\n\nعادةً مع فريق جديد بهذا الحجم، أول شيء يضيع على مدير المبيعات هو متابعة عروض الأسعار: أي عرض واقف، وعند من، وليش.\n\nهذا بالضبط اللي نشتغل عليه في راوي. موزّع أغذية في الرياض نزّل وقت الرد على عروض الأسعار من 3 أيام إلى 4 ساعات خلال ربع واحد.\n\nهل الموضوع يهمك حاليًا؟ أرسل لك صفحة واحدة توضح كيف سووها.\n\nوإذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك مرة ثانية.",
-      "facts_used": ["s1", "p1"], "cta": "interest",
+      "body": "م. فهد، السلام عليكم ورحمة الله\n\nقرأت خبر افتتاح مركز التوزيع الجديد في جدة، وأنكم توظفون 6 مندوبي مبيعات له.\n\nعادةً مع فريق جديد بهذا الحجم، أول شيء يضيع على مدير المبيعات هو متابعة عروض الأسعار: أي عرض واقف، وعند من، وليش.\n\nهذا بالضبط اللي نشتغل عليه في راوي. موزّع أغذية في الرياض اختصر مدة إصدار عروض الأسعار من 3 أيام إلى 4 ساعات خلال ربع واحد.\n\nهل الموضوع يهمك حاليًا؟ أرسل لك صفحة واحدة توضح كيف سووها.\n\nوإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية.",
+      "facts_used": ["s1", "p1", "p2"], "cta": "interest",
       "why": "Opens with the hub and the six hires (s1), names the problem a new team creates, one proof (p1), one easy question."
     },
     {
       "lead_id": "demo-002", "channel": "linkedin", "tone": "ar-EG", "angle": "funding",
-      "body": "أستاذة منى، مبروك جولة الـ Series A. بشتغل مع شركات توزيع على متابعة عروض الأسعار وقت التوسع لمحافظات جديدة. حابة أشاركك حاجة عملية شفناها في ده، لو يهمك.",
+      "body": "أستاذة منى، مبروك جولة الـ Series A والتوسع في الصعيد. بشتغل على أداة بتوضح لمديري المبيعات في شركات التوزيع أنهي عرض سعر واقف وليه. حابة نتواصل هنا لو الموضوع يهم حضرتك.",
       "facts_used": ["s1"], "cta": "interest",
-      "why": "A connection note has 200 characters: the funding round (s1), what I work on, and a soft offer. No pitch."
+      "why": "A connection note has 200 characters: the funding round (s1), what I work on, and a soft reason to connect. No pitch."
     },
     {
       "lead_id": "demo-003", "channel": "email", "tone": "ar-GULF", "angle": "role_problem",
       "subject": "متابعة عروض الأسعار عند فريقك",
-      "body": "أستاذ عمر، السلام عليكم ورحمة الله\n\nأكتب لك لأنك مسؤول عن عمليات المبيعات في شركة خدمات مرافق، وهالنوع من الشركات غالبًا تتراكم عنده عروض أسعار مفتوحة وما أحد يعرف وين واقفة.\n\nفي راوي نعطي مدير المبيعات صورة كل صباح: أي عرض متأخر، وعند من، وشنو السبب.\n\nما أعرف إذا هذا تحدي عندكم أصلًا، فحبيت أسأل قبل ما أرسل أي تفاصيل: هل الموضوع يستاهل دقيقتين من وقتك؟\n\nوإذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك مرة ثانية.",
+      "body": "أستاذ عمر، السلام عليكم ورحمة الله\n\nأكتب لك لأنك مسؤول عن عمليات المبيعات في شركة خدمات مرافق، وهالنوع من الشركات غالبًا تتراكم عنده عروض أسعار مفتوحة وما أحد يعرف وين واقفة.\n\nفي راوي نعطي مدير المبيعات صورة كل صباح: أي عرض متأخر، وعند من، وما السبب.\n\nما أعرف إذا هذا تحدي عندكم أصلًا، فحبيت أسأل قبل ما أرسل أي تفاصيل: هل الموضوع يستاهل دقيقتين من وقتك؟\n\nوإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية.",
       "facts_used": ["c2", "c4"], "cta": "interest",
       "why": "No signal for this lead, so the message says why him (his role, his industry) and admits it is a guess."
     },
@@ -25,13 +25,13 @@
       "lead_id": "demo-004", "channel": "email", "tone": "en", "angle": "leadership_change",
       "subject": "new CRO, stuck quotes",
       "body": "Hi Emily,\n\nSaw that Northwind appointed a new Chief Revenue Officer. In freight sales, a new revenue leader usually starts by asking which quotes are stuck and why, and that answer tends to live in six different inboxes.\n\nRawy gives sales managers that view every morning. A food distributor in Riyadh used it to cut quote turnaround from 3 days to 4 hours in one quarter.\n\nIs this on your list this quarter? If so, I can send a one-page example.\n\nIf it's not relevant, tell me and I won't write again.",
-      "facts_used": ["s1", "p1"], "cta": "interest",
+      "facts_used": ["s1", "p1", "p2"], "cta": "interest",
       "why": "The appointment (s1) is the reason to write; the question a new CRO asks is the bridge to what Rawy does."
     },
     {
       "lead_id": "demo-007", "channel": "whatsapp", "tone": "ar-WHITE", "angle": "relationship",
-      "body": "أهلاً لينا، معك سارة منصور من راوي، تقابلنا في مؤتمر LEAP. ذكرتِ وقتها أن متابعة عروض الأسعار تأخذ من فريقك وقتاً كبيراً. عندي مثال من صفحة واحدة لطريقة حلّها عند موزّع في الرياض. أرسله لك هنا؟",
-      "facts_used": ["r1", "p1"], "cta": "offer",
+      "body": "أهلاً لينا، معك سارة منصور من راوي، تقابلنا في مؤتمر LEAP. ذكرتِ وقتها أن متابعة عروض الأسعار تأخذ من فريقك وقتاً كبيراً. عندي ملخص من صفحة واحدة عن موزّع في الرياض اختصر مدة إصدار عروضه. أرسله لك هنا؟",
+      "facts_used": ["r1", "p1", "p2"], "cta": "offer",
       "why": "WhatsApp only because they met (r1). Says who is writing first, recalls what she said, offers one thing."
     }
   ]

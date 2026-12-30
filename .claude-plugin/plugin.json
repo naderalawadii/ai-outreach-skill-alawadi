@@ -1,7 +1,7 @@
 {
   "name": "ai-outreach",
   "description": "Writes the first personalised message (email, LinkedIn, WhatsApp) for each qualified lead, in six tones: Egyptian, Saudi, Gulf, light Arabic, formal Arabic and English. Drafts only; every claim is traced to a fact.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": {
     "name": "naderalawadii"
   },

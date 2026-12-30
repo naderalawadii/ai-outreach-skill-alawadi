@@ -32,7 +32,7 @@
 
 > تختار القناة ← تختار النبرة ← تبني الرسالة من الدليل ← تفحصها ← تسلّمها جاهزة للإرسال
 
-**ماعليك إلا إنك تقرا، وتدوس Send.**
+**كل اللي عليك تقرا وتدوس Send.**
 
 ---
 
@@ -98,12 +98,12 @@ Subject: مركز جدة الجديد وفريق المبيعات
 عادةً مع فريق جديد بهذا الحجم، أول شيء يضيع على مدير المبيعات هو متابعة
 عروض الأسعار: أي عرض واقف، وعند من، وليش.
 
-هذا بالضبط اللي نشتغل عليه في راوي. موزّع أغذية في الرياض نزّل وقت الرد على
+هذا بالضبط اللي نشتغل عليه في راوي. موزّع أغذية في الرياض اختصر مدة إصدار
 عروض الأسعار من 3 أيام إلى 4 ساعات خلال ربع واحد.
 
 هل الموضوع يهمك حاليًا؟ أرسل لك صفحة واحدة توضح كيف سووها.
 
-وإذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك مرة ثانية.
+وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية.
 ```
 
 <div dir="rtl">
@@ -125,7 +125,7 @@ Subject: مركز جدة الجديد وفريق المبيعات
 | "بعت واتساب لواحد مايعرفوش" | الواتساب مقفول إلا لو فيه علاقة مسجلة. انت اللي تفتحه لو عايز. |
 | "LinkedIn قطع الرسالة" | الـ Connection Note بـ 200 حرف، والـ Skill بتعدّ وبتحسب رصيد الشهر. |
 | "بعت لعميل عندنا، أو لحد قال ماتكلمونيش" | قائمة الاستبعاد بتتقري قبل أي حاجة. واللي يقول "شيلوني" بيتضاف ليها فوراً. |
-| "خمّن إن العميل راجل والعميلة طلعت ست" | مفيش "أستاذ" ولا "أستاذة" بالتخمين من الاسم. من غير لقب في الداتا، التحية بتتكتب من غيره. |
+| "خمّن إن العميل راجل والعميلة طلعت ست" | مفيش "أستاذ" ولا "أستاذة" بالتخمين من الاسم. من غير لقب في الداتا، التحية بتتكتب من غيره، والفحص بينبّهك لو لقب اتحط. |
 
 ### بتشتغل إزاي؟
 
@@ -139,7 +139,7 @@ Subject: مركز جدة الجديد وفريق المبيعات
 تقرا الـ Leads (Hot و Warm)  →  تستبعد العملاء واللي اتكلموا قبل كده
 →  تختار القناة: Email / LinkedIn / WhatsApp  →  تختار النبرة
 →  تجمع الـ Facts اللي ليها مصدر  →  تكتب: خبر عنه ← يعني إيه ليه ← بنعمل إيه ← سؤال واحد
-→  فحص: 20 غلطة بتوقف الرسالة + 19 تنبيه  →  Pack جاهز للنسخ + Sheet فيه لينك الإرسال
+→  فحص: 21 غلطة بتوقف الرسالة + 23 تنبيه  →  Pack جاهز للنسخ + Sheet فيه لينك الإرسال
 →  انت تبعت  →  تسجّل مين رد  →  الـ Batch اللي بعده يتحسن
 ```
 
@@ -263,7 +263,7 @@ You get the message, why it is written that way, and what to verify before sendi
 | **Formal Arabic** (`ar-MSA`) | Government, banks, very senior readers | هل يهمكم هذا الموضوع في الوقت الحالي؟ |
 | **English** (`en`) | Everyone else | Is this on your list this quarter? |
 
-The tone comes from the lead's country and can be set per country, per channel and per lead. The rule that matters most: **move toward the reader's dialect without imitating it.** An Egyptian writing to Riyadh drops the Egyptian markers and adopts Saudi courtesies; they do not perform an accent.
+The tone comes from the lead's country and can be set per country, per channel and per lead. Formal Arabic is never picked by country alone: you or the AI set it for a ministry, a bank or a very senior reader. The rule that matters most: **move toward the reader's dialect without imitating it.** An Egyptian writing to Riyadh drops the Egyptian markers and adopts Saudi courtesies; they do not perform an accent.
 
 ### The mistakes that are over
 
@@ -280,7 +280,7 @@ The tone comes from the lead's country and can be set per country, per channel a
 | "WhatsApped a stranger" | WhatsApp is closed unless a relationship is recorded. You can open it; the default is not to. |
 | "LinkedIn cut the note off" | Connection notes are held to 200 characters and counted against the month's allowance. |
 | "Wrote to a client, or to someone who said stop" | Exclusions are read first, and an opt-out is added to them the same day. |
-| "Guessed Mr. for a Ms." | No gendered title is guessed from a name. Without a title in the data, the greeting is written without one. |
+| "Guessed Mr. for a Ms." | No gendered title is guessed from a name. Without a title in the data, the greeting is written without one, and the check warns if one slips in. |
 
 ### How it works
 
@@ -292,7 +292,7 @@ The tone comes from the lead's country and can be set per country, per channel a
 read the leads (Hot and Warm)  →  drop clients and anyone already contacted
 →  choose the channel: email / LinkedIn / WhatsApp  →  choose the tone
 →  collect the facts that have a source  →  write: their fact → what it means for them → what we do → one question
-→  check: 20 errors that stop a message + 19 warnings  →  a copy-ready pack + a sheet with send links
+→  check: 21 errors that stop a message + 23 warnings  →  a copy-ready pack + a sheet with send links
 →  you send  →  record who replied  →  the next batch is better
 ```
 

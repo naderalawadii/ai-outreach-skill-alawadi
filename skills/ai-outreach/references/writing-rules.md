@@ -29,7 +29,8 @@ deserves a reply.
 6. **An easy way out** (email always; elsewhere when the message is cold).
 
 Short channels compress this, they do not change it. A 200-character
-LinkedIn note keeps steps 2 and 5 and drops the rest.
+LinkedIn note keeps step 2, a few words on what the sender works on, and a
+soft step 5, and drops the rest.
 
 ## The opening line
 
@@ -84,8 +85,8 @@ Rules for all three:
 - **No calendar pressure.** Do not propose a specific day and hour to a
   stranger, and do not ask "what time works for you tomorrow?".
 - **No false scarcity.** No "limited spots", no "this week only".
-- The question stands alone as its own short paragraph, so it is the last
-  thing read.
+- The question gets its own short paragraph near the end, with at most one
+  short offer beside it. In an email only the way-out line follows it.
 
 ## Subject lines
 

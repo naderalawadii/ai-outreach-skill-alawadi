@@ -120,8 +120,11 @@ can confirm it sounds right.
    - `never`: no WhatsApp drafts
    - `always`: the user accepts the risk of writing to strangers; say what
      the risk is first
-4. **Opt-out line.** Agree one plain sentence per language that makes it
-   easy to say no, and write it to `sender.email_optout_line`. Keep it human:
+4. **Opt-out line.** Agree one plain sentence that makes it easy to say no,
+   and write it to `sender.email_optout_line`: one for `en`, and one per
+   Arabic tone the user writes in (`ar-EG`, `ar-SA` ...), since one Arabic
+   line does not fit every market. A tone left out gets the line in
+   `tones.md`. Keep it human:
    "If it's not relevant, tell me and I won't write again."
 5. **Consent markets.** Read `references/compliance.md` ("Markets that ask
    for consent first") and tell the user what it says about Saudi Arabia and
