@@ -79,7 +79,7 @@ first.
 | `messages_to_write` | Channels with `action: write` across all briefs |
 | `by_grade` | Briefs per evidence grade A, B, C |
 | `lead_not_found` | With `--lead`: ids that are not in the lead file |
-| `columns_not_read` | Beside the summary: columns of the user's own list that the script does not know, each with an example. Rename them or move what matters, or it is lost |
+| `columns_not_read` | Beside the summary: columns of the user's own list that the script does not know, each with its first few different values. Rename them or move what matters, or it is lost. A plain "do not contact" or "client" in one of them already stops the message (`note_says_stop`) |
 | `sheets_not_read` | Beside the summary: the other sheets of an Excel file, with their rows. Only the first sheet with a lead list is read. Ask what the others are: one may be a second market (run `brief --in` on it as its own file), or the people who must not be written to (put them in `exclusions.csv` first) |
 
 **Skip reasons**
@@ -133,7 +133,7 @@ first.
 | `country_unknown` | The country is empty or not recognised; `tone.default` applies |
 | `similar_to_excluded` | The company's name is close to one in `exclusions.csv`: ask the user whether it is the same company before writing |
 | `relationship_unclear` | The relationship column has words, and none of them says how the two know each other ("Prospect", "from LinkedIn", "not contacted yet", "لسه ماكلمتوش"). It is treated as no relationship. Ask the user how they know the person and write that: "met at LEAP", "referred by Sara", "طلب عرض سعر". A lead skipped for `no_route` or `consent_market` carries the same words under this name, because the answer may open the way |
-| `note_to_check` | The list's own note may matter ("upset about price last year", "استنى بعد رمضان", "don't call"). Read it before you write, and tell the user what it says. `note_ok` set to `yes` clears it |
+| `note_to_check` | The list has a note about this person (`hints.handoff_note`). Read every one before you write: no list of words catches all the ways people note a client or a no ("upset about price last year", "استنى بعد رمضان", "اتخانقنا معاهم"). Tell the user which notes changed what you did. `note_ok` set to `yes` clears it |
 | `lead_id_reused` | The list gives this `lead_id` to somebody else already in the log or higher in the list (rows numbered from 1 again, one id per company). This lead gets an id of its own; the list's id is in `listed_id` |
 | `no_contact_name` | No person's name (or a team's name): address the role or the team |
 | `no_honorific` | No title with the name: do not guess a gendered title (see `tones.md`) |
@@ -293,7 +293,9 @@ list again: a person who opted out after the brief is held back with
 
 The rep can also type in the `status` column of the day's sheet: give it back
 with `mark --in outreach/<date>.csv`. Rows still marked `drafted` or `on_hold`
-are left alone (`rows_without_a_new_status`). Everyday words are understood
+are left alone (`rows_without_a_new_status`), and so is a "sent" that is already
+in the log with a later answer (`as_recorded`): pasting the same results twice is
+harmless. Everyday words are understood
 ("interested", "مهتم", "bounce", "wa", "واتساب").
 
 ```bash
@@ -412,7 +414,7 @@ email_status, phone, linkedin_url, country, industry, why_now, signal_date,
 source_url, relationship, lead_id, outcome`
 
 `city` fills in for a missing country ("جدة", "Riyadh"). Everyday headers work
-too: اسم, موبايل, تليفون, المدينة, أخبار, اللينك, ملاحظات.
+too: اسم, موبايل, تليفون, المدينة, أخبار, اللينك, ملاحظات. Two columns of notes are joined.
 
 `first_name` and `last_name`, `domain`, and `signal_type` (one of the angle
 names, or ai-sdr's `top_signal`) are read too when the list has them. When

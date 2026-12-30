@@ -2108,6 +2108,7 @@ class Phrases(unittest.TestCase):
         'كلمني على الواتساب|هو اللي سألني عن السعر|طلب عرض سعر|صاحبي|زميل قديم|'
         'عميل قديم|عرفني عليه أستاذ وليد|سجل في الندوة|رد عليا في لينكدإن|منى اللي ادتني رقمه|'
         'وافق أبعتله واتساب|تعارفنا في فعالية|حضر الندوة بتاعتنا|جار المكتب|مورد عندنا'
+        '|Bought from us in 2022|ابن خالتي|جه من طرف محمد'
     )
     REL_NO = (
         'Prospect|New|Lead|from LinkedIn|rejected us|'
@@ -2122,6 +2123,7 @@ class Phrases(unittest.TestCase):
         'عايز أقابله|قال لأ|مش مهتم|سالم الأردني|سجل تجاري|'
         'عميل عند المنافس|ليد|ماردش عليا|طلب عدم التواصل|لم نتواصل معه|'
         'لازم نقابله'
+        '|Only connected on LinkedIn|ما بيننا تواصل|أول مرة نكلمه|صاحب القرار|need intro|ex-prospect|ما عمرنا اتكلمنا'
     )
     STOP = (
         'existing client|Current customer|is a client|our client since 2020|do not contact|'
@@ -2131,6 +2133,7 @@ class Phrases(unittest.TestCase):
         'قال لأ|غير مهتم|مش عايز|ما تبعتلوش|رفض العرض|'
         'زعلان مننا|بلاش تكلمه|عرض سعر مبعوت|مش مهتم|طلب ما نكلمهوش|'
         'لا تتواصل معه|قالت لا|عميلنا|مش مهتمة خالص'
+        '|He turned us down|Told me never to call again|Blacklisted|They signed with us in January|رفضونا مرتين|شيله من القايمة|وقعنا معاهم العقد|do-not-contact'
     )
     FREE = (
         'Current client of Aramex|Do not call before 10am|potential client|big customer base|met at LEAP|'
@@ -2145,10 +2148,12 @@ class Phrases(unittest.TestCase):
     OUT_Y = (
         "If this isn't for you, say so and I'll leave you in peace.|A quick no is fine and I'll close your file.|If not relevant, tell me and I'll drop it.|مو مناسب؟ اكتب لي «لا» وما أزعجك.|لو مش مناسب، كلمة «لا» كفاية ومش هبعت تاني.|"
         "إذا ما يناسبك قل لي وما راح أراسلك.|If it is not a priority, a one-word no is enough and I won't write again.|Just say no and I'll leave it there."
+        '|Reply "no" and you won\'t get another email from me.'
     )
     OUT_N = (
         "I'll drop this in your inbox again next week.|لو الوقت مش مناسب قول لي وقت تاني وهكلمك.|I'll leave it with you until Monday.|I'll close the deal with your team.|لو مهتم رد عليا.|"
         "I'll leave this here for Sunday's call."
+        '|I will never stop writing.|لو الميعاد مش مناسب اكتب لي ميعاد غيره.'
     )
 
     def test_relationship(self):
@@ -2157,12 +2162,9 @@ class Phrases(unittest.TestCase):
                 self.assertEqual(bool(outreach.relationship_of({"relationship": said}, {})), known, said)
 
     def test_notes(self):
-        for phrases, stops, asks in ((self.STOP, True, None), (self.ASK, False, True), (self.FREE, False, False)):
+        for phrases, stops in ((self.STOP, True), (self.ASK, False), (self.FREE, False)):
             for said in phrases.split("|"):
-                lead = {"handoff_note": said}
-                self.assertEqual(bool(outreach.note_that_stops(lead)), stops, said)
-                if asks is not None:
-                    self.assertEqual(bool(outreach.search_any(outreach.NOTE_ASKS, outreach.plain_note(lead))), asks, said)
+                self.assertEqual(bool(outreach.note_that_stops({"handoff_note": said})), stops, said)
 
     def test_the_way_out(self):
         for phrases, ok in ((self.OUT_Y, True), (self.OUT_N, False)):
@@ -2403,6 +2405,32 @@ class NonTechnical(Base):
         self.assertIn("other_lead_maybe", " ".join(map(str, codes)))
         self.assertNotIn("other_lead_mentioned", " ".join(map(str, codes)))
 
+    def test_the_second_notes_column_and_an_unknown_one_are_heard(self):
+        rows = outreach.read_csv(self.put("رقم,company,name,email,country,الموبايل,notes,comments,Status\n"
+                                          "1,Acme,Sami Nasser,s@acme.test,Jordan,0790000001,Good fit,said no,active\n"
+                                          "2,Beta,Omar Saleh,o@beta.test,Jordan,0790000002,Good fit,,do not contact\n"
+                                          "3,Gama,Rami Aziz,r@gama.test,Jordan,0790000003,ask about the fight we had,,active\n"), True)
+        self.assertEqual([r["phone"] for r in rows], ["0790000001", "0790000002", "0790000003"])
+        out = self.brief("--in", self.path("x.csv"))
+        self.assertEqual([(s["reason"], s["note"]) for s in out["skipped"]],
+                         [("note_says_stop", "Good fit | said no"), ("note_says_stop", "status: do not contact")])
+        self.assertIn("note_to_check", out["leads"][0]["flags"])
+        self.assertEqual(out["columns_not_read"]["status"], ["active", "do not contact"])
+
+    def test_a_profile_that_is_the_source_of_the_news_stays_the_source(self):
+        self.leads([self.lead(linkedin_url="", source_url="https://linkedin.com/in/sami-n", why_now="Sami changed job to COO", signal_date="2026-03-01")])
+        lead = self.brief()["leads"][0]
+        self.assertIn("sami-n", lead["identity"]["linkedin_url"])
+        self.assertTrue(lead["facts"][0]["usable"])
+
+    def test_the_same_results_pasted_twice(self):
+        self.brief()
+        self.commit(self.good(), code=0)
+        with open(self.path("r.csv"), "w", encoding="utf-8") as fh:
+            fh.write("lead_id,channel,status,date\ndemo-001,email,sent,2026-03-10\ndemo-001,email,negative,2026-03-11\n")
+        for _ in range(2):
+            self.run_cmd("mark", "--in", self.path("r.csv"), code=0)
+
     def test_the_headers_people_really_write_are_read(self):
         with open(self.path("mine.csv"), "w", encoding="utf-8") as fh:
             fh.write("اسم,الشركة,الوظيفة,ايميل,تليفون,المدينة,اخبار,اللينك,اللون المفضل\n"
@@ -2410,7 +2438,7 @@ class NonTechnical(Base):
                      "أ. راشد علي,فندق البحر,مدير,r@bahr.test,501234567,جدة,,https://linkedin.com/in/rashid-a,\n")
         out = self.brief("--in", self.path("mine.csv"))
         self.assertEqual([b["country_code"] for b in out["leads"]], ["EG", "SA"])
-        self.assertEqual(out["columns_not_read"], {"اللون_المفضل": "أزرق"})
+        self.assertEqual(out["columns_not_read"], {"اللون_المفضل": ["أزرق"]})
         first, second = out["leads"]
         self.assertTrue(first["facts"][0]["usable"])
         self.assertIn("consent_market", first["flags"])
