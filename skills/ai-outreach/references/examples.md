@@ -43,14 +43,14 @@ Subject: مركز جدة الجديد وفريق المبيعات
 قرأت خبر افتتاح مركز التوزيع الجديد في جدة، وأنكم توظفون 6 مندوبي مبيعات له.
 
 عادةً مع فريق جديد بهذا الحجم، أول شيء يضيع على مدير المبيعات هو متابعة
-عروض الأسعار: أي عرض واقف، وعند مين، وليش.
+عروض الأسعار: أي عرض واقف، وعند من، وليش.
 
 هذا بالضبط اللي نشتغل عليه في راوي. موزّع أغذية في الرياض نزّل وقت الرد على
 عروض الأسعار من 3 أيام إلى 4 ساعات خلال ربع واحد.
 
 هل الموضوع يهمك حاليًا؟ أرسل لك صفحة واحدة توضح كيف سووها.
 
-وإذا ما كان مناسب، بلّغني وما راح أراسلك مرة ثانية.
+وإذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك مرة ثانية.
 ```
 
 `facts_used: s1, p1`
@@ -58,7 +58,8 @@ Subject: مركز جدة الجديد وفريق المبيعات
 Why it works: the title "م." comes from the list ("Eng."); the first
 sentence is his news in one clause; the second paragraph is the inference,
 worded as what usually happens; the proof is one sentence with both numbers
-from `p1`; the ask costs one word; the last line makes no easy. The "6"
+from `p1`; the ask costs one word; the last line makes no easy, in a form
+that reads the same for a man or a woman. The "6"
 is in `s1`, so the check accepts it.
 
 What the rep is told: the name was in Latin letters in the list, so confirm
@@ -133,7 +134,7 @@ Subject: متابعة عروض الأسعار عند فريقك
 ما أعرف إذا هذا تحدي عندكم أصلًا، فحبيت أسأل قبل ما أرسل أي تفاصيل: هل
 الموضوع يستاهل دقيقتين من وقتك؟
 
-وإذا ما كان مناسب، بلّغني وما راح أراسلك مرة ثانية.
+وإذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك مرة ثانية.
 ```
 
 `facts_used: c2, c4` (industry, job title)
@@ -176,7 +177,7 @@ Subject: مركز التوزيع الجديد في جدة
 المهندس فهد العتيبي المحترم
 السلام عليكم ورحمة الله وبركاته
 
-اطّلعتُ على خبر افتتاح مركز التوزيع الجديد في جدة وتعيين 6 مندوبي مبيعات له.
+اطّلعتُ على خبر افتتاح مركز التوزيع الجديد في جدة، وأنكم تعيّنون 6 مندوبي مبيعات له.
 
 في مثل هذه المرحلة، يصعب على إدارة المبيعات متابعة عروض الأسعار المفتوحة:
 أيّها متوقف، ولدى من، وما السبب.
@@ -246,8 +247,9 @@ Subject: Re: عرض خاص
 | A template mark left in | `placeholder_left` |
 | "أتمنى أن تكون بخير" | `cliche_opener` |
 | "زي ما اتفقنا": they never spoke | `claims_prior_contact` |
-| "300%" and "10" are in no fact | `ungrounded_number` |
+| "300%" is in no fact | `ungrounded_number` |
 | "مضمونة" | `banned_phrase` |
+| "شركة رائدة" | `self_praise` |
 | Another lead's company is named as a client | `other_lead_mentioned` |
 | Egyptian words in a Saudi-tone message | `dialect_marker` |
 | The Jeddah hub, the whole reason to write, is missing | `signal_not_used` |
@@ -265,7 +267,9 @@ fact is `usable: false` and the lead is grade B, flag
 `signal_without_source`.
 
 Wrong: "سمعت أنكم تتوسعون في قطر مؤخرًا…". The check returns
-`unusable_fact` and `stale_signal_called_recent`. If the rumour is false,
+`unusable_fact` and `stale_signal_called_recent`; leaving `s1` out of
+`facts_used` does not hide it, the check still warns `unusable_fact_stated`.
+If the rumour is false,
 the first sentence of the first message is a mistake about their own
 company.
 

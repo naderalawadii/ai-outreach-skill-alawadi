@@ -1,1 +1,1 @@
-date,lead_id,company,contact_name,channel,tone,angle,grade,status,subject,chars,words,facts_used,warnings,owner,sent_date,reply_date,mode,note
+date,lead_id,company,contact_name,channel,tone,angle,grade,status,subject,chars,words,facts_used,warnings,owner,sent_date,reply_date,mode,note,to

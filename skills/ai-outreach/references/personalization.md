@@ -73,8 +73,8 @@ Rules:
 | Grade | You have | The message |
 |---|---|---|
 | **A** | A sourced, fresh reason to write now | Opens with the signal and walks the full bridge. |
-| **B** | Role and industry, no usable signal | Opens with why you chose them (their role in that kind of company), states the usual problem as a question, admits you may be wrong. |
-| **C** | A name or a company and little else | Two or three honest lines, or send the lead back for research. Tell the user which. |
+| **B** | Their role, or their industry, and no usable signal | Opens with why you chose them (their role in that kind of company), states the usual problem as a question, admits you may be wrong. |
+| **C** | A name and a company, and neither role nor industry | Two or three honest lines, or send the lead back for research. Tell the user which. |
 
 Do not dress a B as an A. "I've been following your company's impressive
 growth" with no fact behind it is the sentence that gets cold messages
@@ -82,14 +82,16 @@ deleted, and the check cannot always catch it. You must.
 
 ## Angles by signal
 
-The brief suggests an angle from the signal's wording. Use it as a starting
+The brief takes the angle from the list's `signal_type` when there is one
+(ai-sdr records it), else suggests one from the signal's wording. Use it as a starting
 point and override it when you understand the signal better.
 
 | Angle | The fact | What it usually sets in motion (link 2) | Avoid |
 |---|---|---|---|
 | `funding` | Raised money | Pressure to show growth fast; hiring; new markets; the board asking for numbers | Congratulating and pitching in one breath; guessing the amount |
 | `hiring` | Posting roles in a function you serve | A team growing faster than its process; onboarding; a manager stretched thin | "I saw you're hiring" with nothing after it; applying for the job by accident |
-| `expansion` | New branch, market, product | Doing in a new place what worked in the old one, without the people who knew how | Explaining their own expansion to them |
+| `expansion` | New branch or market | Doing in a new place what worked in the old one, without the people who knew how | Explaining their own expansion to them |
+| `product_launch` | A new product, platform or service of theirs | A new thing to sell with the same team; first customers wanted; questions nobody has standard answers to yet | Reviewing their product; explaining it back to them |
 | `leadership_change` | New executive in the function | The first 90 days: reviewing what exists, wanting a quick visible result | Writing to the new person as if they chose the old setup; assuming they are unhappy with it |
 | `tech_change` | New system adopted or replaced | A gap or a migration your offer touches | Criticising the tool they just bought |
 | `event` | Exhibiting or speaking | A topic they care about publicly; being reachable that week | "See you at the event" when the sender is not going |

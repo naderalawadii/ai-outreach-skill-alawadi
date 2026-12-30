@@ -72,6 +72,11 @@ from the gazette. No business-to-business exception was found.
 Sources: [summary of Law 151](https://www.shawwir.com/articles/egypt-pdpl-law-151-2020-en.html),
 [executive regulations briefing](https://www.shandpartners.com/insights/briefings/telecoms-media-technology/the-issuance-of-the-executive-regulations-of-the-data-protection-law-and-the-establishment-of-the-data-protection-centre).
 
+**Which channels this covers.** The flag is set per lead, not per channel:
+neither law's text is limited to email, and nothing we found exempts a
+LinkedIn note or a WhatsApp message. Give the warning whichever channel is
+written, and in Instant mode too.
+
 **What this means in practice.** On their text, both laws ask for consent
 before marketing messages to individuals. Whether one individually written
 business message to a person's work address is "advertising" or "direct
@@ -105,7 +110,8 @@ not to write there at all.
 
 A physical postal address is required in commercial email in the US and is
 good practice elsewhere: suggest adding it to `sender.signature` when the
-user writes to US contacts.
+user writes to US contacts. In Instant mode, where nothing is saved, say it
+as a note outside the copy block.
 
 ## Email
 

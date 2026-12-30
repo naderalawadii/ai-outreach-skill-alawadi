@@ -14,6 +14,7 @@ the meaning of every code it prints.
 - Recording what happened
 - Config keys
 - Lead columns
+- The exclusions list
 - Overrides
 - Doing it by hand
 
@@ -37,9 +38,12 @@ not run (a missing file, bad JSON, a bad config).
 `--date` is the run date (`2026-03-10`); it defaults to today. Use the same
 date for `brief`, `check` and `commit` of one batch. `--lead` may be given
 more than once. `--in` for `brief` reads leads from another CSV or JSON file
-instead of the workspace's lead sheet. `--redo` lets a lead that already
-has a draft be written again; on `commit` it marks the earlier draft
-`replaced`.
+instead of the workspace's lead sheet. `--lead` adds that lead's brief to the
+day's briefs file and leaves the other briefs in it. `--redo` lets a lead
+that already has a draft be written again; on `commit` it marks the earlier
+draft `replaced` and takes it out of the pack and the sheet. `--redo` never
+reopens a channel a message already went out on, or a lead who answered or
+opted out.
 
 ## The batch, step by step
 
@@ -54,7 +58,7 @@ python scripts/outreach.py commit -w ./sdr-workspace --in drafts.json
 ## The brief
 
 `brief` reads the leads (`lead-sheet.csv`, else `leads.csv`, or `--in`),
-adds the signal date and domain from ai-sdr's `ledger.csv` and later
+adds the signal date, signal type and domain from ai-sdr's `ledger.csv` and later
 outcomes from `outcomes.csv`, and sorts Hot before Warm, higher score
 first.
 
@@ -76,29 +80,33 @@ first.
 |---|---|
 | `no_company_or_name` | The row has neither a company nor a contact name |
 | `tier_not_in_audience` | The lead's tier is not in `audience.tiers` (nurture, for example) |
-| `excluded:<type>` | The person, their domain or their company is in `exclusions.csv` (`dnc`, `client`, `competitor` ...) |
+| `excluded:<type>` | The person, their domain or their company is in `exclusions.csv` (`dnc`, `client`, `competitor` ...). `excluded:unsubscribed`: the list's `email_status` says they refused mail |
 | `country_blocked` | The country is in `compliance.never_contact_countries` |
-| `already_contacted` | The lead's `outcome` shows a human has already been in touch |
+| `already_contacted` | The lead's `outcome` shows a human has already been in touch, or the log shows they answered |
+| `opted_out` | They asked not to be contacted |
 | `already_drafted` | A message for this lead is already in the log (use `--redo` to write again) |
+| `same_person_as:<lead_id>` | The same address, profile or number is already covered by another row |
 | `consent_market` | The country is in `compliance.consent_markets`, the action is `skip`, and no relationship is recorded |
 | `no_route:<reasons>` | No channel is open; the reasons are the blocked-channel codes |
 
 **Blocked-channel codes** (also in each brief's `blocked_channels`):
 `channel_off`, `no_email`, `email_not_valid`,
-`email_accept_all_not_allowed`, `no_linkedin`, `no_phone`, `whatsapp_off`,
-`whatsapp_needs_relationship`. They are explained in `channels.md`.
+`email_accept_all_not_allowed`, `no_linkedin`, `no_phone`,
+`phone_not_usable`, `whatsapp_off`, `whatsapp_needs_relationship`,
+`already_sent`, `bounced`. They are explained in `channels.md`.
 
 **Each brief**
 
 | Field | Meaning |
 |---|---|
-| `grade` | A: a sourced, fresh reason to write now. B: role and industry, no usable signal. C: very little known. |
-| `suggested_angle` | `funding`, `hiring`, `expansion`, `leadership_change`, `tech_change`, `event`, `public_statement`, `inbound`, `other_signal`; or `relationship`, `role_problem`, `permission` when there is no usable signal |
+| `grade` | A: a sourced reason to write now that is not stale. B: no such signal, but the role or the industry is known. C: neither. |
+| `suggested_angle` | `funding`, `hiring`, `expansion`, `product_launch`, `leadership_change`, `tech_change`, `event`, `public_statement`, `inbound`, `other_signal`; or `relationship`, `role_problem`, `permission` when there is no usable signal |
 | `first_name`, `honorific` | Split from `contact_name`; `honorific` is a title found at the start of the name (Dr., Eng., م., د.) |
 | `channels` | Open channels in order. `action` is `write` for the first `channels.per_lead` of them and `available` for the rest. Each has `to`, `tone`, `tone_from` (override, by_country, by_channel, default), `limits` and `flags`. |
 | `facts` | The only statements the message may make. `usable: false` facts carry `why_not`. A signal has `date`, `age_days`, `recent` and sometimes a `note` on how to speak about time. |
 | `hints` | The `opener` and `handoff_note` from ai-sdr: ideas, not facts |
 | `relationship` | What the rep recorded about knowing this person |
+| `identity` | Every way of reaching this person, kept so that a later opt-out covers all of them. Not material for the message. |
 | `flags` | Lead-level notes for the writer (below) |
 
 **Lead flags**
@@ -108,11 +116,12 @@ first.
 | `consent_market` | The country's law asks for consent before marketing messages; see `compliance.md`. Carried into the pack as a warning. |
 | `signal_without_source` | There is a `why_now` but no source link: it may not be stated |
 | `signal_stale` | The signal is older than `audience.signal_fresh_days`: usable, but not as news |
-| `signal_undated` | No date on the signal: say what happened, not when |
+| `signal_undated` | No date on the signal, or one the script cannot read: say what happened, not when |
 | `signal_date_in_future` | The signal's date is after the run date: not usable; fix the lead row |
 | `tier_unknown` | The list has no tier; the lead is treated as eligible |
 | `country_unknown` | The country is empty or not recognised; `tone.default` applies |
-| `no_contact_name` | No person's name: address the role or the team |
+| `similar_to_excluded` | The company's name is close to one in `exclusions.csv`: ask the user whether it is the same company before writing |
+| `no_contact_name` | No person's name (or a team's name): address the role or the team |
 | `no_honorific` | No title with the name: do not guess a gendered title (see `tones.md`) |
 | `override_channel_not_available` | The rep forced a channel that is closed for this lead |
 
@@ -163,18 +172,19 @@ the rep under "Read before sending".
 |---|---|---|
 | `unknown_lead` | No brief for this `lead_id` on this date | Run `brief` with the same `--date` |
 | `channel_not_allowed` | The channel is closed for this lead | Write for an open channel |
+| `no_longer_allowed` | Since the brief, the person was excluded, answered, opted out, or was already written to on this channel | Drop the draft |
 | `duplicate_draft` | Two drafts for the same lead and channel | Keep one |
 | `invalid_tone` | Not one of the six tone codes | Use the brief's tone |
 | `empty_body` | Nothing to send | |
-| `placeholder_left` | `{{name}}`, `[Company]`, `XXX` or similar | Write the real value or rewrite the sentence |
+| `placeholder_left` | Anything in brackets or merge marks: `{{name}}`, `[Company]`, `<name>`, `%NAME%`, `XXX`, `___` | Write the real value or rewrite the sentence |
 | `subject_missing` | Email or InMail without a subject | |
 | `too_long` | Over the word or character limit in `limits` | Cut; do not ask for a higher limit |
-| `fake_thread_subject` | The subject starts with Re: or Fwd: | A first message is not a reply |
+| `fake_thread_subject` | The subject is dressed as a reply or a forward: Re:, Fwd:, رد:, متابعة: | A first message is not a reply |
 | `wrong_language` | The script does not match the tone | Write in the brief's tone |
 | `unknown_fact` | `facts_used` names an id that is not in the brief | Cite real ids |
 | `unusable_fact` | A cited fact has `usable: false` | Remove the claim |
-| `stale_signal_called_recent` | "recently", "last week" and the like for a signal that is old or undated | Say what happened, not when |
-| `ungrounded_number` | A number that is in none of the cited facts, the offer or `allowed_numbers` | Remove it, or cite the fact it comes from |
+| `stale_signal_called_recent` | "recently", "last week", "مؤخرًا" and the like when the signal's date does not bear it out. Questions are not read ("is this on your list this week?") | Say what happened, not when |
+| `ungrounded_number` | A number that is in none of the cited facts, the offer or `allowed_numbers`. A percentage or a multiple needs a fact with the same percentage or multiple. Numbers inside names (B2B, 3PL, Q2, Vision 2030) are not counted | Remove it, or cite the fact it comes from |
 | `client_named_without_permission` | A proof point's `client` is named and `may_name_client` is false | Describe the client without the name |
 | `claims_prior_contact` | "as discussed", "following up", "زي ما اتفقنا" with no recorded relationship | Remove; this is a first message |
 | `banned_phrase` | Hype or spam wording | Rewrite plainly; a phrase the user truly needs goes in `language_rules.allowed_phrases` |
@@ -191,6 +201,9 @@ the rep under "Read before sending".
 | `subject_generic` | "Quick question", "فرصة تعاون" and similar |
 | `too_short` | An email under `min_words`: usually missing the bridge or the ask |
 | `dialect_marker` | A word from another register (see `tones.md`) |
+| `number_in_words` | "half", "three times", "النصف", "أضعاف": a figure written as a word. The script cannot match it to a fact; you must |
+| `self_praise` | "leading company", "world-class", "شركة رائدة", "الأفضل في السوق" |
+| `unusable_fact_stated` | The message repeats a fact that may not be stated, without citing it |
 | `no_facts_used` | `facts_used` is empty, so nothing can be traced |
 | `signal_not_used` | A grade A lead whose message ignores its signal |
 | `cliche_opener` | "Hope this finds you well", "أتمنى أن تكون بخير" and similar |
@@ -213,8 +226,9 @@ that have no draft).
 ## What commit writes
 
 - `outreach-log.csv`: one row per filed draft, status `drafted`, with the
-  channel, tone, angle, grade, subject, length, `facts_used`, warnings and,
-  for LinkedIn, the `mode`.
+  channel, tone, angle, grade, subject, length, `facts_used`, warnings, the
+  address it is for (`to`) and, for LinkedIn, the `mode`. Columns you add to
+  the log yourself are kept.
 - `outreach/<date>.md`: the pack. For each message: who it is for, the
   channel and tone, the address, the subject, the message in a copy block
   (with the email signature added), why it says what it says, the facts
@@ -249,11 +263,21 @@ python scripts/outreach.py mark -w <ws> --in updates.csv     # lead_id,channel,s
 | `positive` | Interested, asked a question, agreed to a call |
 | `negative` | Declined |
 | `bounced` | The address did not exist |
-| `opted_out` | Asked not to be contacted: the person is added to `exclusions.csv` as `dnc` |
-| `skipped` | The rep decided not to send it; the lead may be briefed again |
+| `opted_out` | Asked not to be contacted: the person is added to `exclusions.csv` as `dnc`, and their other waiting drafts become `skipped` |
+| `skipped` | The rep decided not to send it; the lead may be briefed again. Not possible once it was sent |
 
-A status never moves backwards (`replied` does not become `sent`).
-`--channel` may be left out when the lead has drafts on one channel only.
+A status never moves backwards (`replied` does not become `sent`), and the
+first `sent_date` and `reply_date` are kept.
+`--channel` may be left out when the lead has drafts on one channel only,
+and always for `opted_out`, which is accepted at any stage, even for a lead
+that was never drafted.
+
+**`added_to_do_not_contact`** counts the rows added to `exclusions.csv`. Each
+holds the email, LinkedIn profile and phone (`phone:+…` in `note`) found in
+the lead list, in any earlier brief or in the log, so the person stays
+excluded when the lead list is replaced. **`add_to_exclusions_by_hand`**
+lists leads for whom none of these is known: exit code 1, and a person must
+add the row.
 
 **Results per update:** `ok`; `unknown_status`; `no_draft_found` (no filed
 draft for that lead and channel); `say_which_channel` (the lead has drafts
@@ -283,7 +307,7 @@ template's value.
 | `offer.problems_solved` | Two or three buyer problems, in the buyer's words |
 | `offer.cta.default` | `interest`, `offer` or `meeting` |
 | `offer.cta.meeting_minutes`, `offer.cta.booking_link` | For `meeting` asks. Numbers anywhere in `offer` may appear in messages. |
-| `proof_points[]` | `id`, `text`, `client`, `may_name_client`, `industries`, `countries`. The only results a message may cite. A point with `industries` or `countries` is offered only to matching leads. |
+| `proof_points[]` | `id`, `text`, `client`, `may_name_client`, `industries`, `countries`. `client` may hold several spellings separated by `;` (Zad Foods; زاد فودز): the check looks for each. The only results a message may cite. A point with `industries` or `countries` is offered only to matching leads. |
 | `audience.tiers` | Tiers that get messages (default hot and warm) |
 | `audience.max_per_run` | Most briefs per run (default 15) |
 | `audience.max_lead_age_days` | An undated signal counts as current only on a lead delivered within this many days (default 30) |
@@ -327,16 +351,54 @@ use `leads.csv` with these columns (common variants such as "Company Name",
 email_status, phone, linkedin_url, country, industry, why_now, signal_date,
 source_url, relationship, lead_id, outcome`
 
+`first_name` and `last_name`, `domain`, and `signal_type` (one of the angle
+names, or ai-sdr's `top_signal`) are read too when the list has them. When
+two columns mean the same thing (Phone and Mobile), the exact name wins and
+the other fills its gaps.
+
 Only `company` or `contact_name` and one way to reach the person are
 required. A row with no `lead_id` gets a stable one made from its email,
 profile link, or company and name. `why_now` is the signal; without a
 `source_url` it will not be usable as a fact. `email_status` values read as
 valid: `valid`, `verified`, `deliverable`, `ok`; as accept-all:
 `accept_all`, `catch_all`, `risky`; as closed: `invalid`, `not_found`,
-`guessed`, `bounced`, `undeliverable`, `disposable`.
+`guessed`, `bounced`, `undeliverable`, `disposable`, `do_not_mail`,
+`spamtrap`, `abuse`; as a refusal that skips the lead: `unsubscribed`,
+`opted_out`, `complaint`.
 
-Files may be UTF-8, UTF-16 or Windows Arabic, comma, semicolon or tab
-separated: what a spreadsheet saves.
+How values are read:
+
+- **`tier`**: "Hot 🔥", "warm lead", "ساخن", "دافئ" all work. A list that
+  grades with its own letters or numbers needs them in `audience.tiers`.
+- **`country`**: a name, a code, or a city with or without its country
+  ("Jeddah, KSA", "القاهرة"). عمّان and "عمان، الأردن" are Jordan; عمان alone
+  is Oman.
+- **`phone`**: a local number is completed from the lead's country. A number
+  a spreadsheet turned into 9.66E+11 has lost its digits and cannot be used.
+- **Dates**: ISO, "2 March 2026", "٢ مارس 2026", 02/03/2026 (day first) and
+  spreadsheet day numbers. "Last week" is not a date.
+- **`source_url`**: a link, with or without `https://`, or `tool:<name>`.
+  "LinkedIn post" is not a source.
+
+Files may be UTF-8, UTF-16 or Windows Arabic, comma, semicolon, tab or pipe
+separated: what a spreadsheet saves. Save an Excel file as CSV first.
+
+## The exclusions list
+
+`exclusions.csv` (`type, company, domain, email, contact_name, linkedin_url,
+note`) is shared with ai-sdr and read the same way:
+
+- `client`, `open_deal`, `competitor`, `partner` and any other type close
+  the whole company: every person with that company name or domain.
+- `dnc` closes the person named in the row. With no person in it, it closes
+  the company.
+
+People are matched by email (ignoring case and `+tags`), LinkedIn profile,
+phone, or full name plus company. Companies are matched without legal forms
+and country names, so "Zad Foods LLC" and "ZadFoods KSA" are "Zad Foods"; a
+nearly identical name is not excluded but flagged `similar_to_excluded`. The
+same company written in Arabic and in English is not matched by name: put
+its domain in the row. `validate` warns about rows that match nobody.
 
 ## Overrides
 

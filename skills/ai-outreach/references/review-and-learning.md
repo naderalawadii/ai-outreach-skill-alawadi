@@ -22,8 +22,11 @@ For many at once, write a CSV (`lead_id,channel,status,date,note`) and use
 Three things to do every time, without being asked:
 
 - **An opt-out is recorded the same day.** `--status opted_out` adds the
-  person to the do-not-contact list. Any reply that asks to stop counts,
-  however politely or rudely it is worded.
+  person to the do-not-contact list, with every address, profile and number
+  this workspace knows for them, and cancels any other draft waiting for
+  them. Any reply that asks to stop counts, however politely or rudely it is
+  worded. If the result lists `add_to_exclusions_by_hand`, ask the user for
+  an address and add the row yourself before doing anything else.
 - **A bounce is recorded** so the address is not trusted again, and the
   user is told if several bounced: that means the list's verification is
   weak.

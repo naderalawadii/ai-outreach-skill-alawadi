@@ -143,10 +143,12 @@ Read `references/workflow.md` once per session, then:
    guess a gendered title from the name (`references/tones.md`).
    - Grade A: a sourced reason to write now. Build on it
      (`references/personalization.md`).
-   - Grade B: no usable signal. Write from the role and the industry, and
-     say plainly that you are guessing.
-   - Grade C: almost nothing known. Shortest honest note, or propose to the
-     user that the lead goes back for research.
+   - Grade B: no usable signal, but the role or the industry is known. Write
+     from that, and say plainly that you are guessing.
+   - Grade C: a name and a company, little else. Shortest honest note, or
+     propose to the user that the lead goes back for research.
+   With `similar_to_excluded`, ask the user whether it is the same company
+   as the one on the exclusions list before writing.
    You may read the signal's source page to understand it better. A new fact
    found there may be used only if you add it to the lead list with its link
    and run `brief` again; never cite a fact that is not in the brief.
@@ -187,26 +189,43 @@ report.
 ## Instant (one lead, no workspace)
 
 For a user who pastes a lead, a profile screenshot or a line like "write to
-the Head of Sales at X". Works in any chat, including on a phone.
+the Head of Sales at X". Works in any chat, including on a phone. There is
+no brief, `voice.md` or script here: what the user gave you is the fact
+list, and you do the checks by reading.
 
-1. Collect, from what they pasted, the lead's name, role, company, country,
-   and any dated fact with its source. Ask at most two questions, and only
-   for what blocks you: what the sender sells in one sentence, and which
-   channel. Do not ask for anything you can reasonably default.
-2. Pick the tone from the lead's country (`references/tones.md`) unless the
-   user says otherwise. Say which you picked.
-3. Write the message for the channel asked. If none was named, write the
-   email and the LinkedIn connection note.
-4. Run the checks by hand: the checklist at the end of
-   `references/writing-rules.md`.
-5. Reply with the message in a copy block, then three short lines: why it is
-   written this way, what the user must verify before sending (every fact you
-   leaned on), and what would make it stronger (a missing signal, a proof
-   point).
+1. **Collect** the lead's name, role, company, country, and any dated fact
+   with its source. Ask at most two questions, and only for what blocks you:
+   what the sender sells in one sentence, and which channel. Do not ask for
+   anything you can reasonably default.
+2. **Tone.** Follow "Which tone, when it is not obvious" in
+   `references/tones.md` and say which you picked. With no title given, do
+   not guess the reader's gender; if the sender's is not clear either, use
+   forms that read the same for both. The same file says how.
+3. **Grade it** as in `references/personalization.md`, which also has the
+   bridge to build. Role or industry known but no event: grade B. Only a
+   name and a company: grade C, so ask for the role if you have a question
+   left, else write two or three honest lines.
+4. **Write** for the channel asked; with none named, an email and a LinkedIn
+   connection note. The limits and shape of each are in
+   `references/channels.md`. WhatsApp only when the user knows the person.
+5. **Signature.** Nothing will add one here, so end an email with the
+   sender's name and company as the user gave them. If you do not have them,
+   end at the last line and say so under the message. Never leave `[Name]`
+   or `[phone]` for the user to fill.
+6. **Check** with the checklist at the end of `references/writing-rules.md`,
+   counting words or characters rather than estimating.
 
-Never invent a detail to make an Instant message feel personal. A user who
-gave you nothing specific gets a Grade B message and one line saying what
-fact would lift it.
+Reply with the message in a copy block that can be sent as it is, then:
+
+- **Why**: one line on why it says what it says.
+- **Check before sending**: every fact you leaned on, a name you transcribed,
+  and for a lead in Saudi Arabia or Egypt with no relationship, the consent
+  point in one sentence, whatever the channel (`references/compliance.md`).
+- **Stronger with**: the one missing thing that would lift it.
+
+If the user orders a claim you cannot trace, write the message without it
+and say what you left out and what would let it in. Never invent a detail to
+make an Instant message feel personal.
 
 ## Critique (a message the user wrote)
 
@@ -424,6 +443,7 @@ the meaning of every code it prints.
 - Recording what happened
 - Config keys
 - Lead columns
+- The exclusions list
 - Overrides
 - Doing it by hand
 
@@ -447,9 +467,12 @@ not run (a missing file, bad JSON, a bad config).
 `--date` is the run date (`2026-03-10`); it defaults to today. Use the same
 date for `brief`, `check` and `commit` of one batch. `--lead` may be given
 more than once. `--in` for `brief` reads leads from another CSV or JSON file
-instead of the workspace's lead sheet. `--redo` lets a lead that already
-has a draft be written again; on `commit` it marks the earlier draft
-`replaced`.
+instead of the workspace's lead sheet. `--lead` adds that lead's brief to the
+day's briefs file and leaves the other briefs in it. `--redo` lets a lead
+that already has a draft be written again; on `commit` it marks the earlier
+draft `replaced` and takes it out of the pack and the sheet. `--redo` never
+reopens a channel a message already went out on, or a lead who answered or
+opted out.
 
 ## The batch, step by step
 
@@ -464,7 +487,7 @@ python scripts/outreach.py commit -w ./sdr-workspace --in drafts.json
 ## The brief
 
 `brief` reads the leads (`lead-sheet.csv`, else `leads.csv`, or `--in`),
-adds the signal date and domain from ai-sdr's `ledger.csv` and later
+adds the signal date, signal type and domain from ai-sdr's `ledger.csv` and later
 outcomes from `outcomes.csv`, and sorts Hot before Warm, higher score
 first.
 
@@ -486,29 +509,33 @@ first.
 |---|---|
 | `no_company_or_name` | The row has neither a company nor a contact name |
 | `tier_not_in_audience` | The lead's tier is not in `audience.tiers` (nurture, for example) |
-| `excluded:<type>` | The person, their domain or their company is in `exclusions.csv` (`dnc`, `client`, `competitor` ...) |
+| `excluded:<type>` | The person, their domain or their company is in `exclusions.csv` (`dnc`, `client`, `competitor` ...). `excluded:unsubscribed`: the list's `email_status` says they refused mail |
 | `country_blocked` | The country is in `compliance.never_contact_countries` |
-| `already_contacted` | The lead's `outcome` shows a human has already been in touch |
+| `already_contacted` | The lead's `outcome` shows a human has already been in touch, or the log shows they answered |
+| `opted_out` | They asked not to be contacted |
 | `already_drafted` | A message for this lead is already in the log (use `--redo` to write again) |
+| `same_person_as:<lead_id>` | The same address, profile or number is already covered by another row |
 | `consent_market` | The country is in `compliance.consent_markets`, the action is `skip`, and no relationship is recorded |
 | `no_route:<reasons>` | No channel is open; the reasons are the blocked-channel codes |
 
 **Blocked-channel codes** (also in each brief's `blocked_channels`):
 `channel_off`, `no_email`, `email_not_valid`,
-`email_accept_all_not_allowed`, `no_linkedin`, `no_phone`, `whatsapp_off`,
-`whatsapp_needs_relationship`. They are explained in `channels.md`.
+`email_accept_all_not_allowed`, `no_linkedin`, `no_phone`,
+`phone_not_usable`, `whatsapp_off`, `whatsapp_needs_relationship`,
+`already_sent`, `bounced`. They are explained in `channels.md`.
 
 **Each brief**
 
 | Field | Meaning |
 |---|---|
-| `grade` | A: a sourced, fresh reason to write now. B: role and industry, no usable signal. C: very little known. |
-| `suggested_angle` | `funding`, `hiring`, `expansion`, `leadership_change`, `tech_change`, `event`, `public_statement`, `inbound`, `other_signal`; or `relationship`, `role_problem`, `permission` when there is no usable signal |
+| `grade` | A: a sourced reason to write now that is not stale. B: no such signal, but the role or the industry is known. C: neither. |
+| `suggested_angle` | `funding`, `hiring`, `expansion`, `product_launch`, `leadership_change`, `tech_change`, `event`, `public_statement`, `inbound`, `other_signal`; or `relationship`, `role_problem`, `permission` when there is no usable signal |
 | `first_name`, `honorific` | Split from `contact_name`; `honorific` is a title found at the start of the name (Dr., Eng., م., د.) |
 | `channels` | Open channels in order. `action` is `write` for the first `channels.per_lead` of them and `available` for the rest. Each has `to`, `tone`, `tone_from` (override, by_country, by_channel, default), `limits` and `flags`. |
 | `facts` | The only statements the message may make. `usable: false` facts carry `why_not`. A signal has `date`, `age_days`, `recent` and sometimes a `note` on how to speak about time. |
 | `hints` | The `opener` and `handoff_note` from ai-sdr: ideas, not facts |
 | `relationship` | What the rep recorded about knowing this person |
+| `identity` | Every way of reaching this person, kept so that a later opt-out covers all of them. Not material for the message. |
 | `flags` | Lead-level notes for the writer (below) |
 
 **Lead flags**
@@ -518,11 +545,12 @@ first.
 | `consent_market` | The country's law asks for consent before marketing messages; see `compliance.md`. Carried into the pack as a warning. |
 | `signal_without_source` | There is a `why_now` but no source link: it may not be stated |
 | `signal_stale` | The signal is older than `audience.signal_fresh_days`: usable, but not as news |
-| `signal_undated` | No date on the signal: say what happened, not when |
+| `signal_undated` | No date on the signal, or one the script cannot read: say what happened, not when |
 | `signal_date_in_future` | The signal's date is after the run date: not usable; fix the lead row |
 | `tier_unknown` | The list has no tier; the lead is treated as eligible |
 | `country_unknown` | The country is empty or not recognised; `tone.default` applies |
-| `no_contact_name` | No person's name: address the role or the team |
+| `similar_to_excluded` | The company's name is close to one in `exclusions.csv`: ask the user whether it is the same company before writing |
+| `no_contact_name` | No person's name (or a team's name): address the role or the team |
 | `no_honorific` | No title with the name: do not guess a gendered title (see `tones.md`) |
 | `override_channel_not_available` | The rep forced a channel that is closed for this lead |
 
@@ -573,18 +601,19 @@ the rep under "Read before sending".
 |---|---|---|
 | `unknown_lead` | No brief for this `lead_id` on this date | Run `brief` with the same `--date` |
 | `channel_not_allowed` | The channel is closed for this lead | Write for an open channel |
+| `no_longer_allowed` | Since the brief, the person was excluded, answered, opted out, or was already written to on this channel | Drop the draft |
 | `duplicate_draft` | Two drafts for the same lead and channel | Keep one |
 | `invalid_tone` | Not one of the six tone codes | Use the brief's tone |
 | `empty_body` | Nothing to send | |
-| `placeholder_left` | `{{name}}`, `[Company]`, `XXX` or similar | Write the real value or rewrite the sentence |
+| `placeholder_left` | Anything in brackets or merge marks: `{{name}}`, `[Company]`, `<name>`, `%NAME%`, `XXX`, `___` | Write the real value or rewrite the sentence |
 | `subject_missing` | Email or InMail without a subject | |
 | `too_long` | Over the word or character limit in `limits` | Cut; do not ask for a higher limit |
-| `fake_thread_subject` | The subject starts with Re: or Fwd: | A first message is not a reply |
+| `fake_thread_subject` | The subject is dressed as a reply or a forward: Re:, Fwd:, رد:, متابعة: | A first message is not a reply |
 | `wrong_language` | The script does not match the tone | Write in the brief's tone |
 | `unknown_fact` | `facts_used` names an id that is not in the brief | Cite real ids |
 | `unusable_fact` | A cited fact has `usable: false` | Remove the claim |
-| `stale_signal_called_recent` | "recently", "last week" and the like for a signal that is old or undated | Say what happened, not when |
-| `ungrounded_number` | A number that is in none of the cited facts, the offer or `allowed_numbers` | Remove it, or cite the fact it comes from |
+| `stale_signal_called_recent` | "recently", "last week", "مؤخرًا" and the like when the signal's date does not bear it out. Questions are not read ("is this on your list this week?") | Say what happened, not when |
+| `ungrounded_number` | A number that is in none of the cited facts, the offer or `allowed_numbers`. A percentage or a multiple needs a fact with the same percentage or multiple. Numbers inside names (B2B, 3PL, Q2, Vision 2030) are not counted | Remove it, or cite the fact it comes from |
 | `client_named_without_permission` | A proof point's `client` is named and `may_name_client` is false | Describe the client without the name |
 | `claims_prior_contact` | "as discussed", "following up", "زي ما اتفقنا" with no recorded relationship | Remove; this is a first message |
 | `banned_phrase` | Hype or spam wording | Rewrite plainly; a phrase the user truly needs goes in `language_rules.allowed_phrases` |
@@ -601,6 +630,9 @@ the rep under "Read before sending".
 | `subject_generic` | "Quick question", "فرصة تعاون" and similar |
 | `too_short` | An email under `min_words`: usually missing the bridge or the ask |
 | `dialect_marker` | A word from another register (see `tones.md`) |
+| `number_in_words` | "half", "three times", "النصف", "أضعاف": a figure written as a word. The script cannot match it to a fact; you must |
+| `self_praise` | "leading company", "world-class", "شركة رائدة", "الأفضل في السوق" |
+| `unusable_fact_stated` | The message repeats a fact that may not be stated, without citing it |
 | `no_facts_used` | `facts_used` is empty, so nothing can be traced |
 | `signal_not_used` | A grade A lead whose message ignores its signal |
 | `cliche_opener` | "Hope this finds you well", "أتمنى أن تكون بخير" and similar |
@@ -623,8 +655,9 @@ that have no draft).
 ## What commit writes
 
 - `outreach-log.csv`: one row per filed draft, status `drafted`, with the
-  channel, tone, angle, grade, subject, length, `facts_used`, warnings and,
-  for LinkedIn, the `mode`.
+  channel, tone, angle, grade, subject, length, `facts_used`, warnings, the
+  address it is for (`to`) and, for LinkedIn, the `mode`. Columns you add to
+  the log yourself are kept.
 - `outreach/<date>.md`: the pack. For each message: who it is for, the
   channel and tone, the address, the subject, the message in a copy block
   (with the email signature added), why it says what it says, the facts
@@ -659,11 +692,21 @@ python scripts/outreach.py mark -w <ws> --in updates.csv     # lead_id,channel,s
 | `positive` | Interested, asked a question, agreed to a call |
 | `negative` | Declined |
 | `bounced` | The address did not exist |
-| `opted_out` | Asked not to be contacted: the person is added to `exclusions.csv` as `dnc` |
-| `skipped` | The rep decided not to send it; the lead may be briefed again |
+| `opted_out` | Asked not to be contacted: the person is added to `exclusions.csv` as `dnc`, and their other waiting drafts become `skipped` |
+| `skipped` | The rep decided not to send it; the lead may be briefed again. Not possible once it was sent |
 
-A status never moves backwards (`replied` does not become `sent`).
-`--channel` may be left out when the lead has drafts on one channel only.
+A status never moves backwards (`replied` does not become `sent`), and the
+first `sent_date` and `reply_date` are kept.
+`--channel` may be left out when the lead has drafts on one channel only,
+and always for `opted_out`, which is accepted at any stage, even for a lead
+that was never drafted.
+
+**`added_to_do_not_contact`** counts the rows added to `exclusions.csv`. Each
+holds the email, LinkedIn profile and phone (`phone:+…` in `note`) found in
+the lead list, in any earlier brief or in the log, so the person stays
+excluded when the lead list is replaced. **`add_to_exclusions_by_hand`**
+lists leads for whom none of these is known: exit code 1, and a person must
+add the row.
 
 **Results per update:** `ok`; `unknown_status`; `no_draft_found` (no filed
 draft for that lead and channel); `say_which_channel` (the lead has drafts
@@ -693,7 +736,7 @@ template's value.
 | `offer.problems_solved` | Two or three buyer problems, in the buyer's words |
 | `offer.cta.default` | `interest`, `offer` or `meeting` |
 | `offer.cta.meeting_minutes`, `offer.cta.booking_link` | For `meeting` asks. Numbers anywhere in `offer` may appear in messages. |
-| `proof_points[]` | `id`, `text`, `client`, `may_name_client`, `industries`, `countries`. The only results a message may cite. A point with `industries` or `countries` is offered only to matching leads. |
+| `proof_points[]` | `id`, `text`, `client`, `may_name_client`, `industries`, `countries`. `client` may hold several spellings separated by `;` (Zad Foods; زاد فودز): the check looks for each. The only results a message may cite. A point with `industries` or `countries` is offered only to matching leads. |
 | `audience.tiers` | Tiers that get messages (default hot and warm) |
 | `audience.max_per_run` | Most briefs per run (default 15) |
 | `audience.max_lead_age_days` | An undated signal counts as current only on a lead delivered within this many days (default 30) |
@@ -737,16 +780,54 @@ use `leads.csv` with these columns (common variants such as "Company Name",
 email_status, phone, linkedin_url, country, industry, why_now, signal_date,
 source_url, relationship, lead_id, outcome`
 
+`first_name` and `last_name`, `domain`, and `signal_type` (one of the angle
+names, or ai-sdr's `top_signal`) are read too when the list has them. When
+two columns mean the same thing (Phone and Mobile), the exact name wins and
+the other fills its gaps.
+
 Only `company` or `contact_name` and one way to reach the person are
 required. A row with no `lead_id` gets a stable one made from its email,
 profile link, or company and name. `why_now` is the signal; without a
 `source_url` it will not be usable as a fact. `email_status` values read as
 valid: `valid`, `verified`, `deliverable`, `ok`; as accept-all:
 `accept_all`, `catch_all`, `risky`; as closed: `invalid`, `not_found`,
-`guessed`, `bounced`, `undeliverable`, `disposable`.
+`guessed`, `bounced`, `undeliverable`, `disposable`, `do_not_mail`,
+`spamtrap`, `abuse`; as a refusal that skips the lead: `unsubscribed`,
+`opted_out`, `complaint`.
 
-Files may be UTF-8, UTF-16 or Windows Arabic, comma, semicolon or tab
-separated: what a spreadsheet saves.
+How values are read:
+
+- **`tier`**: "Hot 🔥", "warm lead", "ساخن", "دافئ" all work. A list that
+  grades with its own letters or numbers needs them in `audience.tiers`.
+- **`country`**: a name, a code, or a city with or without its country
+  ("Jeddah, KSA", "القاهرة"). عمّان and "عمان، الأردن" are Jordan; عمان alone
+  is Oman.
+- **`phone`**: a local number is completed from the lead's country. A number
+  a spreadsheet turned into 9.66E+11 has lost its digits and cannot be used.
+- **Dates**: ISO, "2 March 2026", "٢ مارس 2026", 02/03/2026 (day first) and
+  spreadsheet day numbers. "Last week" is not a date.
+- **`source_url`**: a link, with or without `https://`, or `tool:<name>`.
+  "LinkedIn post" is not a source.
+
+Files may be UTF-8, UTF-16 or Windows Arabic, comma, semicolon, tab or pipe
+separated: what a spreadsheet saves. Save an Excel file as CSV first.
+
+## The exclusions list
+
+`exclusions.csv` (`type, company, domain, email, contact_name, linkedin_url,
+note`) is shared with ai-sdr and read the same way:
+
+- `client`, `open_deal`, `competitor`, `partner` and any other type close
+  the whole company: every person with that company name or domain.
+- `dnc` closes the person named in the row. With no person in it, it closes
+  the company.
+
+People are matched by email (ignoring case and `+tags`), LinkedIn profile,
+phone, or full name plus company. Companies are matched without legal forms
+and country names, so "Zad Foods LLC" and "ZadFoods KSA" are "Zad Foods"; a
+nearly identical name is not excluded but flagged `similar_to_excluded`. The
+same company written in Arabic and in English is not matched by name: put
+its domain in the row. `validate` warns about rows that match nobody.
 
 ## Overrides
 
@@ -859,8 +940,8 @@ Rules:
 | Grade | You have | The message |
 |---|---|---|
 | **A** | A sourced, fresh reason to write now | Opens with the signal and walks the full bridge. |
-| **B** | Role and industry, no usable signal | Opens with why you chose them (their role in that kind of company), states the usual problem as a question, admits you may be wrong. |
-| **C** | A name or a company and little else | Two or three honest lines, or send the lead back for research. Tell the user which. |
+| **B** | Their role, or their industry, and no usable signal | Opens with why you chose them (their role in that kind of company), states the usual problem as a question, admits you may be wrong. |
+| **C** | A name and a company, and neither role nor industry | Two or three honest lines, or send the lead back for research. Tell the user which. |
 
 Do not dress a B as an A. "I've been following your company's impressive
 growth" with no fact behind it is the sentence that gets cold messages
@@ -868,14 +949,16 @@ deleted, and the check cannot always catch it. You must.
 
 ## Angles by signal
 
-The brief suggests an angle from the signal's wording. Use it as a starting
+The brief takes the angle from the list's `signal_type` when there is one
+(ai-sdr records it), else suggests one from the signal's wording. Use it as a starting
 point and override it when you understand the signal better.
 
 | Angle | The fact | What it usually sets in motion (link 2) | Avoid |
 |---|---|---|---|
 | `funding` | Raised money | Pressure to show growth fast; hiring; new markets; the board asking for numbers | Congratulating and pitching in one breath; guessing the amount |
 | `hiring` | Posting roles in a function you serve | A team growing faster than its process; onboarding; a manager stretched thin | "I saw you're hiring" with nothing after it; applying for the job by accident |
-| `expansion` | New branch, market, product | Doing in a new place what worked in the old one, without the people who knew how | Explaining their own expansion to them |
+| `expansion` | New branch or market | Doing in a new place what worked in the old one, without the people who knew how | Explaining their own expansion to them |
+| `product_launch` | A new product, platform or service of theirs | A new thing to sell with the same team; first customers wanted; questions nobody has standard answers to yet | Reviewing their product; explaining it back to them |
 | `leadership_change` | New executive in the function | The first 90 days: reviewing what exists, wanting a quick visible result | Writing to the new person as if they chose the old setup; assuming they are unhappy with it |
 | `tech_change` | New system adopted or replaced | A gap or a migration your offer touches | Criticising the tool they just bought |
 | `event` | Exhibiting or speaking | A topic they care about publicly; being reachable that week | "See you at the event" when the sender is not going |
@@ -1089,6 +1172,12 @@ read.
   the role: say it is a guess.
 - No impersonation: the message comes from the sender named in the config,
   with their real role.
+- When the user orders a claim you cannot trace (a bigger number, a client
+  who has not agreed, "say we met"), write the message without it and say in
+  one line what you left out and what would let it in: the source, the
+  client's permission, the record of the meeting.
+- "This quarter" and "this month" are about the reader's calendar. In the
+  last two weeks of a quarter write "next quarter" or "at the moment".
 
 When in doubt, say less. A modest true sentence outperforms an impressive
 doubtful one, and it survives the lead checking it.
@@ -1132,7 +1221,10 @@ Be honest with the user about this when they ask "what works".
 ## The checklist
 
 Run this on every message before it goes to the check, and by hand in
-Instant and Critique modes.
+Instant and Critique modes. There, "the brief" means what the user gave you
+in the conversation, "`facts_used`" means the facts you list under "check
+before sending", and with no `voice.md` the voice test is simply: plain,
+adult, not an advert.
 
 **True**
 
@@ -1200,7 +1292,8 @@ WhatsApp). A channel is closed for a lead when:
 | `no_email`, `email_not_valid` | No address, or one marked invalid, not found or guessed |
 | `email_accept_all_not_allowed` | The server accepts every address and the config refuses those |
 | `no_linkedin` | No profile link |
-| `no_phone` | No number |
+| `no_phone`, `phone_not_usable` | No number, or one that cannot be read as an international number (digits lost to a spreadsheet, no country) |
+| `already_sent`, `bounced` | A message already went out on this channel, or came back; `--redo` does not reopen it |
 | `whatsapp_off` | Policy is `never` |
 | `whatsapp_needs_relationship` | Policy is `warm_only` and no relationship is recorded |
 
@@ -1351,8 +1444,8 @@ One question?
   slangy. See `tones.md`.
 - **No broadcast lists and no groups.** One person, one chat.
 - If the policy is `always` and there is no relationship, the draft carries
-  `whatsapp_cold`. Add a line that makes it easy to say no ("وإن ما كان
-  الوقت مناسب، قل لي وما أزعجك") and tell the rep what the flag means.
+  `whatsapp_cold`. Add a line that makes it easy to say no ("وإذا ما كان
+  الوقت مناسب، تكفي كلمة وما راح أزعجك") and tell the rep what the flag means.
 
 ## One lead, more than one channel
 
@@ -1403,6 +1496,7 @@ lead and per channel. Write the whole message in it.
 
 ## Contents
 
+- Which tone, when it is not obvious
 - Accommodate, do not imitate
 - What every Arabic tone shares
 - Addressing people
@@ -1415,6 +1509,22 @@ lead and per channel. Write the whole message in it.
 - One idea in six tones
 - What the check looks for
 - Getting it reviewed
+
+## Which tone, when it is not obvious
+
+The brief decides by country, channel and the user's settings. Without a
+brief (Instant mode), decide in this order and say which you picked:
+
+1. What the user asked for.
+2. The language the lead writes in, if the user pasted something of theirs:
+   an Arabic post means Arabic, an English profile and an English company
+   page mean `en`.
+3. The reader. A name that is plainly not Arabic at a company in the Gulf
+   means `en`. A name in Latin letters alone means nothing: CRMs store
+   Arabic names that way.
+4. The country, from the table above. For email to a private company in the
+   Gulf, offer the `en` version in one line, since many of them do business
+   email in English.
 
 ## Accommodate, do not imitate
 
@@ -1493,14 +1603,26 @@ Arabic names are used for both men and women (نور، رضا، وسام، جه�
   "وقتكم")
 - prefer forms that read the same for both in unvowelled writing: "يهمك"،
   "أرسل لك"، "وقتك"
-- avoid the forms that differ: imperatives ("شوف/شوفي"، "قل لي/قولي لي"),
-  adjectives about the reader ("مهتم/مهتمة")
+- avoid the forms that differ: imperatives ("شوف/شوفي"، "قل لي/قولي لي"،
+  "بلّغني/بلّغيني"), adjectives about the reader ("مهتم/مهتمة"). That is why
+  the way out in every tone below asks for a word ("تكفي كلمة «لا»") and
+  does not tell the reader to do something
+- then keep the first name out of the greeting, or use it alone when the
+  market and channel allow it (`ar-WHITE`, `en`, LinkedIn). A bare first
+  name to a stranger in a Saudi or Gulf email reads as abrupt; the plural
+  of respect with no name does not
 - tell the rep in the `why` line that the greeting has no title because
   none was given
 
 The same holds for the sender: write the sender's verbs and adjectives in
 the gender `voice.md` shows ("حابب/حابة"، "مهتم/مهتمة"). If it does not
-say, ask in setup.
+say, ask in setup. In Instant mode, where there is no `voice.md`, use forms
+that read the same for both ("ودي"، "أحب أن"، "بشتغل على"، "أكتب لك").
+
+**Family names that sound like a rank.** Some Gulf family names are also
+those of ruling families (Al-Sabah, Al-Thani, Al-Nahyan, Al-Saud ...). Do
+not add الشيخ or سمو because of a family name, and do not ignore it either:
+write without a title and tell the rep to check the correct form first.
 
 **Formality pronouns.** "حضرتك" is the Egyptian polite "you". In the Gulf
 and in formal Arabic the equivalent is the plural ("أنتم"، "لديكم"،
@@ -1521,7 +1643,7 @@ sentences. English business terms mixed in freely. Respect is shown with
 | Address | أستاذ/أستاذة، م.، د. + first name; "حضرتك" |
 | Typical words | عايز/محتاج، دلوقتي، إزاي، ده/دي، اللي، علشان، كمان، مش |
 | Asking | "ده موضوع يهم حضرتك دلوقتي؟" · "أبعت لحضرتك مثال في صفحة واحدة؟" |
-| Way out | "ولو الموضوع مش مناسب، قولّي ومش هبعت تاني." |
+| Way out | "ولو الموضوع مش مناسب، كفاية كلمة «لا» ومش هبعت تاني." |
 | Avoid | Gulf words (أبغى، الحين، وش); street slang (يا باشا، يا ريس، تمام يا معلم); heavy formal Arabic that sounds like a government letter |
 
 ```text
@@ -1534,7 +1656,7 @@ sentences. English business terms mixed in freely. Respect is shown with
 
 ده بالظبط اللي بنشتغل عليه. ده موضوع يهم حضرتك دلوقتي؟
 
-ولو مش مناسب، قولّي ومش هبعت تاني.
+ولو مش مناسب، كفاية كلمة «لا» ومش هبعت تاني.
 ```
 
 ## `ar-SA`
@@ -1555,7 +1677,7 @@ plural where the reader is senior, and not rushing.
 | Typical words | أبغى/ودي، الحين/حاليًا، كيف، وش/إيش (casual; "ما" is safer in writing)، عشان، مرة (= very, casual)، إذا يناسبك |
 | Courtesies | "الله يعطيك العافية" · "تسلم" · "الله يوفقكم" · "شاكر لك وقتك" |
 | Asking | "هل الموضوع يهمك حاليًا؟" · "إذا يناسبك أرسل لك مثال من صفحة واحدة" |
-| Way out | "وإذا ما كان مناسب، بلّغني وما راح أراسلك مرة ثانية." |
+| Way out | "وإذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك مرة ثانية." |
 | Avoid | Egyptian markers (عايز، دلوقتي، إزاي، كده، أوي، حضرتك); Kuwaiti or Emirati words (وايد، شلون); slang that is too familiar for a stranger (يا رجّال، يا طويل العمر used jokingly) |
 
 ```text
@@ -1564,11 +1686,11 @@ plural where the reader is senior, and not rushing.
 قرأت خبر افتتاح مركز التوزيع الجديد في جدة، وأنكم توظفون فريق مبيعات له.
 
 عادةً مع فريق جديد، أول شيء يضيع على مدير المبيعات هو متابعة عروض
-الأسعار: أي عرض واقف، وعند مين، وليش.
+الأسعار: أي عرض واقف، وعند من، وليش.
 
 هذا بالضبط اللي نشتغل عليه. هل الموضوع يهمك حاليًا؟
 
-وإذا ما كان مناسب، بلّغني وما راح أراسلك مرة ثانية.
+وإذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك مرة ثانية.
 ```
 
 ## `ar-GULF`
@@ -1589,7 +1711,7 @@ shared across the Gulf and leave each country's own slang alone.
 | Typical words | ودي، الحين، شنو/وش (casual; "ما" is safer)، وين، هال (هالنوع)، عشان، إذا يناسبك |
 | Courtesies | "يعطيك العافية" · "مشكور" · "ما تقصر" · "الله يوفقك" |
 | Asking | "هل الموضوع يهمك حاليًا؟" · "إذا يناسبك أرسل لك التفاصيل" |
-| Way out | "وإذا ما كان مناسب، بلّغني وما راح أراسلك مرة ثانية." |
+| Way out | "وإذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك مرة ثانية." |
 | Avoid | Egyptian markers; one country's slang sent to another (Kuwaiti "شلونك"، "جذي"; Emirati "شحالك"، "وايد" outside the UAE); imitating a local accent you do not have |
 
 ```text
@@ -1600,7 +1722,7 @@ shared across the Gulf and leave each country's own slang alone.
 
 هل الموضوع يهمك حاليًا؟ إذا يناسبك أرسل لك مثال من صفحة واحدة.
 
-وإذا ما كان مناسب، بلّغني وما راح أراسلك مرة ثانية.
+وإذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك مرة ثانية.
 ```
 
 ## `ar-WHITE`
@@ -1621,7 +1743,7 @@ write to a colleague from another.
 | Typical words | أريد/أحب أن، الآن/حالياً، كيف، ما/ماذا، لأن، جداً، ليس/لا |
 | Allowed lightness | "اللي" is avoided; short spoken connectors are fine: "بس" (but) sparingly, "يعني" never |
 | Asking | "هل هذا الموضوع يهمك حالياً؟" · "أرسل لك مثالاً من صفحة واحدة؟" |
-| Way out | "وإن لم يكن مناسباً، أخبرني ولن أراسلك مرة أخرى." |
+| Way out | "وإن لم يكن مناسباً، تكفي كلمة «لا» ولن أراسلك مرة أخرى." |
 | Avoid | Strong markers of any dialect (عايز، دلوقتي، إزاي، أبغى، الحين، وايد، شلون، هلق، بدي); heavy classical phrasing (حيث إن، نود إفادتكم، تفضلوا بقبول) |
 
 ```text
@@ -1634,7 +1756,7 @@ write to a colleague from another.
 
 هذا بالضبط ما نعمل عليه. هل هذا الموضوع يهمك حالياً؟
 
-وإن لم يكن مناسباً، أخبرني ولن أراسلك مرة أخرى.
+وإن لم يكن مناسباً، تكفي كلمة «لا» ولن أراسلك مرة أخرى.
 ```
 
 ## `ar-MSA`
@@ -1662,7 +1784,7 @@ correspondence; a modern formal email is brief.
 الأستاذ فهد العتيبي المحترم
 السلام عليكم ورحمة الله وبركاته
 
-اطّلعتُ على خبر افتتاح مركز التوزيع الجديد في جدة وتعيين فريق مبيعات له.
+اطّلعتُ على خبر افتتاح مركز التوزيع الجديد في جدة، وأنكم تعيّنون فريق مبيعات له.
 
 في مثل هذه المرحلة، يصعب على إدارة المبيعات متابعة عروض الأسعار المفتوحة:
 أيّها متوقف، ولدى من، وما السبب.
@@ -1717,10 +1839,10 @@ register. Use it to hear the difference, not as templates.
 
 | | Greeting | "Is this relevant now?" | "Shall I send an example?" | "If not, tell me" |
 |---|---|---|---|---|
-| `ar-EG` | أستاذ أحمد، صباح الخير | ده موضوع يهم حضرتك دلوقتي؟ | أبعت لحضرتك مثال؟ | لو مش مناسب، قولّي ومش هبعت تاني |
-| `ar-SA` | أستاذ فهد، السلام عليكم ورحمة الله | هل الموضوع يهمك حاليًا؟ | إذا يناسبك أرسل لك مثال | إذا ما كان مناسب، بلّغني وما راح أراسلك |
-| `ar-GULF` | حياك الله أستاذ عمر | هل الموضوع يهمك الحين؟ | ودي أرسل لك مثال إذا يناسبك | إذا ما كان مناسب، بلّغني وما راح أراسلك |
-| `ar-WHITE` | أهلاً أستاذ سامي | هل هذا الموضوع يهمك حالياً؟ | أرسل لك مثالاً؟ | إن لم يكن مناسباً، أخبرني ولن أراسلك |
+| `ar-EG` | أستاذ أحمد، صباح الخير | ده موضوع يهم حضرتك دلوقتي؟ | أبعت لحضرتك مثال؟ | لو مش مناسب، كفاية كلمة «لا» ومش هبعت تاني |
+| `ar-SA` | أستاذ فهد، السلام عليكم ورحمة الله | هل الموضوع يهمك حاليًا؟ | إذا يناسبك أرسل لك مثال | إذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك |
+| `ar-GULF` | حياك الله أستاذ عمر | هل الموضوع يهمك الحين؟ | ودي أرسل لك مثال إذا يناسبك | إذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك |
+| `ar-WHITE` | أهلاً أستاذ سامي | هل هذا الموضوع يهمك حالياً؟ | أرسل لك مثالاً؟ | إن لم يكن مناسباً، تكفي كلمة «لا» ولن أراسلك |
 | `ar-MSA` | السلام عليكم ورحمة الله وبركاته | هل يهمكم هذا الموضوع في الوقت الحالي؟ | يسعدني أن أرسل لكم مثالًا | إن لم يكن مناسبًا، فيكفي أن تخبروني |
 | `en` | Hi Emily, | Is this on your list this quarter? | Want me to send an example? | If it's not relevant, tell me |
 
@@ -1734,6 +1856,8 @@ register. Use it to hear the difference, not as templates.
   register. Egyptian markers in a Saudi or Gulf message, Gulf markers in an
   Egyptian one, strong markers of either in `ar-WHITE`, and any dialect
   word in `ar-MSA`. It also warns on Kuwaiti and Emirati words in `ar-SA`.
+  Words that Hijazi Arabic shares with Egyptian (فين، لسه، برضو، إيه) are not
+  flagged in `ar-SA`; whether they fit a reader in Riyadh is your call.
 
 A clean check does not mean the tone is right; it means no obvious word is
 wrong. Read the message aloud in your head as the reader.
@@ -1795,14 +1919,14 @@ Subject: مركز جدة الجديد وفريق المبيعات
 قرأت خبر افتتاح مركز التوزيع الجديد في جدة، وأنكم توظفون 6 مندوبي مبيعات له.
 
 عادةً مع فريق جديد بهذا الحجم، أول شيء يضيع على مدير المبيعات هو متابعة
-عروض الأسعار: أي عرض واقف، وعند مين، وليش.
+عروض الأسعار: أي عرض واقف، وعند من، وليش.
 
 هذا بالضبط اللي نشتغل عليه في راوي. موزّع أغذية في الرياض نزّل وقت الرد على
 عروض الأسعار من 3 أيام إلى 4 ساعات خلال ربع واحد.
 
 هل الموضوع يهمك حاليًا؟ أرسل لك صفحة واحدة توضح كيف سووها.
 
-وإذا ما كان مناسب، بلّغني وما راح أراسلك مرة ثانية.
+وإذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك مرة ثانية.
 ```
 
 `facts_used: s1, p1`
@@ -1810,7 +1934,8 @@ Subject: مركز جدة الجديد وفريق المبيعات
 Why it works: the title "م." comes from the list ("Eng."); the first
 sentence is his news in one clause; the second paragraph is the inference,
 worded as what usually happens; the proof is one sentence with both numbers
-from `p1`; the ask costs one word; the last line makes no easy. The "6"
+from `p1`; the ask costs one word; the last line makes no easy, in a form
+that reads the same for a man or a woman. The "6"
 is in `s1`, so the check accepts it.
 
 What the rep is told: the name was in Latin letters in the list, so confirm
@@ -1885,7 +2010,7 @@ Subject: متابعة عروض الأسعار عند فريقك
 ما أعرف إذا هذا تحدي عندكم أصلًا، فحبيت أسأل قبل ما أرسل أي تفاصيل: هل
 الموضوع يستاهل دقيقتين من وقتك؟
 
-وإذا ما كان مناسب، بلّغني وما راح أراسلك مرة ثانية.
+وإذا ما كان مناسب، تكفي كلمة «لا» وما راح أراسلك مرة ثانية.
 ```
 
 `facts_used: c2, c4` (industry, job title)
@@ -1928,7 +2053,7 @@ Subject: مركز التوزيع الجديد في جدة
 المهندس فهد العتيبي المحترم
 السلام عليكم ورحمة الله وبركاته
 
-اطّلعتُ على خبر افتتاح مركز التوزيع الجديد في جدة وتعيين 6 مندوبي مبيعات له.
+اطّلعتُ على خبر افتتاح مركز التوزيع الجديد في جدة، وأنكم تعيّنون 6 مندوبي مبيعات له.
 
 في مثل هذه المرحلة، يصعب على إدارة المبيعات متابعة عروض الأسعار المفتوحة:
 أيّها متوقف، ولدى من، وما السبب.
@@ -1998,8 +2123,9 @@ Subject: Re: عرض خاص
 | A template mark left in | `placeholder_left` |
 | "أتمنى أن تكون بخير" | `cliche_opener` |
 | "زي ما اتفقنا": they never spoke | `claims_prior_contact` |
-| "300%" and "10" are in no fact | `ungrounded_number` |
+| "300%" is in no fact | `ungrounded_number` |
 | "مضمونة" | `banned_phrase` |
+| "شركة رائدة" | `self_praise` |
 | Another lead's company is named as a client | `other_lead_mentioned` |
 | Egyptian words in a Saudi-tone message | `dialect_marker` |
 | The Jeddah hub, the whole reason to write, is missing | `signal_not_used` |
@@ -2017,7 +2143,9 @@ fact is `usable: false` and the lead is grade B, flag
 `signal_without_source`.
 
 Wrong: "سمعت أنكم تتوسعون في قطر مؤخرًا…". The check returns
-`unusable_fact` and `stale_signal_called_recent`. If the rumour is false,
+`unusable_fact` and `stale_signal_called_recent`; leaving `s1` out of
+`facts_used` does not hide it, the check still warns `unusable_fact_stated`.
+If the rumour is false,
 the first sentence of the first message is a mistake about their own
 company.
 
@@ -2104,6 +2232,11 @@ from the gazette. No business-to-business exception was found.
 Sources: [summary of Law 151](https://www.shawwir.com/articles/egypt-pdpl-law-151-2020-en.html),
 [executive regulations briefing](https://www.shandpartners.com/insights/briefings/telecoms-media-technology/the-issuance-of-the-executive-regulations-of-the-data-protection-law-and-the-establishment-of-the-data-protection-centre).
 
+**Which channels this covers.** The flag is set per lead, not per channel:
+neither law's text is limited to email, and nothing we found exempts a
+LinkedIn note or a WhatsApp message. Give the warning whichever channel is
+written, and in Instant mode too.
+
 **What this means in practice.** On their text, both laws ask for consent
 before marketing messages to individuals. Whether one individually written
 business message to a person's work address is "advertising" or "direct
@@ -2137,7 +2270,8 @@ not to write there at all.
 
 A physical postal address is required in commercial email in the US and is
 good practice elsewhere: suggest adding it to `sender.signature` when the
-user writes to US contacts.
+user writes to US contacts. In Instant mode, where nothing is saved, say it
+as a note outside the copy block.
 
 ## Email
 
@@ -2250,8 +2384,11 @@ For many at once, write a CSV (`lead_id,channel,status,date,note`) and use
 Three things to do every time, without being asked:
 
 - **An opt-out is recorded the same day.** `--status opted_out` adds the
-  person to the do-not-contact list. Any reply that asks to stop counts,
-  however politely or rudely it is worded.
+  person to the do-not-contact list, with every address, profile and number
+  this workspace knows for them, and cancels any other draft waiting for
+  them. Any reply that asks to stop counts, however politely or rudely it is
+  worded. If the result lists `add_to_exclusions_by_hand`, ask the user for
+  an address and add the row yourself before doing anything else.
 - **A bounce is recorded** so the address is not trusted again, and the
   user is told if several bounced: that means the list's verification is
   weak.
@@ -2481,4 +2618,4 @@ better than any description. Say which channel and market each was for. -->
 
 ## Template: outreach-log.csv
 
-`date,lead_id,company,contact_name,channel,tone,angle,grade,status,subject,chars,words,facts_used,warnings,owner,sent_date,reply_date,mode,note`
+`date,lead_id,company,contact_name,channel,tone,angle,grade,status,subject,chars,words,facts_used,warnings,owner,sent_date,reply_date,mode,note,to`

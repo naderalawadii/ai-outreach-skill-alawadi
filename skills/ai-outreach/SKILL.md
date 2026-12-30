@@ -3,7 +3,7 @@ name: ai-outreach
 description: Writes the first message to a qualified B2B lead, personalised from evidence and ready for a person to send. Takes Hot and Warm leads from the ai-sdr skill, any lead list, a pasted profile or a single name, and drafts a first-touch email, LinkedIn note or message, or WhatsApp message in six registers (Egyptian, Saudi, Gulf, light Arabic, formal Arabic, English). Picks channel and tone by rule, uses sourced facts only, checks each draft for invented numbers, placeholders, wrong names, fake familiarity, length and spam wording, files a copy-ready pack, and learns from replies. Drafts only, never sends. Use whenever the user wants to write, personalise, improve or review a cold or first outreach message, cold email, LinkedIn note or InMail, WhatsApp intro or opener, or to turn a lead list into messages, including in Arabic (اكتبلي رسالة لعميل، رسالة واتساب أو لينكدإن أو إيميل للـ Lead، أول رسالة، Cold Message، قيّم رسالتي), even if they never say outreach. Not for follow-up sequences or finding leads.
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # AI Outreach
@@ -124,10 +124,12 @@ Read `references/workflow.md` once per session, then:
    guess a gendered title from the name (`references/tones.md`).
    - Grade A: a sourced reason to write now. Build on it
      (`references/personalization.md`).
-   - Grade B: no usable signal. Write from the role and the industry, and
-     say plainly that you are guessing.
-   - Grade C: almost nothing known. Shortest honest note, or propose to the
-     user that the lead goes back for research.
+   - Grade B: no usable signal, but the role or the industry is known. Write
+     from that, and say plainly that you are guessing.
+   - Grade C: a name and a company, little else. Shortest honest note, or
+     propose to the user that the lead goes back for research.
+   With `similar_to_excluded`, ask the user whether it is the same company
+   as the one on the exclusions list before writing.
    You may read the signal's source page to understand it better. A new fact
    found there may be used only if you add it to the lead list with its link
    and run `brief` again; never cite a fact that is not in the brief.
@@ -168,26 +170,43 @@ report.
 ## Instant (one lead, no workspace)
 
 For a user who pastes a lead, a profile screenshot or a line like "write to
-the Head of Sales at X". Works in any chat, including on a phone.
+the Head of Sales at X". Works in any chat, including on a phone. There is
+no brief, `voice.md` or script here: what the user gave you is the fact
+list, and you do the checks by reading.
 
-1. Collect, from what they pasted, the lead's name, role, company, country,
-   and any dated fact with its source. Ask at most two questions, and only
-   for what blocks you: what the sender sells in one sentence, and which
-   channel. Do not ask for anything you can reasonably default.
-2. Pick the tone from the lead's country (`references/tones.md`) unless the
-   user says otherwise. Say which you picked.
-3. Write the message for the channel asked. If none was named, write the
-   email and the LinkedIn connection note.
-4. Run the checks by hand: the checklist at the end of
-   `references/writing-rules.md`.
-5. Reply with the message in a copy block, then three short lines: why it is
-   written this way, what the user must verify before sending (every fact you
-   leaned on), and what would make it stronger (a missing signal, a proof
-   point).
+1. **Collect** the lead's name, role, company, country, and any dated fact
+   with its source. Ask at most two questions, and only for what blocks you:
+   what the sender sells in one sentence, and which channel. Do not ask for
+   anything you can reasonably default.
+2. **Tone.** Follow "Which tone, when it is not obvious" in
+   `references/tones.md` and say which you picked. With no title given, do
+   not guess the reader's gender; if the sender's is not clear either, use
+   forms that read the same for both. The same file says how.
+3. **Grade it** as in `references/personalization.md`, which also has the
+   bridge to build. Role or industry known but no event: grade B. Only a
+   name and a company: grade C, so ask for the role if you have a question
+   left, else write two or three honest lines.
+4. **Write** for the channel asked; with none named, an email and a LinkedIn
+   connection note. The limits and shape of each are in
+   `references/channels.md`. WhatsApp only when the user knows the person.
+5. **Signature.** Nothing will add one here, so end an email with the
+   sender's name and company as the user gave them. If you do not have them,
+   end at the last line and say so under the message. Never leave `[Name]`
+   or `[phone]` for the user to fill.
+6. **Check** with the checklist at the end of `references/writing-rules.md`,
+   counting words or characters rather than estimating.
 
-Never invent a detail to make an Instant message feel personal. A user who
-gave you nothing specific gets a Grade B message and one line saying what
-fact would lift it.
+Reply with the message in a copy block that can be sent as it is, then:
+
+- **Why**: one line on why it says what it says.
+- **Check before sending**: every fact you leaned on, a name you transcribed,
+  and for a lead in Saudi Arabia or Egypt with no relationship, the consent
+  point in one sentence, whatever the channel (`references/compliance.md`).
+- **Stronger with**: the one missing thing that would lift it.
+
+If the user orders a claim you cannot trace, write the message without it
+and say what you left out and what would let it in. Never invent a detail to
+make an Instant message feel personal.
 
 ## Critique (a message the user wrote)
 

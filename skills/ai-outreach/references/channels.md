@@ -24,7 +24,8 @@ WhatsApp). A channel is closed for a lead when:
 | `no_email`, `email_not_valid` | No address, or one marked invalid, not found or guessed |
 | `email_accept_all_not_allowed` | The server accepts every address and the config refuses those |
 | `no_linkedin` | No profile link |
-| `no_phone` | No number |
+| `no_phone`, `phone_not_usable` | No number, or one that cannot be read as an international number (digits lost to a spreadsheet, no country) |
+| `already_sent`, `bounced` | A message already went out on this channel, or came back; `--redo` does not reopen it |
 | `whatsapp_off` | Policy is `never` |
 | `whatsapp_needs_relationship` | Policy is `warm_only` and no relationship is recorded |
 
@@ -175,8 +176,8 @@ One question?
   slangy. See `tones.md`.
 - **No broadcast lists and no groups.** One person, one chat.
 - If the policy is `always` and there is no relationship, the draft carries
-  `whatsapp_cold`. Add a line that makes it easy to say no ("وإن ما كان
-  الوقت مناسب، قل لي وما أزعجك") and tell the rep what the flag means.
+  `whatsapp_cold`. Add a line that makes it easy to say no ("وإذا ما كان
+  الوقت مناسب، تكفي كلمة وما راح أزعجك") and tell the rep what the flag means.
 
 ## One lead, more than one channel
 

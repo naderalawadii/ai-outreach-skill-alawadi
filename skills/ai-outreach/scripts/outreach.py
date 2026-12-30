@@ -28,9 +28,10 @@ import os
 import re
 import sys
 import tempfile
+import unicodedata
 import urllib.parse
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 TONES = ("ar-EG", "ar-SA", "ar-GULF", "ar-WHITE", "ar-MSA", "en")
 CHANNELS = ("email", "linkedin", "whatsapp")
@@ -46,7 +47,7 @@ COUNTS_AS_REPLY = ("replied", "positive", "negative", "opted_out")
 
 LOG_HEADER = ["date", "lead_id", "company", "contact_name", "channel", "tone", "angle", "grade",
               "status", "subject", "chars", "words", "facts_used", "warnings", "owner",
-              "sent_date", "reply_date", "mode", "note"]
+              "sent_date", "reply_date", "mode", "note", "to"]
 LEAD_HEADER = ["date", "tier", "score", "owner", "company", "contact_name", "title", "dmu_role",
                "email", "email_status", "phone", "linkedin_url", "country", "industry", "why_now",
                "signal_date", "source_url", "relationship", "lead_id", "outcome"]
@@ -59,19 +60,27 @@ ALIASES = {
     "tier": ("tier", "grade", "rating", "التصنيف"),
     "score": ("score", "النقاط"),
     "owner": ("owner", "rep", "assigned_to", "المسؤول"),
-    "company": ("company", "company_name", "account", "organisation", "organization", "الشركة", "اسم_الشركة"),
-    "contact_name": ("contact_name", "name", "full_name", "contact", "الاسم", "اسم_العميل"),
-    "title": ("title", "job_title", "position", "role", "المسمى", "المسمى_الوظيفي", "الوظيفة"),
+    "company": ("company", "company_name", "account", "account_name", "organisation", "organization", "الشركة",
+                "شركة", "اسم_الشركة"),
+    "contact_name": ("contact_name", "name", "full_name", "contact", "الاسم", "الاسم_الكامل", "اسم_العميل"),
+    "first_name": ("first_name", "firstname", "given_name", "الاسم_الاول"),
+    "last_name": ("last_name", "lastname", "surname", "family_name", "الاسم_الاخير", "اسم_العائلة"),
+    "title": ("title", "job_title", "position", "role", "المسمى", "المسمى_الوظيفي", "الوظيفة", "المنصب"),
     "dmu_role": ("dmu_role", "buying_role"),
-    "email": ("email", "work_email", "email_address", "الايميل", "البريد", "البريد_الالكتروني"),
+    "email": ("email", "work_email", "email_address", "e_mail", "business_email", "primary_email", "email_1",
+              "الايميل", "البريد", "البريد_الالكتروني"),
     "email_status": ("email_status", "verification", "email_verification"),
-    "phone": ("phone", "mobile", "whatsapp", "phone_number", "الهاتف", "الموبايل", "الجوال"),
-    "linkedin_url": ("linkedin_url", "linkedin", "profile", "linkedin_profile", "لينكدان"),
-    "country": ("country", "market", "الدولة", "البلد"),
+    "phone": ("phone", "mobile", "whatsapp", "phone_number", "mobile_number", "mobile_phone", "direct_phone",
+              "whatsapp_number", "الهاتف", "الموبايل", "الجوال", "الواتساب", "واتساب", "رقم_الهاتف",
+              "رقم_الموبايل", "رقم_الجوال", "رقم_الواتساب"),
+    "linkedin_url": ("linkedin_url", "linkedin", "profile", "linkedin_profile", "linkedin_profile_url",
+                     "person_linkedin_url", "contact_linkedin_url", "profile_url", "لينكدان", "لينكد_ان"),
+    "country": ("country", "market", "country_region", "الدولة", "البلد"),
     "industry": ("industry", "sector", "الصناعة", "القطاع", "المجال"),
-    "why_now": ("why_now", "signal", "trigger", "top_signal", "reason", "السبب", "الاشارة"),
+    "why_now": ("why_now", "signal", "trigger", "reason", "السبب", "الاشارة"),
+    "signal_type": ("signal_type", "top_signal", "trigger_type"),
     "signal_date": ("signal_date", "trigger_date"),
-    "source_url": ("source_url", "source", "link", "المصدر"),
+    "source_url": ("source_url", "signal_source", "source", "link", "المصدر"),
     "relationship": ("relationship", "prior_contact", "warm", "علاقة"),
     "opener": ("opener",),
     "handoff_note": ("handoff_note", "note", "notes", "ملاحظات"),
@@ -105,9 +114,28 @@ COUNTRIES = {
     "CA": ("ca", "can", "canada", "كندا"),
     "DE": ("de", "deu", "germany", "المانيا"),
     "FR": ("fr", "fra", "france", "فرنسا"),
-    "TR": ("tr", "tur", "turkey", "turkiye", "تركيا"),
+    "TR": ("tr", "tur", "turkey", "turkiye", "türkiye", "تركيا"),
     "IN": ("in", "ind", "india", "الهند"),
 }
+# A city stands for its country only when the cell names no country.
+CITIES = {
+    "SA": ("riyadh", "jeddah", "jidda", "dammam", "khobar", "al khobar", "dhahran", "makkah", "mecca", "madinah",
+           "medina", "الرياض", "جده", "الدمام", "الخبر", "الظهران", "مكه", "مكه المكرمه", "المدينه المنوره"),
+    "EG": ("cairo", "new cairo", "giza", "alexandria", "القاهره", "القاهره الجديده", "الجيزه", "الاسكندريه"),
+    "AE": ("sharjah", "ajman", "الشارقه", "عجمان"),
+    "KW": ("kuwait city", "مدينه الكويت"), "QA": ("doha", "الدوحه"), "BH": ("manama", "المنامه"),
+    "OM": ("muscat", "مسقط"), "JO": ("amman", "عمان الاردن"), "LB": ("beirut", "بيروت"),
+    "IQ": ("baghdad", "erbil", "بغداد", "اربيل"), "MA": ("casablanca", "rabat", "الدار البيضاء", "الرباط"),
+    "TN": ("tunis",), "SD": ("khartoum", "الخرطوم"), "LY": ("tripoli", "طرابلس"), "DZ": ("algiers",),
+}
+# Two letters after a comma are as likely a US state as a country ("Boston, MA"), so only these count there.
+SAFE_TWO_LETTERS = ("eg", "sa", "ae", "kw", "qa", "bh", "jo", "lb", "us", "uk", "gb")
+CALLING_CODES = {"EG": "20", "SA": "966", "AE": "971", "KW": "965", "QA": "974", "BH": "973", "OM": "968",
+                 "JO": "962", "LB": "961", "IQ": "964", "SY": "963", "PS": "970", "YE": "967", "LY": "218",
+                 "TN": "216", "DZ": "213", "MA": "212", "SD": "249", "US": "1", "CA": "1", "GB": "44",
+                 "DE": "49", "FR": "33", "TR": "90", "IN": "91"}
+FREE_MAIL = ("gmail.com", "googlemail.com", "yahoo.com", "hotmail.com", "outlook.com", "live.com", "msn.com",
+             "icloud.com", "me.com", "aol.com", "proton.me", "protonmail.com", "ymail.com")
 DEFAULT_TONE_BY_COUNTRY = {
     "EG": "ar-EG", "SA": "ar-SA", "AE": "ar-GULF", "KW": "ar-GULF", "QA": "ar-GULF", "BH": "ar-GULF",
     "OM": "ar-GULF", "JO": "ar-WHITE", "LB": "ar-WHITE", "IQ": "ar-WHITE", "SY": "ar-WHITE",
@@ -115,48 +143,80 @@ DEFAULT_TONE_BY_COUNTRY = {
     "MA": "ar-WHITE", "SD": "ar-WHITE",
 }
 
-HONORIFICS = ("dr", "dr.", "eng", "eng.", "mr", "mr.", "mrs", "mrs.", "ms", "ms.", "prof", "prof.",
-              "د", "د.", "م", "م.", "أ", "أ.", "ا.", "دكتور", "دكتوره", "مهندس", "مهندسه", "استاذ", "استاذه",
-              "الدكتور", "الدكتوره", "المهندس", "المهندسه", "الاستاذ", "الاستاذه", "شيخ", "الشيخ")
+HONORIFICS = ("dr", "eng", "engr", "mr", "mrs", "ms", "miss", "mme", "prof", "sheikh", "shaikh", "sheikha", "h.e",
+              "د", "م", "ا", "دكتور", "دكتوره", "مهندس", "مهندسه", "استاذ", "استاذه", "شيخ", "شيخه", "السيد",
+              "السيده", "الدكتور", "الدكتوره", "المهندس", "المهندسه", "الاستاذ", "الاستاذه", "الشيخ", "الشيخه")
+NOT_A_PERSON = ("team", "sales", "info", "hr", "department", "admin", "office", "manager", "support", "قسم", "فريق",
+                "اداره", "المبيعات")
+CREDENTIALS = ("phd", "ph.d", "ph.d.", "mba", "md", "cpa", "pmp", "msc", "bsc", "jr", "jr.", "sr", "ii", "iii")
 GENERIC_MAILBOXES = ("info", "sales", "contact", "hello", "admin", "support", "hr", "careers", "jobs",
                      "marketing", "office", "team", "enquiries", "inquiries", "mail", "help", "service",
                      "customerservice", "cs", "pr", "media", "billing", "accounts", "noreply", "no-reply")
-COMPANY_SUFFIXES = ("llc", "ltd", "inc", "co", "corp", "company", "group", "holding", "holdings", "plc",
-                    "gmbh", "sa", "fz", "fzco", "fze", "wll", "شركه", "مجموعه", "موسسه", "القابضه",
-                    "المحدوده", "ذ", "م", "ش")
+COMPANY_SUFFIXES = ("llc", "ltd", "limited", "inc", "incorporated", "co", "corp", "corporation", "company", "group",
+                    "holding", "holdings", "plc", "gmbh", "sa", "sae", "fz", "fzco", "fze", "fzllc", "wll", "spc",
+                    "bsc", "psc", "pjsc", "jsc", "saog", "saoc", "est", "establishment", "شركه", "مجموعه",
+                    "موسسه", "القابضه", "المحدوده", "ذ", "م", "ش", "ذمم", "شمم", "شذمم")
 
+ANGLES = ("funding", "hiring", "expansion", "product_launch", "leadership_change", "tech_change", "event",
+          "public_statement", "inbound", "other_signal", "role_problem", "relationship", "permission")
+# what a lead list may call the same thing
+ANGLE_NAMES = {"new_leader": "leadership_change", "leadership": "leadership_change", "new_hire": "leadership_change",
+               "launch": "product_launch", "new_product": "product_launch", "new_market": "expansion",
+               "job_post": "hiring", "jobs": "hiring", "investment": "funding", "technology": "tech_change"}
 ANGLE_MARKS = (
     ("inbound", ("inbound", "requested", "signed up", "downloaded", "filled", "visited our", "طلب", "سجل", "حمل")),
-    ("funding", ("funding", "raised", "series ", "seed", "investment", "round", "تمويل", "جوله", "استثمار")),
-    ("leadership_change", ("appointed", "joined as", "new ceo", "new cmo", "new head", "new vp", "promoted",
-                           "named ", "عين", "تعيين", "انضم", "تولي", "رئيس جديد", "مدير جديد")),
-    ("hiring", ("hiring", "job post", "vacancy", "vacancies", "open role", "recruit", "career", "وظيف", "توظيف",
-                "يعين", "مطلوب", "شواغر")),
-    ("expansion", ("expand", "new branch", "new office", "opened", "launch", "entering", "new market",
-                   "توسع", "فرع جديد", "افتتاح", "افتتح", "اطلاق", "اطلق", "سوق جديد", "دخول")),
-    ("tech_change", ("migrat", "switched to", "adopt", "implemented", "new crm", "tech stack", "integration",
-                     "نظام جديد", "تحول رقمي", "انتقل", "ترحيل")),
-    ("event", ("exhibit", "conference", "summit", "expo", "speaking", "booth", "معرض", "موتمر", "قمه")),
-    ("public_statement", ("said", "posted", "interview", "announced", "wrote", "podcast", "صرح", "قال",
-                          "كتب", "اعلن", "مقابله", "بودكاست")),
+    ("funding", ("funding", "raised", "raises", "series", "seed", "investment", "invested", "تمويل", "جوله",
+                 "استثمار", "pre-seed")),
+    ("leadership_change", ("appointed", "appoints", "joined as", "new ceo", "new cmo", "new head", "new vp",
+                           "promoted", "named", "عين", "تعيين", "انضم", "تولي", "رئيس جديد", "مدير جديد")),
+    ("product_launch", ("launched", "launches", "launch of", "unveiled", "unveils", "new product", "اطلاق", "اطلق",
+                        "اطلقت", "منتج جديد", "منصه جديده")),
+    ("hiring", ("hiring", "job post", "job posts", "vacancy", "vacancies", "open role", "open roles", "recruiting",
+                "careers", "وظيفه", "وظايف", "توظيف", "شواغر")),
+    ("expansion", ("expand", "expands", "expanding", "expanded", "expansion", "new branch", "new office", "opened",
+                   "opens", "entering", "new market", "headquarters", "توسع", "التوسع", "توسعه", "فرع جديد",
+                   "افتتاح", "افتتح", "افتتحت", "سوق جديد", "دخول", "المقر", "مقر")),
+    ("tech_change", ("migrated", "migrating", "migration", "switched to", "adopted", "implemented", "new crm",
+                     "tech stack", "integration", "نظام جديد", "تحول رقمي", "ترحيل")),
+    ("event", ("exhibiting", "exhibition", "conference", "summit", "expo", "speaking", "booth", "معرض", "موتمر",
+               "قمه")),
 )
+STATEMENT_MARKS = ("said", "posted", "interview", "announced", "wrote", "podcast", "صرح", "قال", "كتب", "اعلن",
+                   "اعلنت", "مقابله", "بودكاست")
 
+# Anything in brackets, braces or merge-tag marks: a real message has none of them.
 PLACEHOLDER_RE = re.compile(
-    r"\{\{.*?\}\}|\{[A-Za-z_ ]{2,30}\}|\[(?:name|first ?name|company|title|industry|signal|x+|insert[^\]]*|"
-    r"اسم[^\]]*|الاسم|الشركه|الشركة)\]|<(?:name|first_?name|company)>|\bXXX+\b|\bTBD\b|\bLorem\b",
+    r"\{\{.*?\}\}|\$?\{[^{}\n]{1,40}\}|\[[^\[\]\n]{1,60}\]|<[^\W\d_][^<>\n@/]{1,40}>|%[A-Za-z]+_?[A-Za-z]*%|"
+    r"\*\|.{1,40}?\|\*|\$(?:first|last|full)?_?name\b|_{3,}|\bXXX+\b|\bTBD\b|(?-i:\bTODO\b)|\bLorem\b|"
+    r"(?-i:\bFIRST_?NAME\b)|\binsert (?:your |the )?(?:name|company|title|link|date)\b|"
+    r"\((?:first ?name|name|company|your name|الاسم|اسمك|اسم العميل|اسم الشركة)\)|(?<!\w)فلان(?!\w)",
     re.IGNORECASE)
 URL_RE = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
 SHORTENERS = ("bit.ly", "tinyurl.com", "t.co/", "goo.gl", "rb.gy", "cutt.ly", "ow.ly", "is.gd", "lnkd.in")
-EMOJI_RE = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F]")
+EMOJI_RE = re.compile("[\U0001F1E6-\U0001F1FF]{2}|"
+                      "[\U0001F000-\U0001F3FA\U0001F400-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF]"
+                      "(?:[\U0001F3FB-\U0001F3FF\uFE0F]*\u200D[\U0001F000-\U0001FAFF\u2600-\u27BF])*")
+EMAIL_RE = re.compile(r"[^@\s<>;,]+@[^@\s<>;,]+\.[^@\s<>;,.]{2,}")
 NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)*")
 ARABIC_LETTER_RE = re.compile(r"[\u0621-\u064A\u066E-\u06D3]")
 LATIN_LETTER_RE = re.compile(r"[A-Za-z]")
 ARABIC_TOKEN_RE = re.compile(r"[\u0621-\u064A]+")
 
-BANNED = ("guarantee", "risk-free", "risk free", "act now", "limited time", "last chance", "once in a lifetime",
-          "click here", "double your", "triple your", "no obligation", "100% ", "buy now", "winner",
-          "مضمون", "ضمان 100", "فرصه لا تعوض", "لفتره محدوده", "اخر فرصه", "اضغط هنا", "ضاعف مبيعاتك",
-          "ضاعف ارباحك", "بدون اي مخاطره", "عرض لا يفوت")
+# Searched in folded text (lower case, plain Arabic letters, straight quotes and hyphens).
+# Each is a regular expression; \\b is avoided next to Arabic, where a prefix letter may be attached.
+BANNED = (r"(?<!no )(?<!not )(?<!can't )(?<!cannot )\bguarantee[sd]?\b", r"\brisk[- ]free\b", r"\bact (?:now|fast)\b",
+          r"\blimited[- ]time (?:offer|only|deal|price|discount)", r"\bfor a limited time\b", r"\blast chance\b",
+          r"\bonce in a lifetime\b", r"\bclick here\b", r"\b(?:doubles?|triples?|10x) your\b", r"\bno obligation\b",
+          r"(?<!not )\b100 ?(?:%|percent)", r"\bbuy now\b", r"\bdon't miss out\b", r"\boffer ends\b",
+          r"(?:نتيجه|نتايج|النتيجه|النتايج|عايد|ارباح|مبيعات|نجاح)\w* (?:\w+ )?مضمون", r"مضمونه? (?:100|ميه)",
+          r"(?<!\w)(?:و|ب|ه|س|بن|هن)?نضمن(?!\w)", r"(?<!\w)(?:و|ب|ه|س)?نضمن(?:لك|لكم)(?!\w)",
+          r"(?<!\w)ب?ضمان (?:100|كامل)", r"لا تعوض", r"لفتره محدوده", r"اخر فرصه", r"فرصه ذهبيه", r"لا تفوت",
+          r"اضغط (?:هنا|علي الرابط)", r"ضاعف\w* (?:مبيعات|ارباح)", r"بدون (?:اي )?مخاطره", r"عرض حصري")
+SELF_PRAISE = (r"\b(?:leading|premier|top) (?:provider|company|platform|agency)\b", r"\bbest[- ]in[- ]class\b",
+               r"\bworld[- ]class\b", r"\binnovative solutions?\b", r"\bcutting[- ]edge\b", r"\brevolutionary\b",
+               r"\bthe best (?:\w+ )?(?:in the|on the) (?:market|region|world)\b", r"(?:^|\s)#1\b", r"\bnumber one\b",
+               r"(?:شركه|منصه|وكاله|موسسه) رايده", r"الشركه الرايده", r"حلول (?:متكامله|مبتكره)",
+               r"(?:الافضل|افضل \w+|الاول|الاولي) في (?:السوق|المجال|المملكه|المنطقه|مصر|الخليج|العالم)")
 CLICHES = ("hope this email finds you well", "hope this message finds you well", "hope you're doing well",
            "hope you are doing well", "i hope you are well", "i hope all is well", "i wanted to reach out",
            "just reaching out", "i am reaching out", "i'm reaching out", "i came across your profile",
@@ -164,17 +224,39 @@ CLICHES = ("hope this email finds you well", "hope this message finds you well",
            "اتمني ان تكون بخير", "اتمني ان تكونوا بخير", "ارجو ان تكون بخير", "اتمني ان تصلك رسالتي",
            "اتمني ان تجدك رسالتي", "اسمح لي ان اعرفك بنفسي", "اسمحلي اعرفك بنفسي", "اود ان اعرفكم بنفسي",
            "الي من يهمه الامر")
-PRIOR_CONTACT = ("as discussed", "as we discussed", "following up", "follow up on", "following our",
-                 "per our conversation", "great meeting you", "nice meeting you", "as promised",
-                 "circling back", "when we spoke", "our last call", "our call", "thanks for your time",
-                 "زي ما اتفقنا", "كما اتفقنا", "حسب اتفاقنا", "بناء علي حديثنا", "بناء علي مكالمتنا",
-                 "بناء علي اجتماعنا", "متابعه لحديثنا", "متابعه لمكالمتنا", "استكمالا لحديثنا",
-                 "تشرفت بلقائك", "سعدت بلقائك", "زي ما وعدتك", "كما وعدتك", "في مكالمتنا", "في اجتماعنا")
-RECENCY = ("recently", "earlier this month", "just announced", "just raised", "just launched", "just joined",
-           "just opened", "موخرا", "حديثا")
-RECENCY_DAYS = ("last week", "this week", "yesterday", "days ago", "the other day",
-                "قبل ايام", "من كام يوم", "الاسبوع الماضي", "الاسبوع اللي فات", "هذا الاسبوع",
-                "الاسبوع ده", "امس", "امبارح", "من يومين", "قبل يومين")
+_TALK = r"(?:call|chat|meeting|conversation|discussion|e-?mail|note|message)"
+_TALK_AR = r"(?:اتفاقنا|كلامنا|حديثنا|مكالمتنا|اجتماعنا|لقاينا|مقابلتنا|محادثتنا)"
+PRIOR_CONTACT = (
+    r"\bas (?:we )?(?:discussed|agreed|spoke about|talked about)\b", r"\bas promised\b",
+    r"\bas i (?:mentioned|said|promised)\b", r"\bper our " + _TALK, r"\bper our \w+ " + _TALK,
+    r"\bfollow(?:ing)?[- ]up (?:on|to|from|with) (?:my|our) ", r"\bfollowing our ",
+    r"(?:^|[.!?\n:,] ?)(?:i'?m |i am |just |quick(?:ly)? )*(?:following up|circling back|checking back)\b",
+    r"\bcircling back\b", r"(?<!be )\b(?:great|good|nice|lovely) (?:meeting|speaking|talking|chatting|to meet|"
+    r"to speak|to talk) (?:to |with )?you\b", r"\bthanks (?:again )?for (?:the|our) (?:\w+ )?" + _TALK,
+    r"\bthanks (?:again )?for your time (?:yesterday|today|earlier|last|on)\b",
+    r"\b(?:when|last time) we (?:spoke|talked|met|chatted)\b", r"\b(?:our|my) (?:last|recent|previous|earlier) " + _TALK,
+    r"\bafter our " + _TALK, r"\breconnecting\b", r"\bin reply to your\b",
+    r"(?<!\w)(?:زي|مثل|حسب|كما|مثلما) ?(?:ما )?(?:اتفقنا|اتكلمنا|تكلمنا|تحدثنا|وعدتك|وعدتكم|قلتلك|قلت لك|ذكرت لك)",
+    r"(?<!\w)(?:حسب|بناء علي|بخصوص|بعد|في|من) " + _TALK_AR, r"(?:متابعه|استكمالا|تكمله) ل" + _TALK_AR,
+    r"(?:تشرفت|اتشرفت|سعدت|سررت) ب(?:لقايك|معرفتك|مقابلتك|الحديث معك|التحدث معك|الكلام معك)",
+    r"شكرا علي وقتك (?:امس|امبارح|في)", r"رسال(?:تي|تك) السابقه", r"ردا علي رسالتك")
+# (longest age in days the words are true for, the words); "" means never true of an undated or stale signal
+RECENCY = (
+    (14, (r"last week", r"this week", r"this past week", r"yesterday", r"this morning", r"days ago", r"the other day",
+          r"a week ago", r"قبل ايام", r"قبل كم يوم", r"من كام يوم", r"من كم يوم", r"الاسبوع الماضي",
+          r"الاسبوع اللي فات", r"هذا الاسبوع", r"هالاسبوع", r"الاسبوع ده", r"قبل اسبوع", r"من اسبوع", r"امس",
+          r"امبارح", r"البارحه", r"من يومين", r"قبل يومين", r"في الايام الماضيه", r"هالايام")),
+    (31, (r"weeks ago", r"this month", r"earlier this month", r"قبل اسبوعين", r"من اسبوعين", r"هذا الشهر",
+          r"الشهر ده")),
+    (62, (r"last month", r"a month ago", r"الشهر الماضي", r"الشهر اللي فات", r"قبل شهر", r"من شهر")),
+    (None, (r"recently", r"lately", r"just (?:announced|raised|launched|joined|opened|hired|closed|moved|appointed)",
+            r"newly (?:appointed|opened|launched)", r"موخرا", r"حديثا", r"للتو", r"تو(?:ك|كم)", r"من قريب",
+            r"قبل فتره قصيره")),
+)
+NUMBER_WORDS = (r"\b(?:by|in) half\b", r"\b(?:doubled?|tripled?|tenfold)\b", r"\b(?:two|three|four|five|ten) times\b",
+                r"\btwice as\b", r"\b(?:ten|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred) percent\b",
+                r"(?<!\w)(?:ل|ب)?(?:النصف|النص|الضعف|الثلث|التلت)(?!\w)", r"(?<!\w)(?:ضعفين|اضعاف)(?!\w)",
+                r"(?:عشره|عشرين|تلاتين|ثلاثين|اربعين|خمسين|ستين|سبعين|تمانين|ثمانين|تسعين|ميه) (?:في|ب) ?ال(?:ميه|مايه)")
 FLAG_NOTES = {
     "consent_market": "this country's law asks for consent before marketing messages: read references/compliance.md",
     "name_script_differs": "the name is in another script in the lead list: check how it is spelled in the message",
@@ -188,20 +270,28 @@ FLAG_NOTES = {
 GENERIC_SUBJECTS = ("quick question", "hello", "hi", "introduction", "intro", "partnership", "collaboration",
                     "business opportunity", "opportunity", "touching base", "checking in", "proposal",
                     "تعاون", "فرصه تعاون", "فرصه", "عرض", "عرض خاص", "مرحبا", "تعارف", "شراكه", "استفسار")
-OPTOUT_MARKS = ("unsubscribe", "opt out", "opt-out", "won't write again", "will not write again",
-                "won't follow up", "not relevant", "no longer wish", "remove you", "stop hearing",
-                "tell me and i", "let me know and i", "say the word",
-                "الغاء الاشتراك", "لو مش مناسب", "لو الموضوع مش", "اذا لم يكن", "ان لم يكن", "اذا ما كان",
-                "مش هبعتلك", "مش هراسلك", "لن اراسلك", "لن اتواصل", "ما راح ازعجك", "ما راح اراسلك",
-                "بلغني و", "قولي و", "قل لي و", "عدم التواصل", "ايقاف الرسائل")
+OPTOUT_MARKS = (
+    r"\bunsubscribe\b", r"\bopt(?:ing)?[- ]?out\b",
+    r"\b(?:won't|will not|i'll stop|never) (?:write|e-?mail|contact|message|follow up|reach out|bother|hear)",
+    r"\bstop (?:writing|e-?mailing|messaging)\b", r"\bleave (?:you alone|it there)\b", r"\bi'll (?:drop|close|leave) ",
+    r"\brather not hear\b", r"\breply (?:with )?(?:no|stop)\b", r"\bno worries if not\b",
+    r"\bfeel free to ignore\b", r"\bone word(?: back)? and i\b",
+    r"لن (?:اراسل|اكرر|اتواصل|اكتب|ازعج)", r"ما راح (?:اراسل|ازعج|اكرر|اتواصل|اكتب)",
+    r"مش ه(?:راسل|بعت|كتب|زعج|كلم|كرر|تواصل)", r"الغاء الاشتراك", r"عدم التواصل", r"ايقاف الرسايل",
+    r"(?:لو|اذا|وان|ان) .{0,40}?(?:مناسب|يناسب|يهم|مهتم|حابب|تبي|تبغي|ودك|عايز|ترغب|محله).{0,40}?"
+    r"(?:بلغ|قول|قل |خبر|عرف|رد |رد علي|اكتب|وهقف|وانسحب|هوقف|نوقف)")
 SELF_FIRST = ("i ", "i'm ", "i am ", "we ", "we're ", "my ", "our ", "انا ", "نحن ", "احنا ", "شركتنا ",
               "معك ", "معاك ", "اسمي ")
 GREETING_LINE = ("hi", "hello", "dear", "hey", "good morning", "good afternoon", "السلام عليكم", "مرحبا",
                  "اهلا", "هلا", "صباح الخير", "مساء الخير", "تحيه طيبه", "استاذ", "م.", "د.", "عزيزي")
 
-EG_MARKERS = {"عايز", "عاوز", "عايزين", "عاوزين", "عايزه", "دلوقتي", "ازاي", "كده", "ده", "دي", "دول",
+EG_MARKERS = {"عايز", "عاوز", "عايزين", "عاوزين", "عايزه", "دلوقتي", "ازاي", "كده", "ده", "دي",
               "بتاع", "بتاعت", "بتاعه", "بتاعك", "بتاعتك", "بتوع", "اوي", "ايه", "فين", "امتي", "برضه",
-              "برضو", "حضرتك", "النهارده", "علشان", "اهو", "اهي", "لسه", "بقي", "خالص"}
+              "برضو", "حضرتك", "النهارده", "علشان", "لسه"}
+# also said in the west of Saudi Arabia, so they are not a mistake in a Saudi message
+HIJAZI_TOO = {"فين", "لسه", "برضو", "برضه", "ايه"}
+# ordinary words of formal Arabic that happen to look like dialect
+MSA_TOO = {"ايه", "زين", "ودي", "طال", "مشكور", "مشكورين", "يعطيك", "يعطيكم", "ابشر", "حياك", "حياكم"}
 GULF_MARKERS = {"وش", "ايش", "ابغي", "ابغا", "نبغي", "تبغي", "تبغون", "يبغي", "الحين", "وايد", "شلون",
                 "شلونك", "زين", "ودي", "ودنا", "حياك", "حياكم", "تكفي", "عساك", "عساكم", "ابشر", "دحين",
                 "مشكور", "مشكورين", "هالشي", "يعطيك", "يعطيكم", "طال", "اشوفك"}
@@ -235,14 +325,38 @@ _FOLD = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ى": "ي
                        "ـ": "", "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6",
                        "٧": "7", "٨": "8", "٩": "9", "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4",
                        "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9", "٪": "%", "’": "'", "‘": "'",
-                       "“": '"', "”": '"', "؟": "?", "،": ","})
+                       "“": '"', "”": '"', "؟": "?", "،": ",", "؛": ";", "٫": ".", "٬": ",",
+                       "\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": "-"})
 _TASHKEEL = re.compile(r"[\u064B-\u0652\u0670\u0640]")
+_INVISIBLE = re.compile("[\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]")
+
+
+def visible(text):
+    """The text without the characters nobody can see, which hide a word from a search."""
+    return _INVISIBLE.sub("", str(text or ""))
 
 
 def fold(text):
     """Lower-case, Arabic letters and digits normalised, spaces collapsed: for comparing, never for output."""
-    text = _TASHKEEL.sub("", str(text or "")).translate(_FOLD).lower()
+    text = unicodedata.normalize("NFC", _TASHKEEL.sub("", visible(text)))
+    if re.search("[\uFB50-\uFDFF\uFE70-\uFEFC\uFF01-\uFF5E]", text):
+        text = unicodedata.normalize("NFKC", text)
+    text = text.translate(_FOLD).lower()
     return re.sub(r"\s+", " ", text).strip()
+
+
+def undot(text):
+    """L.L.C. -> LLC, K.S.A. -> KSA."""
+    return re.sub(r"(?<![\w.])(?:\w\.){2,}\w?(?!\w)", lambda m: m.group(0).replace(".", ""), text)
+
+
+def search_any(patterns, text):
+    """The first of these expressions found in the text, as the words that were found."""
+    for pattern in patterns:
+        hit = re.search(pattern, text)
+        if hit:
+            return hit.group(0).strip(" .,:!?\n") or hit.group(0)
+    return ""
 
 
 def key_of(text):
@@ -268,23 +382,138 @@ def as_bool(value):
 def as_int(value, default):
     try:
         return int(float(str(value).strip()))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return default
 
 
+def codes_of(value):
+    return [str(c).strip().upper() for c in as_list(value)]
+
+
+ARABIC_MONTHS = {"يناير": "jan", "فبراير": "feb", "مارس": "mar", "ابريل": "apr", "مايو": "may", "يونيو": "jun",
+                 "يوليو": "jul", "اغسطس": "aug", "سبتمبر": "sep", "اكتوبر": "oct", "نوفمبر": "nov", "ديسمبر": "dec"}
+MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+
+
 def parse_date(text):
-    text = str(text or "").strip()[:10]
-    for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%d/%m/%Y", "%d-%m-%Y"):
-        try:
-            return dt.datetime.strptime(text, fmt).date()
-        except ValueError:
-            continue
+    """A date, however a CRM or a spreadsheet wrote it. 02/03/2026 is read day first."""
+    text = fold(text)
+    if not text:
+        return None
+    for arabic, latin in ARABIC_MONTHS.items():
+        text = text.replace(arabic, latin)
+    try:
+        hit = re.match(r"(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)", text)
+        if hit:
+            return dt.date(int(hit.group(1)), int(hit.group(2)), int(hit.group(3)))
+        hit = re.fullmatch(r"(\d{4})(\d{2})(\d{2})", text)
+        if hit:
+            return dt.date(int(hit.group(1)), int(hit.group(2)), int(hit.group(3)))
+        hit = re.match(r"(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})(?!\d)", text)
+        if hit:
+            day, month, year = (int(x) for x in hit.groups())
+            if month > 12 >= day:
+                day, month = month, day
+            return dt.date(year + 2000 if year < 100 else year, month, day)
+        hit = re.match(r"(\d{1,2})(?:st|nd|rd|th)?[ -]([a-z]{3})[a-z]*\.?[ ,-]+(\d{4}|\d{2})(?!\d)", text)
+        if hit and hit.group(2) in MONTHS:
+            year = int(hit.group(3))
+            return dt.date(year + 2000 if year < 100 else year, MONTHS.index(hit.group(2)) + 1, int(hit.group(1)))
+        hit = re.match(r"([a-z]{3})[a-z]*\.? (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})(?!\d)", text)
+        if hit and hit.group(1) in MONTHS:
+            return dt.date(int(hit.group(3)), MONTHS.index(hit.group(1)) + 1, int(hit.group(2)))
+        if re.fullmatch(r"\d{5}(?:\.\d+)?", text) and 36000 < float(text) < 60000:
+            return dt.date(1899, 12, 30) + dt.timedelta(days=int(float(text)))   # a spreadsheet's day number
+    except ValueError:
+        return None
     return None
 
 
+def log_date(text, today):
+    """A date in the log, which a spreadsheet may have rewritten month first: 3/10/2026 for 10 March.
+    The log holds no future dates, so a future one was meant the other way round."""
+    when = parse_date(text)
+    if when and when > today and when.day <= 12:
+        other = dt.date(when.year, when.day, when.month)
+        return other if other <= today else when
+    return when
+
+
+def clean_source(text):
+    """A link (https:// added when the list left it out) or tool:<name>. Anything else is not a source."""
+    text = visible(text).strip()
+    hit = re.match(r"tool:\s*(\S+)", text, re.IGNORECASE)
+    if hit:
+        return "tool:" + hit.group(1)
+    if re.match(r"https?://[^\s/]+\.[^\s/]+", text, re.IGNORECASE):
+        return text
+    if re.fullmatch(r"(?:www\.)?[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}(?:/\S+)", text) or re.fullmatch(
+            r"www\.[\w-]+(?:\.[\w-]+)+/?", text):
+        return "https://" + text
+    return ""
+
+
 def is_source(text):
-    text = str(text or "").strip().lower()
-    return bool(re.match(r"https?://[^\s/]+\.[^\s/]+", text) or re.match(r"tool:\S+", text))
+    return bool(clean_source(text))
+
+
+def emails_in(text):
+    """Every address in a cell: '<a@x.test>', 'mailto:a@x.test' and 'Name <a@x.test>; b@x.test' all count."""
+    text = re.sub(r"mailto:", " ", visible(text), flags=re.IGNORECASE)
+    return [m.group(0).strip(".'\"()") for m in EMAIL_RE.finditer(text.split("?")[0])]
+
+
+def clean_email(text):
+    found = emails_in(text)
+    return found[0] if found else visible(text).strip()
+
+
+def email_key(email):
+    """The mailbox behind an address, so a+news@x.test is a@x.test on a do-not-contact list."""
+    email = fold(email)
+    if email.count("@") != 1:
+        return email
+    local, domain = email.split("@")
+    local = local.split("+")[0] or local
+    if domain in ("gmail.com", "googlemail.com"):
+        local, domain = local.replace(".", ""), "gmail.com"
+    return f"{local}@{domain}"
+
+
+def clean_phone(text, code=""):
+    """An international number (+966501234567), or "" when it cannot be told what the number is."""
+    text = re.sub(r"^\W*tel:", "", fold(text))
+    if not text or re.search(r"\d(?:\.\d+)?e\+?\d", text):   # 9.66E+11: a spreadsheet has already lost the digits
+        return ""
+    text = re.split(r"[/;,|\n]|\b(?:or|ext|x)\b|تحويله", re.sub(r"\.0$", "", text))[0].replace("(0)", "")
+    if re.search(r"[^\W\d_]", text):
+        return ""
+    international = re.match(r"[\s('=]*\+", text) is not None
+    digits = re.sub(r"\D", "", text)
+    if digits.startswith("00"):
+        digits, international = digits[2:], True
+    own = CALLING_CODES.get(code, "")
+    if international:
+        for calling in sorted(set(CALLING_CODES.values()), key=len, reverse=True):
+            if digits.startswith(calling + "0"):
+                digits = calling + digits[len(calling) + 1:]
+                break
+            if digits.startswith(calling):
+                break
+    elif own and digits.startswith(own) and len(digits) >= len(own) + 8:
+        pass
+    elif own and digits.startswith("0"):
+        digits = own + digits[1:]
+    elif own and 8 <= len(digits) <= 10:
+        digits = own + digits
+    elif digits.startswith("0") or len(digits) < 11:
+        return ""
+    return "+" + digits if 10 <= len(digits) <= 15 else ""
+
+
+def phone_key(text):
+    digits = re.sub(r"\D", "", fold(text))
+    return digits[-9:] if len(digits) >= 8 else ""
 
 
 def script_of(text):
@@ -296,18 +525,99 @@ def script_of(text):
 
 
 def arabic_share(text):
+    text = re.sub(r"\S+@\S+", " ", URL_RE.sub(" ", text or ""))
     arabic = len(ARABIC_LETTER_RE.findall(text or ""))
     latin = len(LATIN_LETTER_RE.findall(text or ""))
     return arabic / (arabic + latin) if arabic + latin else 0.0
 
 
 def numbers_in(text):
-    return {re.sub(r"[.,]", "", n) for n in NUMBER_RE.findall(fold(text))}
+    """The figures in a text as (value, kind); kind is "%", "x" (times), "min" or "".
+
+    Figures that are part of a name (B2B, 3PL, Q2, COVID-19, 24/7, Vision 2030, 1st) are not claims
+    and are left out."""
+    text = fold(text)
+    text = re.sub(r"\b24/7\b|\b\d{1,2}:\d{2}\b|\b(?:office|microsoft) 365\b|\bvision 2030\b|رويه (?:المملكه )?2030", " ", text)
+    out = set()
+    for hit in NUMBER_RE.finditer(text):
+        before, after = text[:hit.start()], text[hit.end():]
+        if re.search(r"[a-z]$", before) and not re.search(r"(?:usd|sar|aed|egp|kwd|qar|bhd|omr|jod|eur|gbp)$", before):
+            continue
+        if re.search(r"[a-z]{3,}-$", before) or re.match(r"(?:pl|g|d|fa|st|nd|rd|th)\b", after):
+            continue
+        kind = ("%" if re.match(r" ?(?:%|percent\b|(?:في|ب) ?ال(?:ميه|مايه))", after) else
+                "x" if re.match(r" ?(?:x\b|times\b|اضعاف|مرات|ضعف)", after) else
+                "min" if re.match(r"[ -]?(?:min|دقيق|دقايق)", after) else "")
+        raw = hit.group(0)
+        if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?", raw):
+            parts = [raw.replace(",", "")]
+        elif len(re.findall(r"[.,]", raw)) > 1:
+            parts = re.split(r"[.,]", raw)
+        else:
+            parts = [raw.replace(",", ".")]
+        for part in parts:
+            whole, _, rest = part.partition(".")
+            rest = rest.rstrip("0")
+            out.add(((whole.lstrip("0") or "0") + ("." + rest if rest else ""), kind))
+    return out
+
+
+def without_date(text, when):
+    """The text without this one date, so that its day is not read as a figure, and "15 January" in a
+    fact does not vouch for "15 clients"."""
+    month = MONTHS[when.month - 1]
+    names = [month + "[a-z]*"] + [re.escape(a) for a, latin in ARABIC_MONTHS.items() if latin == month]
+    name = "(?:" + "|".join(names) + ")"
+    return re.sub(rf"(?<!\d){when.day}(?:st|nd|rd|th)?(?: of)? {name}|{name}\.? {when.day}(?:st|nd|rd|th)?(?!\d)"
+                  rf"|(?<!\d)0?{when.day}/0?{when.month}(?!\d)", " ", fold(text))
+
+
+def grounded_in(number, facts):
+    """A percentage or a multiple needs a fact that says the same percentage or multiple."""
+    value, kind = number
+    if kind in ("%", "x"):
+        return number in facts
+    return any(value == v and (k != "min" or kind == "min") for v, k in facts)
+
+
+def words_of(name):
+    return [w for w in re.split(r"[^\w]+", undot(fold(name))) if w]
 
 
 def core_company(name):
-    words = [w for w in re.split(r"[^\w]+", fold(name)) if w and w not in COMPANY_SUFFIXES]
-    return " ".join(words)
+    """The part of a company's name that tells it apart: no LLC, Ltd, شركة, المحدودة."""
+    words = words_of(name)
+    core = [w for w in words if w not in COMPANY_SUFFIXES]
+    if len(core) > 1 and core[0] == "the":
+        core = core[1:]
+    return " ".join(core or words)
+
+
+def account_key(name):
+    """core_company without a country at the end, so "Zad Foods KSA" is the client "Zad Foods"."""
+    words = core_company(name).split()
+    places = {w for names in COUNTRIES.values() for w in names if " " not in w}
+    while len(words) > 1 and words[-1] in places:
+        words.pop()
+    return "".join(words)
+
+
+def names_company(folded, name):
+    """Whether a folded text names this company, also written as one word or with hyphens."""
+    core = core_company(name)
+    if not core:
+        return False
+    if contains_phrase(folded, core):
+        return True
+    joined = core.replace(" ", "")
+    return " " in core and len(joined) >= 7 and re.search(
+        r"(?<!\w)" + r"[\s_-]*".join(re.escape(w) for w in core.split()) + r"(?!\w)", folded) is not None
+
+
+def is_common_word(core):
+    places = {w for table in (COUNTRIES, CITIES) for names in table.values() for w in names}
+    return core in places or core in ("gulf", "global", "arab", "smart", "future", "first", "east", "middle east",
+                                      "الخليج", "المستقبل", "العربيه", "العالميه", "الاول")
 
 
 def contains_phrase(haystack, phrase):
@@ -322,8 +632,15 @@ def contains_phrase(haystack, phrase):
 def read_text(path):
     with open(path, "rb") as fh:
         raw = fh.read()
+    if raw[:4] in (b"PK\x03\x04", b"\xd0\xcf\x11\xe0"):
+        raise Fail(f"{os.path.basename(path)} is an Excel or zip file. Save it as CSV (UTF-8) and use that")
     if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
         return raw.decode("utf-16")
+    if len(raw) > 3 and raw[1:40:2].count(0) > len(raw[1:40:2]) / 3:
+        return raw.decode("utf-16-le", "replace")
+    if raw[:2000].count(0) > 20:
+        raise Fail(f"{os.path.basename(path)} is not a text file. Save the list as CSV (UTF-8)")
+    raw = raw.replace(b"\x00", b"")
     for enc in ("utf-8-sig", "cp1256", "latin-1"):
         try:
             return raw.decode(enc)
@@ -347,9 +664,20 @@ def write_file(path, text, bom=False):
         raise
 
 
+def csv_text(path):
+    """The file's text with one kind of line ending, and without the 'sep=;' line Excel adds."""
+    text = read_text(path).replace("\r\n", "\n").replace("\r", "\n")
+    return re.sub(r"^\s*sep=.\n", "", text).lstrip("\n")
+
+
 def csv_delimiter(text):
-    first = text.split("\n", 1)[0]
-    return max((",", ";", "\t"), key=lambda d: (first.count(d), d == ","))
+    first = re.sub(r'"[^"]*"', "", text.split("\n", 1)[0])
+    return max((",", ";", "\t", "|"), key=lambda d: (first.count(d), d == ","))
+
+
+def column_names(header, known_names):
+    lookup = {key_of(a): canon for canon, names in ALIASES.items() for a in names} if known_names else {}
+    return [lookup.get(key_of(h), key_of(h)) for h in header]
 
 
 def read_csv(path, lead_columns=False):
@@ -357,23 +685,26 @@ def read_csv(path, lead_columns=False):
     (Company Name, الشركة, Job Title ...) are read as the names this script uses."""
     if not os.path.exists(path):
         return []
-    text = read_text(path)
+    text = csv_text(path)
     if not text.strip():
         return []
-    reader = csv.reader(io.StringIO(text), delimiter=csv_delimiter(text))
-    rows = [r for r in reader]
+    rows = [r for r in csv.reader(io.StringIO(text), delimiter=csv_delimiter(text))]
+    while rows and not any(c.strip() for c in rows[0]):
+        rows.pop(0)
     if not rows:
         return []
-    lookup = {key_of(a): canon for canon, names in ALIASES.items() for a in names} if lead_columns else {}
-    header = [lookup.get(key_of(h), key_of(h)) for h in rows[0]]
+    header = column_names(rows[0], lead_columns)
+    exact = [key_of(h) for h in rows[0]]
+    # two columns may mean the same thing (Phone and Mobile): the exact name first, then the first one filled
+    order = sorted(range(len(header)), key=lambda i: header[i] != exact[i])
     out = []
     for row in rows[1:]:
         if not any(str(c).strip() for c in row):
             continue
-        item = {}
-        for i, name in enumerate(header):
-            if name and name not in item:
-                item[name] = unsafe_cell(row[i].strip()) if i < len(row) else ""
+        item = {name: "" for name in header if name}
+        for i in order:
+            if header[i] and i < len(row) and not item[header[i]]:
+                item[header[i]] = unsafe_cell(row[i].strip())
         out.append(item)
     return out
 
@@ -398,18 +729,29 @@ def write_csv(path, header, rows, bom=False):
 
 
 def append_csv(path, header, rows):
-    """Add rows to the end of a file without rewriting the rows already in it."""
+    """Add rows to the end of a file without rewriting the rows already in it. A column the file
+    does not have is added at the end when a new row has something to put in it."""
     if not os.path.exists(path) or not read_text(path).strip():
         write_csv(path, header, rows)
         return
-    text = read_text(path)
+    text = csv_text(path)
     delimiter = csv_delimiter(text)
-    own = [key_of(h) for h in next(csv.reader(io.StringIO(text), delimiter=delimiter))]
+    own = column_names(next(csv.reader(io.StringIO(text), delimiter=delimiter)), True)
+    own = ["note" if name == "handoff_note" else name for name in own]
+    missing = [name for name in header if name not in own and any(row.get(name) for row in rows)]
+    if missing:
+        old = [r for r in csv.reader(io.StringIO(text), delimiter=delimiter) if any(c.strip() for c in r)]
+        buf = io.StringIO()
+        writer = csv.writer(buf, delimiter=delimiter, lineterminator="\n")
+        writer.writerow(old[0] + missing)
+        for row in old[1:]:
+            writer.writerow(row + [""] * (len(own) + len(missing) - len(row)))
+        text, own = buf.getvalue(), own + missing
     buf = io.StringIO()
     writer = csv.writer(buf, delimiter=delimiter, lineterminator="\n")
     for row in rows:
         writer.writerow([safe_cell(row.get(col, "")) for col in own])
-    write_file(path, text.rstrip("\r\n") + "\n" + buf.getvalue())
+    write_file(path, text.rstrip("\n") + "\n" + buf.getvalue())
 
 
 def read_json(path, what):
@@ -419,6 +761,19 @@ def read_json(path, what):
         return json.loads(read_text(path))
     except ValueError as exc:
         raise Fail(f"{what} is not valid JSON ({exc}): {path}")
+
+
+def read_config(path):
+    data = read_json(path, "outreach-config.json")
+    if not isinstance(data, dict):
+        raise Fail("outreach-config.json must hold one object: { ... }")
+    cfg = deep_merge(default_config(), data)
+    if isinstance(cfg.get("sender"), dict) and isinstance(cfg["sender"].get("email_optout_line"), str):
+        line = cfg["sender"]["email_optout_line"]
+        cfg["sender"]["email_optout_line"] = {"ar" if arabic_share(line) > 0.5 else "en": line}
+    if isinstance(cfg.get("offer"), dict) and isinstance(cfg["offer"].get("cta"), str):
+        cfg["offer"]["cta"] = {"default": cfg["offer"]["cta"]}
+    return cfg
 
 
 def templates_dir():
@@ -491,8 +846,13 @@ def shape_errors(cfg):
             for v in values:
                 if v not in TONES:
                     errors.append(f"tone.{label}.{key} is '{v}', which is not a tone ({', '.join(TONES)})")
-    if not isinstance(cfg.get("proof_points", []), list):
-        errors.append("proof_points must be a list")
+    if not isinstance(cfg.get("proof_points", []), list) or not all(
+            isinstance(p, dict) for p in cfg.get("proof_points", [])):
+        errors.append('proof_points must be a list of objects like {"id": "p1", "text": "..."}')
+    if not isinstance(cfg["sender"].get("email_optout_line") or {}, dict):
+        errors.append('sender.email_optout_line must be an object like {"ar": "...", "en": "..."}')
+    if not isinstance(cfg["offer"].get("cta") or {}, dict):
+        errors.append("offer.cta must be an object")
     return errors
 
 
@@ -500,7 +860,7 @@ def load_config(ws):
     path = os.path.join(ws, "outreach-config.json")
     if not os.path.exists(path):
         raise Fail(f"outreach-config.json not found in {ws}. Run: outreach.py init -w {ws}")
-    cfg = deep_merge(default_config(), read_json(path, "outreach-config.json"))
+    cfg = read_config(path)
     errors = shape_errors(cfg)
     if errors:
         raise Fail("outreach-config.json: " + "; ".join(errors))
@@ -523,26 +883,37 @@ def rep_language(ws, cfg):
 # ---------------------------------------------------------------- leads
 
 def country_code(text):
-    folded = fold(text)
+    raw = visible(text)
+    folded = undot(fold(text))
     if not folded:
         return ""
+    if re.search("عم\u0651ان", raw):      # عمّان the city, not عُمان the country
+        return "JO"
     for code, names in COUNTRIES.items():
         if folded in names:
             return code
-    for code, names in COUNTRIES.items():
-        if any(len(n) > 3 and contains_phrase(folded, n) for n in names):
-            return code
+    parts = [p.strip() for p in re.split(r"[,;/|()-]", folded) if p.strip()]
+    for table in (COUNTRIES, CITIES):
+        for part in reversed(parts):       # "Cairo, Egypt": the country comes last
+            for code, names in table.items():
+                if part in names and (len(part) > 2 or len(parts) == 1 or part in SAFE_TWO_LETTERS):
+                    return code
+    text_only = folded.replace("new england", " ")
+    for table in (COUNTRIES, CITIES):
+        for code, names in table.items():
+            if any(len(n) > 3 and contains_phrase(text_only, n) for n in names):
+                return code
     return folded.upper() if re.fullmatch(r"[a-z]{2}", folded) else ""
 
 
 def email_domain(email):
-    email = str(email or "").strip().lower()
+    email = clean_email(email).lower()
     return email.rsplit("@", 1)[1] if email.count("@") == 1 else ""
 
 
 def clean_domain(text):
-    text = re.sub(r"^https?://", "", str(text or "").strip().lower())
-    return re.sub(r"^www\.", "", text).split("/")[0]
+    text = re.sub(r"^https?://", "", visible(text).strip().lower()).lstrip("@")
+    return re.sub(r"^www\.", "", text).split("/")[0].split(":")[0].strip(". ")
 
 
 def lead_id_for(lead):
@@ -575,6 +946,9 @@ def load_leads(ws, explicit=None):
                   for k, v in item.items()} for item in raw if isinstance(item, dict)]
     else:
         leads = read_csv(path, lead_columns=True)
+    if leads and not {"company", "contact_name", "first_name", "email", "linkedin_url"} & set().union(*leads):
+        raise Fail(f"{os.path.basename(path)} has no column this script knows (company, contact_name, email, "
+                   "linkedin_url ...). Its first row must hold the column names")
     ledger = {r.get("lead_id"): r for r in read_csv(os.path.join(ws, "ledger.csv"), lead_columns=True)
               if r.get("lead_id")}
     outcomes = {}
@@ -586,9 +960,15 @@ def load_leads(ws, explicit=None):
     out = []
     for lead in leads:
         extra = ledger.get(lead.get("lead_id"), {})
-        for field in ("signal_date", "domain", "why_now", "source_url"):
+        for field in ("signal_date", "signal_type", "domain", "why_now", "source_url"):
             if not lead.get(field) and extra.get(field):
                 lead[field] = extra[field]
+        if not (lead.get("contact_name") or "").strip():
+            lead["contact_name"] = " ".join(
+                x.strip() for x in (lead.get("first_name"), lead.get("last_name")) if (x or "").strip())
+        lead["all_emails"] = emails_in(lead.get("email"))
+        lead["email"] = clean_email(lead.get("email"))
+        lead["company"] = re.sub(r"\s+", " ", lead.get("company") or "").strip()
         if not lead.get("lead_id"):
             lead["lead_id"] = lead_id_for(lead)
         if lead["lead_id"] in seen:
@@ -601,41 +981,99 @@ def load_leads(ws, explicit=None):
     return out, path
 
 
+PERSON_KINDS = ("dnc", "do_not_contact", "opted_out", "unsubscribed", "person")
+
+
+def protects_nobody(row):
+    """A row of exclusions.csv that matches no one: a dnc with only a first name, a row with only a type."""
+    return not (emails_in(row.get("email")) or row.get("linkedin_url") or phone_key(row.get("phone"))
+                or re.search(r"phone:\s*\+?\d", row.get("handoff_note") or "")
+                or person_key(row.get("contact_name") or "", row.get("company"))
+                or not (row.get("contact_name") and key_of(row.get("type")) in PERSON_KINDS)
+                and (account_key(row.get("company")) or clean_domain(row.get("domain"))))
+
+
+def person_key(name, company):
+    words = words_of(" ".join(name_parts(name)[2]))
+    account = account_key(company)
+    return " ".join(words) + "|" + account if len(words) > 1 and account else ""
+
+
 def read_exclusions(ws):
-    rows = read_csv(os.path.join(ws, "exclusions.csv"))
-    index = {"email": {}, "domain": {}, "company": {}, "linkedin": {}}
+    """exclusions.csv, read the way the ai-sdr skill reads it: a client, competitor, partner or open-deal
+    row closes the whole company; a dnc row that names a person closes that person only."""
+    rows = read_csv(os.path.join(ws, "exclusions.csv"), lead_columns=True)
+    index = {"email": {}, "domain": {}, "company": {}, "linkedin": {}, "phone": {}, "person": {}}
+    known = {"email", "domain", "company", "linkedin_url", "contact_name", "phone"}
+    if rows and not known & set(rows[0]):
+        raise Fail("exclusions.csv has no column this script knows (type, company, domain, email, contact_name, "
+                   "linkedin_url, note), so nobody on it would be protected. Its first row must hold the column names")
     for row in rows:
         kind = key_of(row.get("type")) or "excluded"
-        if row.get("email"):
-            index["email"][fold(row["email"])] = kind
-        if row.get("domain"):
-            index["domain"][clean_domain(row["domain"])] = kind
-        if row.get("company") and not row.get("email") and not row.get("linkedin_url"):
-            index["company"][core_company(row["company"])] = kind
+        emails, person = emails_in(row.get("email")), row.get("contact_name") or ""
+        phones = [row.get("phone") or ""] + re.findall(r"phone:\s*(\+?\d+)", row.get("handoff_note") or "")
+        for email in emails:
+            index["email"][email_key(email)] = kind
         if row.get("linkedin_url"):
             index["linkedin"][linkedin_key(row["linkedin_url"])] = kind
+        for phone in phones:
+            if phone_key(phone):
+                index["phone"][phone_key(phone)] = kind
+        if person_key(person, row.get("company")):
+            index["person"][person_key(person, row.get("company"))] = kind
+        if kind in PERSON_KINDS and (emails or person or row.get("linkedin_url") or any(phones)):
+            continue
+        # a client known only by a contact's address is still a client: close the domain behind it
+        for domain in re.split(r"[\s,;|]+", row.get("domain") or "") + [email_domain(e) for e in emails]:
+            if clean_domain(domain) and clean_domain(domain) not in FREE_MAIL:
+                index["domain"][clean_domain(domain)] = kind
+        if account_key(row.get("company")):
+            index["company"][account_key(row["company"])] = kind
     return index
 
 
 def linkedin_key(url):
-    url = re.sub(r"[?#].*$", "", str(url or "").strip().lower())
-    return re.sub(r"^https?://(www\.|[a-z]{2}\.)?", "", url).rstrip("/")
+    url = urllib.parse.unquote(re.sub(r"[?#].*$", "", visible(url).strip())).lower()
+    hit = re.search(r"linkedin\.com/(?:mwlite/)?(?:in|pub)/([^/\s]+)", url)
+    if hit:
+        return "in/" + hit.group(1)
+    return re.sub(r"^(?:https?://)?(?:[a-z]{1,3}\.)?", "", url).rstrip("/")
 
 
 def excluded_as(lead, index):
-    if fold(lead.get("email")) in index["email"]:
-        return index["email"][fold(lead.get("email"))]
+    for email in lead.get("all_emails") or emails_in(lead.get("email")):
+        if email_key(email) in index["email"]:
+            return index["email"][email_key(email)]
     if lead.get("linkedin_url") and linkedin_key(lead["linkedin_url"]) in index["linkedin"]:
         return index["linkedin"][linkedin_key(lead["linkedin_url"])]
+    if phone_key(lead.get("phone")) in index["phone"]:
+        return index["phone"][phone_key(lead.get("phone"))]
+    if person_key(lead.get("contact_name"), lead.get("company")) in index["person"]:
+        return index["person"][person_key(lead.get("contact_name"), lead.get("company"))]
     for domain in (email_domain(lead.get("email")), clean_domain(lead.get("domain"))):
         parts = domain.split(".") if domain else []
         for i in range(max(len(parts) - 1, 0)):
             if ".".join(parts[i:]) in index["domain"]:
                 return index["domain"][".".join(parts[i:])]
-    company = core_company(lead.get("company"))
-    if company and company in index["company"]:
-        return index["company"][company]
-    return ""
+    return index["company"].get(account_key(lead.get("company")) or "-", "")
+
+
+def close_to_excluded(lead, index):
+    """An excluded company with nearly the same name: a person decides whether it is the same one."""
+    mine = account_key(lead.get("company"))
+    for theirs in index["company"]:
+        if min(len(mine), len(theirs)) >= 5 and (
+                mine.startswith(theirs) or theirs.startswith(mine)
+                or difflib.SequenceMatcher(None, mine, theirs).ratio() >= 0.88):
+            return True
+    return False
+
+
+def identity_blocked(identity, exclusions):
+    """Whether someone in a brief has been put on the do-not-contact list since it was written."""
+    return excluded_as({"email": identity.get("email"), "linkedin_url": identity.get("linkedin_url"),
+                        "phone": identity.get("phone"), "contact_name": identity.get("contact_name"),
+                        "company": identity.get("company"), "domain": identity.get("domain")}, exclusions)
 
 
 def read_overrides(ws):
@@ -655,24 +1093,77 @@ def read_log(ws):
     return rows
 
 
+def write_log(ws, log):
+    """Columns someone added to the log are kept, after this script's own."""
+    extra = [name for name in (log[0] if log else {}) if name not in LOG_HEADER]
+    write_csv(os.path.join(ws, "outreach-log.csv"), LOG_HEADER + extra, log)
+
+
 def not_contacted(outcome):
     key = key_of(outcome)
     return key in ("", "new", "not_contacted", "no_contact", "not_yet", "open", "لسه", "لم_يتم", "جديد")
 
 
-def name_parts(full):
-    words = [w for w in str(full or "").replace(",", " ").split() if w]
-    honorific = ""
-    while words and fold(words[0]) in [fold(h) for h in HONORIFICS]:
-        honorific = (honorific + " " + words.pop(0)).strip()
-    return honorific, (words[0] if words else "")
+def name_parts(full, code=""):
+    """(title as written, first name, the words of the name without titles)."""
+    text = re.sub(r"\s+", " ", visible(full)).strip()
+    head, comma, tail = text.partition(",")
+    if not comma:
+        head, comma, tail = text.partition("،")
+    if comma:       # "Carter, Emily" is Emily Carter; "Emily Carter, MBA" is not
+        text = head if fold(tail) in CREDENTIALS or not tail.strip() else f"{tail.strip()} {head.strip()}"
+    honorific = []
+    if re.match(r"H\.\s?E\.?\s", text, re.IGNORECASE):
+        honorific, text = ["H.E."], re.sub(r"^H\.\s?E\.?\s+", "", text, flags=re.IGNORECASE)
+    while True:
+        hit = re.match(r"([^\W\d_]+)\s*[./]\s*(?=[^\W\d_])|(\S+)\s+", text)
+        word = (hit.group(1) or hit.group(2)) if hit else ""
+        key = fold(word).rstrip("./")
+        if not hit or key not in HONORIFICS:
+            break
+        if key == "السيد" and code == "EG":     # in Egypt this is as likely a first name
+            break
+        honorific.append(hit.group(0).replace(" ", "") if hit.group(1) else word)
+        text = text[hit.end():]
+    words = [w for w in text.split() if re.search(r"[^\W\d_]", w)]
+    if not words or any(fold(w) in NOT_A_PERSON for w in words) or "&" in text:
+        return " ".join(honorific), "", []
+    if len(words) == 2 and re.match(r"(?:al|el)-", fold(words[0])) and not re.match(r"(?:al|el)-", fold(words[1])):
+        words = [words[1], words[0]]        # "AL-OTAIBI Fahad": the family name was written first
+    size, first = 1, fold(words[0])
+    if first in ("عبد", "ابو", "abd", "abdul", "abdel", "abdal", "abu") and len(words) > 1:
+        size = 3 if fold(words[1]) in ("al", "el", "ال") and len(words) > 2 else 2
+    elif len(words) > 1 and fold(words[1]) == "الدين":
+        size = 2
+    elif len(words) > 2 and fold(words[1]) in ("al", "el") and fold(words[2]) in ("din", "deen"):
+        size = 3
+    return " ".join(honorific), " ".join(words[:size]), words
 
 
-def angle_for(text):
+def tier_name(text):
     folded = fold(text)
+    if re.search(r"warm|دافي|\U0001F7E1", folded):
+        return "warm"
+    if re.search(r"(?<![a-z])hot(?![a-z])|ساخن|سخن|\U0001F525", folded):
+        return "hot"
+    return re.sub(r"[^\w ]", "", folded).strip()
+
+
+def angle_for(text, kind=""):
+    named = ANGLE_NAMES.get(key_of(kind), key_of(kind))
+    if named in ANGLES:
+        return named
+    folded = fold(text)
+    best = (len(folded) + 1, "")
     for angle, marks in ANGLE_MARKS:
-        if any(fold(m) in folded for m in marks):
-            return angle
+        for mark in marks:
+            hit = re.search(r"(?<!\w)(?:[وفبل]?ال|[وفبل])?" + re.escape(fold(mark)) + r"(?!\w)", folded)
+            if hit and hit.start() < best[0]:
+                best = (hit.start(), angle)
+    if best[1]:
+        return best[1]
+    if any(contains_phrase(folded, fold(m)) for m in STATEMENT_MARKS):
+        return "public_statement"
     return "other_signal"
 
 
@@ -695,7 +1186,13 @@ def tone_for(cfg, code, channel, override=""):
     return tone["default"], "default"
 
 
-def channel_plan(cfg, lead, override, flags, budget=None):
+BAD_EMAIL = ("invalid", "undeliverable", "not_found", "not_valid", "guess", "bounce", "disposable", "do_not_mail",
+             "spamtrap", "spam_trap", "abuse", "blocked")
+# a status that says the person refused mail, not that the address is wrong
+REFUSED_EMAIL = ("unsubscrib", "opted_out", "opt_out", "do_not_contact", "complain")
+
+
+def channel_plan(cfg, lead, override, flags, budget=None, used=None):
     """Which channels this lead may be written to, in order, and why the others are closed."""
     ch = cfg["channels"]
     allowed, blocked = [], []
@@ -706,14 +1203,17 @@ def channel_plan(cfg, lead, override, flags, budget=None):
         if name not in as_list(ch.get("order")) or not as_bool(conf.get("enabled", True)):
             blocked.append({"channel": name, "reason": "channel_off"})
             continue
+        if name in (used or {}):
+            blocked.append({"channel": name, "reason": used[name]})
+            continue
         if name == "email":
             email = (lead.get("email") or "").strip()
             status = key_of(lead.get("email_status"))
             if not email:
                 blocked.append({"channel": name, "reason": "no_email"})
-            elif not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            elif not EMAIL_RE.fullmatch(email):
                 blocked.append({"channel": name, "reason": "email_not_valid"})
-            elif status in ("invalid", "undeliverable", "not_found", "guessed", "bounced", "disposable"):
+            elif any(bad in status for bad in BAD_EMAIL):
                 blocked.append({"channel": name, "reason": "email_not_valid"})
             elif status in ("accept_all", "catch_all", "catchall", "risky") and not as_bool(conf.get("allow_accept_all", True)):
                 blocked.append({"channel": name, "reason": "email_accept_all_not_allowed"})
@@ -726,7 +1226,7 @@ def channel_plan(cfg, lead, override, flags, budget=None):
                 if email.split("@")[0].lower() in GENERIC_MAILBOXES:
                     item_flags.append("generic_mailbox")
                 optout = conf.get("optout", "recommended")
-                if lead["country_code"] and lead["country_code"] in [c.upper() for c in as_list(
+                if lead["country_code"] and lead["country_code"] in [c for c in codes_of(
                         cfg["compliance"].get("optout_required_countries"))]:
                     optout = "required"
                 allowed.append({"channel": name, "to": email, "flags": item_flags, "limits": {
@@ -735,20 +1235,23 @@ def channel_plan(cfg, lead, override, flags, budget=None):
                     "max_links": as_int(conf.get("max_links"), 0), "optout": optout}})
         elif name == "linkedin":
             url = (lead.get("linkedin_url") or "").strip()
-            if "linkedin.com/" not in url.lower():
+            if not re.search(r"linkedin\.com/(?:mwlite/)?(?:in|pub|sales)/", url, re.IGNORECASE):
                 blocked.append({"channel": name, "reason": "no_linkedin"})
             else:
                 mode = conf.get("mode", "connection_note")
                 limit = {"connection_note": "note_max_chars", "message": "message_max_chars",
                          "inmail": "inmail_max_chars"}[mode]
+                url = url if re.match(r"https?://", url, re.IGNORECASE) else "https://" + url
                 allowed.append({"channel": name, "to": url, "flags": [], "limits": {
                     "mode": mode, "max_chars": as_int(conf.get(limit), 200),
                     "subject_max_chars": as_int(conf.get("inmail_subject_max_chars"), 60) if mode == "inmail" else 0}})
         else:
-            phone = re.sub(r"[^\d+]", "", lead.get("phone") or "")
+            phone = clean_phone(lead.get("phone"), lead.get("country_code", ""))
             policy = conf.get("policy", "warm_only")
-            if not phone or len(re.sub(r"\D", "", phone)) < 8:
+            if not re.search(r"\d", fold(lead.get("phone"))):
                 blocked.append({"channel": name, "reason": "no_phone"})
+            elif not phone:
+                blocked.append({"channel": name, "reason": "phone_not_usable"})
             elif policy == "never":
                 blocked.append({"channel": name, "reason": "whatsapp_off"})
             elif policy == "warm_only" and not relationship:
@@ -785,8 +1288,9 @@ def facts_for(cfg, lead, run_date):
     signal = (lead.get("why_now") or "").strip()
     signal_ok = False
     if signal:
-        source = (lead.get("source_url") or "").strip()
+        source = clean_source(lead.get("source_url")) or (lead.get("source_url") or "").strip()
         sdate = parse_date(lead.get("signal_date"))
+        unreadable = bool((lead.get("signal_date") or "").strip()) and not sdate
         ldate = parse_date(lead.get("date"))
         fact = {"id": "s1", "kind": "signal", "text": signal, "source": source,
                 "date": sdate.isoformat() if sdate else "", "usable": True, "recent": False,
@@ -800,8 +1304,9 @@ def facts_for(cfg, lead, run_date):
         elif sdate and sdate > run_date:
             fact.update(usable=False, why_not="dated in the future")
             flags.append("signal_date_in_future")
-        elif not sdate and not (ldate and (run_date - ldate).days <= lead_age):
-            fact["note"] = "no date: do not call it recent"
+        elif not sdate and (unreadable or not (ldate and (run_date - ldate).days <= lead_age)):
+            fact["note"] = (f"its date reads '{lead['signal_date']}', which is not a date this script knows"
+                            if unreadable else "no date") + ": do not call it recent"
             flags.append("signal_undated")
         else:
             fact["recent"] = bool(sdate)
@@ -821,12 +1326,12 @@ def facts_for(cfg, lead, run_date):
         if not isinstance(point, dict) or not str(point.get("text") or "").strip():
             continue
         industries = [fold(x) for x in as_list(point.get("industries"))]
-        countries = [str(x).upper() for x in as_list(point.get("countries"))]
+        countries = codes_of(point.get("countries"))
         if industries and not any(x and (x in industry or industry in x) for x in industries if industry):
             continue
         if countries and code not in countries:
             continue
-        facts.append({"id": str(point.get("id") or f"p{i + 1}"), "kind": "proof", "text": point["text"].strip(),
+        facts.append({"id": str(point.get("id") or f"p{i + 1}"), "kind": "proof", "text": str(point["text"]).strip(),
                       "source": "outreach-config.json", "usable": True,
                       "client": str(point.get("client") or "").strip(),
                       "may_name_client": as_bool(point.get("may_name_client"))})
@@ -839,27 +1344,68 @@ def facts_for(cfg, lead, run_date):
     return facts, grade, flags
 
 
+def person_keys(lead):
+    keys = ["email:" + email_key(e) for e in lead.get("all_emails") or emails_in(lead.get("email"))]
+    if re.search(r"linkedin\.com/", lead.get("linkedin_url") or "", re.IGNORECASE):
+        keys.append("linkedin:" + linkedin_key(lead["linkedin_url"]))
+    if phone_key(lead.get("phone")):
+        keys.append("phone:" + phone_key(lead["phone"]))
+    return keys
+
+
+def log_history(log):
+    """What has already happened with each lead: {lead_id: {"closed": reason, "channels": {channel: reason}}}.
+    An answer or an opt-out closes the lead; a message that went out closes its channel. --redo does
+    not reopen either."""
+    out = {}
+    for row in log:
+        status = row.get("status")
+        if status in ("replaced", "skipped"):
+            continue
+        item = out.setdefault(row["lead_id"], {"closed": "", "channels": {}})
+        if status == "opted_out":
+            item["closed"] = "opted_out"
+        elif status in ("replied", "positive", "negative"):
+            item["closed"] = item["closed"] or "already_contacted"
+        elif status in ("sent", "bounced"):
+            item["channels"][row.get("channel")] = "already_sent" if status == "sent" else "bounced"
+    return out
+
+
 def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=False):
     leads, source_path = load_leads(ws, explicit)
     exclusions = read_exclusions(ws)
     overrides = read_overrides(ws)
-    already = {r["lead_id"] for r in read_log(ws) if r.get("status") not in ("replaced", "skipped")}
-    tiers = [fold(t) for t in as_list(cfg["audience"].get("tiers"))]
-    never = [c.upper() for c in as_list(cfg["compliance"].get("never_contact_countries"))]
+    log = read_log(ws)
+    history = log_history(log)
+    tiers = [tier_name(t) for t in as_list(cfg["audience"].get("tiers"))]
+    never = codes_of(cfg["compliance"].get("never_contact_countries"))
     max_run = limit if limit is not None else as_int(cfg["audience"].get("max_per_run"), 15)
-    consent = [c.upper() for c in as_list(cfg["compliance"].get("consent_markets"))]
+    consent = codes_of(cfg["compliance"].get("consent_markets"))
     consent_skip = fold(cfg["compliance"].get("consent_markets_action")) == "skip"
     per_month = as_int(cfg["channels"]["linkedin"].get("notes_per_month"), 0)
     budget = {"notes_left": None}
     if per_month > 0:
-        used = sum(1 for r in read_log(ws) if r.get("channel") == "linkedin" and r.get("mode") == "connection_note"
-                   and r.get("status") not in ("replaced", "skipped") and (r.get("date") or "")[:7] == run_date.isoformat()[:7])
-        budget["notes_left"] = max(per_month - used, 0)
+        def counts(row):
+            when = log_date(row.get("date"), run_date)
+            again = redo and row.get("status") in ("drafted", "approved") and (not only or row["lead_id"] in only)
+            return (row.get("channel") == "linkedin" and row.get("mode") == "connection_note" and not again
+                    and row.get("status") not in ("replaced", "skipped")
+                    and when and (when.year, when.month) == (run_date.year, run_date.month))
+        budget["notes_left"] = max(per_month - sum(1 for r in log if counts(r)), 0)
     briefs, skipped, waiting = [], [], []
     order = {"hot": 0, "warm": 1}
+    people = {}         # who a brief or an earlier draft already covers, under any lead_id
+    for row in log:
+        if row.get("status") not in ("replaced", "skipped") and row.get("to"):
+            for key in person_keys({"email": row["to"], "linkedin_url": row["to"], "phone": row["to"]}
+                                   if row.get("channel") == "email" else
+                                   {"linkedin_url": row["to"]} if row.get("channel") == "linkedin" else
+                                   {"phone": row["to"]}):
+                people.setdefault(key, row["lead_id"])
 
     def rank(lead):
-        return (order.get(fold(lead.get("tier")), 2), -as_int(lead.get("score"), 0), lead.get("date") or "")
+        return (order.get(tier_name(lead.get("tier")), 2), -as_int(lead.get("score"), 0), lead.get("date") or "")
 
     for lead in sorted(leads, key=rank):
         lid = lead["lead_id"]
@@ -870,7 +1416,7 @@ def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=F
         def skip(reason):
             skipped.append({"lead_id": lid, "company": lead.get("company", ""), "reason": reason})
 
-        tier = fold(lead.get("tier"))
+        tier = tier_name(lead.get("tier"))
         if not (lead.get("company") or "").strip() and not (lead.get("contact_name") or "").strip():
             skip("no_company_or_name")
             continue
@@ -887,8 +1433,19 @@ def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=F
         if not not_contacted(lead.get("outcome")):
             skip("already_contacted")
             continue
-        if lid in already and not redo:
+        if any(word in key_of(lead.get("email_status")) for word in REFUSED_EMAIL):
+            skip("excluded:unsubscribed")
+            continue
+        past = history.get(lid, {})
+        if past.get("closed"):
+            skip(past["closed"])
+            continue
+        if past and not redo:
             skip("already_drafted")
+            continue
+        twin = next((people[k] for k in person_keys(lead) if people.get(k, lid) != lid), "")
+        if twin:
+            skip("same_person_as:" + twin)
             continue
         flags = []
         override = overrides.get(lid, {})
@@ -899,16 +1456,20 @@ def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=F
                 continue
             flags.append("consent_market")
         if len(briefs) >= max_run:
-            probe, closed, _ = channel_plan(cfg, lead, override, [])
+            probe, closed, _ = channel_plan(cfg, lead, override, [], used=past.get("channels"))
             if probe:
                 waiting.append(lid)
             else:
                 skip("no_route:" + ",".join(sorted({b["reason"] for b in closed})))
             continue
-        allowed, blocked, relationship = channel_plan(cfg, lead, override, flags, budget)
+        allowed, blocked, relationship = channel_plan(cfg, lead, override, flags, budget, past.get("channels"))
         if not allowed:
             skip("no_route:" + ",".join(sorted({b["reason"] for b in blocked})))
             continue
+        for key in person_keys(lead):
+            people[key] = lid
+        if close_to_excluded(lead, exclusions):
+            flags.append("similar_to_excluded")
         facts, grade, fact_flags = facts_for(cfg, lead, run_date)
         flags += fact_flags
         if relationship:
@@ -917,7 +1478,7 @@ def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=F
             flags.append("tier_unknown")
         if not lead["country_code"]:
             flags.append("country_unknown")
-        honorific, first = name_parts(lead.get("contact_name"))
+        honorific, first, _ = name_parts(lead.get("contact_name"), lead["country_code"])
         if not first:
             flags.append("no_contact_name")
         elif not honorific:
@@ -928,7 +1489,7 @@ def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=F
             if first and script_of(first) and script_of(first) != ("latin" if item["tone"] == "en" else "arabic"):
                 item["flags"].append("name_script_differs")
         signal_usable = any(f["kind"] == "signal" and f["usable"] for f in facts)
-        angle = angle_for(lead.get("why_now")) if signal_usable else (
+        angle = angle_for(lead.get("why_now"), lead.get("signal_type")) if signal_usable else (
             "relationship" if relationship else "role_problem" if grade == "B" else "permission")
         briefs.append({
             "lead_id": lid, "company": lead.get("company", ""), "contact_name": lead.get("contact_name", ""),
@@ -939,6 +1500,9 @@ def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=F
             "relationship": relationship, "grade": grade, "suggested_angle": angle,
             "channels": allowed, "blocked_channels": blocked, "facts": facts,
             "hints": {k: lead[k] for k in ("opener", "handoff_note") if (lead.get(k) or "").strip()},
+            "identity": {"email": lead.get("email", ""), "linkedin_url": lead.get("linkedin_url", ""),
+                         "phone": lead.get("phone", ""), "domain": lead.get("domain", ""),
+                         "company": lead.get("company", ""), "contact_name": lead.get("contact_name", "")},
             "flags": flags})
     sender = cfg["sender"]
     return {
@@ -969,34 +1533,79 @@ def dialect_hits(body, tone):
         if len(folded) > 3 and folded[0] in ("و", "ف"):
             tokens.add(folded[1:])
     if tone == "ar-EG":
-        wrong = GULF_MARKERS - {"يعطيك", "يعطيكم", "طال", "اشوفك", "هالشي"}
+        wrong = GULF_MARKERS - {"يعطيك", "يعطيكم", "طال", "اشوفك", "هالشي", "زين", "ودي"}
     elif tone == "ar-SA":
-        wrong = EG_MARKERS | KUWAITI_EMIRATI
+        wrong = (EG_MARKERS - HIJAZI_TOO) | KUWAITI_EMIRATI
     elif tone == "ar-GULF":
         wrong = EG_MARKERS
     elif tone == "ar-WHITE":
         wrong = STRONG_FOR_WHITE
     elif tone == "ar-MSA":
-        wrong = EG_MARKERS | GULF_MARKERS | SHARED_DIALECT
+        wrong = (EG_MARKERS | GULF_MARKERS | SHARED_DIALECT) - MSA_TOO
     else:
         return []
     return sorted(tokens & wrong)
 
 
-def check_drafts(cfg, briefs, drafts):
+def recency_claims(text, signal):
+    """Words like "last week" or مؤخرا that are not true of the signal's date. Questions are left out:
+    "is this on your list this week?" is about the reader's plans, not about the signal."""
+    age = signal.get("age_days")
+    statements = " \n ".join(s for s in re.findall(r"[^.!?\n]+[.!?\n]?", text) if not s.rstrip().endswith("?"))
+    for longest, words in RECENCY:
+        if signal.get("recent") and (longest is None or age is None or age <= longest):
+            continue
+        said = search_any([r"(?<!\w)[وف]?(?:" + w + r")(?!\w)" for w in words], statements)
+        if said:
+            return said
+    return ""
+
+
+def banned_words(text, extra, allowed):
+    text = banned_free(text, sorted(allowed, key=len, reverse=True))
+    said = search_any(BANNED, text)
+    if said:
+        return said
+    for phrase in extra:
+        if phrase and (contains_phrase(text, phrase) if LATIN_LETTER_RE.search(phrase) else phrase in text):
+            return phrase
+    return ""
+
+
+def banned_free(text, allowed):
+    for phrase in allowed:
+        text = text.replace(phrase, " ")
+    return text
+
+
+def greeted_name(body):
+    """The words a message opens with, up to the first comma: where the reader's name is."""
+    first = next((ln for ln in fold_lines(body).split("\n") if ln), "")
+    return re.split(r"[,:!.]", first)[0][:40]
+
+
+def fold_lines(text):
+    return "\n".join(fold(line) for line in str(text or "").splitlines())
+
+
+def check_drafts(cfg, briefs, drafts, closed=None):
     by_lead = {b["lead_id"]: b for b in briefs.get("leads", [])}
     rules = cfg["language_rules"]
-    banned = [fold(p) for p in BANNED + tuple(as_list(rules.get("extra_banned_phrases")))]
+    closed = closed or {}
+    extra_banned = [fold(p) for p in as_list(rules.get("extra_banned_phrases"))]
     allowed_phrases = [fold(p) for p in as_list(rules.get("allowed_phrases"))]
-    acronyms = {a.upper() for a in as_list(rules.get("acronyms"))} | {
+    acronyms = {str(a).upper() for a in as_list(rules.get("acronyms"))} | {
         "CRM", "ICP", "SDR", "B2B", "B2C", "CEO", "CFO", "CTO", "CMO", "COO", "KSA", "UAE", "SAAS", "ERP",
         "HR", "ROI", "KPI", "API", "AI", "IT", "PDPL", "GCC", "MENA", "VP", "USA", "LLC", "SEO", "POS"}
     sender = cfg["sender"]
     sender_names = [fold(x) for x in as_list(sender.get("names")) + [sender.get("first_name"), sender.get("name")]
                     + as_list(sender.get("company_names")) + [sender.get("company")] if str(x or "").strip()]
     offer = cfg["offer"]
-    base_numbers = (numbers_in(json.dumps(offer, ensure_ascii=False)) | numbers_in(" ".join(sender_names))
-                    | {re.sub(r"[.,]", "", str(n)) for n in as_list(rules.get("allowed_numbers"))})
+    minutes = as_int((offer.get("cta") or {}).get("meeting_minutes"), 0)
+    base_numbers = (numbers_in(offer.get("one_liner")) | numbers_in(" ; ".join(str(x) for x in as_list(
+        offer.get("problems_solved")))) | numbers_in(" ".join(sender_names)) | {("1", ""), (str(minutes), "min")}
+        | {(v, k) for n in as_list(rules.get("allowed_numbers")) for v, _ in numbers_in(str(n))
+           for k in ("", "%", "x", "min")})
     results, seen_pairs = [], set()
     for draft in drafts:
         errors, warnings, details = [], [], {}
@@ -1029,6 +1638,8 @@ def check_drafts(cfg, briefs, drafts):
             reason = next((b["reason"] for b in brief["blocked_channels"] if b["channel"] == channel), "not a channel")
             err("channel_not_allowed", reason)
             continue
+        if closed.get(lid) or closed.get((lid, channel)):
+            err("no_longer_allowed", closed.get(lid) or closed[(lid, channel)])
         if (lid, channel) in seen_pairs:
             err("duplicate_draft", "two drafts for the same lead and channel")
             continue
@@ -1046,11 +1657,12 @@ def check_drafts(cfg, briefs, drafts):
         text = (subject + "\n" + body)
         folded = fold(text)
         folded_body = fold(body)
+        lined = fold_lines(text)
         limits = plan["limits"]
         for flag in plan.get("flags", []) + [f for f in brief.get("flags", []) if f == "consent_market"]:
             warn(flag, FLAG_NOTES.get(flag, ""))
 
-        hit = PLACEHOLDER_RE.search(text)
+        hit = PLACEHOLDER_RE.search(visible(text))
         if hit:
             err("placeholder_left", hit.group(0))
 
@@ -1072,7 +1684,8 @@ def check_drafts(cfg, briefs, drafts):
             if channel == "linkedin" and limits.get("subject_max_chars") and len(subject) > limits["subject_max_chars"]:
                 warn("subject_too_long", f"{len(subject)} characters, limit {limits['subject_max_chars']}")
         if subject:
-            if re.match(r"\s*(re|fw|fwd|رد)\s*:", subject, re.IGNORECASE):
+            if re.match(r"\W*(?:(?:re|fw|fwd|aw|sv|tr|رد|الرد|اعاده توجيه|متابعه)\s*(?:\[\d*\]|\])?\s*(?:[:;]|-\s|\s-)"
+                        r"|\[re\]|reply:|in reply to|ردا علي|بخصوص رسالت)", fold(subject)):
                 err("fake_thread_subject", "a first message is not a reply")
             if fold(subject).strip(" ?!.") in [fold(s) for s in GENERIC_SUBJECTS]:
                 warn("subject_generic", subject)
@@ -1102,40 +1715,65 @@ def check_drafts(cfg, briefs, drafts):
             warn("signal_not_used", "this lead has a sourced reason to write now and the message does not use it")
         signal = next((f for f in brief["facts"] if f["kind"] == "signal"), None)
         if signal and (signal in good or not signal["usable"]):
-            said = [w for w in RECENCY + RECENCY_DAYS if fold(w) in folded] if not signal.get("recent") else [
-                w for w in RECENCY_DAYS if fold(w) in folded and (signal.get("age_days") or 0) > 14]
+            said = recency_claims(lined, signal)
             if said:
                 when = f"is dated {signal['date']}" if signal.get("date") else "has no date"
-                err("stale_signal_called_recent", f"'{said[0]}' but the signal {when}")
+                err("stale_signal_called_recent", f"'{said}' but the signal {when}")
+        if signal and not signal["usable"] and signal["id"] not in used:
+            theirs = {w for w in words_of(signal["text"]) if len(w) > 3} - set(words_of(brief["company"]))
+            shared = theirs & set(words_of(body))
+            if len(shared) >= 4 and len(shared) >= len(theirs) / 2:
+                warn("unusable_fact_stated", f"the message repeats {signal['id']}, which has {signal.get('why_not', '')}")
         grounded = set(base_numbers) | numbers_in(brief["company"]) | numbers_in(brief["contact_name"])
+        counted = URL_RE.sub(" ", text)
         for fact in good:
-            grounded |= numbers_in(fact["text"]) | numbers_in(fact.get("date", ""))
-        loose = sorted(n for n in numbers_in(URL_RE.sub(" ", text)) if n not in grounded)
+            grounded |= numbers_in(fact["text"])
+            when = parse_date(fact.get("date", ""))
+            if when:
+                counted = without_date(counted, when)
+                grounded.add((str(when.year), ""))
+        loose = sorted(v + {"%": "%", "x": "x"}.get(k, "") for v, k in numbers_in(counted)
+                       if not grounded_in((v, k), grounded))
         if loose:
             err("ungrounded_number", "numbers that are in no fact you cited: " + ", ".join(loose))
+        said = search_any(NUMBER_WORDS, folded)
+        if said and said not in " ".join(fold(f["text"]) for f in good):
+            warn("number_in_words", f"'{said}' is a figure too: is it in a fact you cited?")
         for fact in brief["facts"]:
             if fact["kind"] == "proof" and fact.get("client") and not fact.get("may_name_client"):
-                if contains_phrase(folded, fold(fact["client"])):
-                    err("client_named_without_permission", fact["client"])
+                for client in as_list(fact["client"]):
+                    if names_company(folded, client):
+                        err("client_named_without_permission", client)
 
         # honesty
         if not brief.get("relationship"):
-            said = [p for p in PRIOR_CONTACT if fold(p) in folded]
+            said = search_any(PRIOR_CONTACT, lined)
             if said:
-                err("claims_prior_contact", f"'{said[0]}' but there is no recorded relationship")
-        said = [p for p in banned if p and p in folded and not any(a and p in a and a in folded for a in allowed_phrases)]
+                err("claims_prior_contact", f"'{said}' but there is no recorded relationship")
+        said = banned_words(folded, extra_banned, allowed_phrases)
         if said:
-            err("banned_phrase", said[0])
+            err("banned_phrase", said)
+        said = search_any(SELF_PRAISE, banned_free(folded, allowed_phrases))
+        if said:
+            warn("self_praise", f"'{said}': say what it does for them instead")
+        own_words = set(words_of(brief["contact_name"])) | set(words_of(brief["company"])) | set(
+            w for n in sender_names for w in words_of(n))
+        opening = greeted_name(body)
         for other in briefs.get("leads", []):
             if other["lead_id"] == lid:
                 continue
             mine, theirs = core_company(brief["company"]), core_company(other["company"])
-            if len(theirs) >= 4 and theirs != mine and theirs not in mine and mine not in theirs \
-                    and contains_phrase(folded, theirs):
-                err("other_lead_mentioned", other["company"])
-            their_name = fold(other["contact_name"])
-            if len(their_name) >= 6 and their_name != fold(brief["contact_name"]) and contains_phrase(folded, their_name):
+            if len(theirs) >= 4 and theirs != mine and theirs not in mine and mine not in theirs:
+                look_for = fold(other["company"]) if is_common_word(theirs) else theirs
+                if contains_phrase(folded, look_for) or (look_for == theirs and names_company(folded, other["company"])):
+                    err("other_lead_mentioned", other["company"])
+            _, their_first, their_words = name_parts(other["contact_name"], other.get("country_code", ""))
+            their_name = " ".join(fold(w) for w in their_words)
+            if len(their_words) > 1 and not set(words_of(their_name)) <= own_words and contains_phrase(folded, their_name):
                 err("other_lead_mentioned", other["contact_name"])
+            if len(their_first) >= 3 and not set(words_of(their_first)) & own_words and contains_phrase(
+                    opening, fold(their_first)) and fold(their_first) != "علي":
+                err("other_lead_mentioned", f"the message greets {their_first}, who is another lead")
 
         # craft
         said = [c for c in CLICHES if fold(c) in folded]
@@ -1174,7 +1812,7 @@ def check_drafts(cfg, briefs, drafts):
         if channel == "email":
             lines = [fold(x) for x in as_list(sender.get("email_optout_lines"))
                      + list((sender.get("email_optout_line") or {}).values()) if str(x or "").strip()]
-            has_optout = any(l in folded for l in lines) or any(fold(m) in folded for m in OPTOUT_MARKS)
+            has_optout = any(l in folded for l in lines) or bool(search_any(OPTOUT_MARKS, folded))
             if not has_optout and limits["optout"] == "required":
                 err("optout_missing", "this market needs a way to say no in the first email")
             elif not has_optout and limits["optout"] == "recommended":
@@ -1222,6 +1860,23 @@ def load_drafts(path):
     return drafts
 
 
+def closed_since(ws, briefs, redo=False):
+    """Leads that may no longer be written to: excluded, answered or opted out after the brief was made."""
+    exclusions, history, out = read_exclusions(ws), log_history(read_log(ws)), {}
+    for brief in briefs.get("leads", []):
+        lid = brief["lead_id"]
+        kind = identity_blocked(brief.get("identity") or {}, exclusions)
+        past = history.get(lid, {})
+        if kind:
+            out[lid] = f"on the exclusion list as '{kind}'"
+        elif past.get("closed"):
+            out[lid] = past["closed"]
+        elif redo:
+            for channel, reason in past.get("channels", {}).items():
+                out[(lid, channel)] = reason
+    return out
+
+
 def briefs_path(ws, run_date):
     return os.path.join(ws, "outreach", f"briefs-{run_date.isoformat()}.json")
 
@@ -1260,7 +1915,7 @@ def cmd_validate(args):
     path = os.path.join(ws, "outreach-config.json")
     if not os.path.exists(path):
         raise Fail(f"outreach-config.json not found in {ws}. Run: outreach.py init -w {ws}")
-    cfg = deep_merge(default_config(), read_json(path, "outreach-config.json"))
+    cfg = read_config(path)
     errors, warnings = shape_errors(cfg), []
     if not errors:
         sender, offer, ch = cfg["sender"], cfg["offer"], cfg["channels"]
@@ -1299,6 +1954,12 @@ def cmd_validate(args):
             load_leads(ws)
         except Fail as exc:
             warnings.append(str(exc))
+        read_exclusions(ws)
+        rows = read_csv(os.path.join(ws, "exclusions.csv"), lead_columns=True)
+        idle = [str(i) for i, row in enumerate(rows, 2) if protects_nobody(row)]
+        if idle:
+            warnings.append("exclusions.csv rows that match nobody (no email, profile, phone, domain, company, or full "
+                            "name with a company): line " + ", ".join(idle))
     return {"ok": not errors, "errors": errors, "warnings": warnings}
 
 
@@ -1313,7 +1974,13 @@ def cmd_brief(args):
     if only:
         found = {b["lead_id"] for b in briefs["leads"]} | {s["lead_id"] for s in briefs["skipped"]}
         briefs["summary"]["lead_not_found"] = sorted(only - found)
-    write_file(briefs_path(ws, run_date), json.dumps(briefs, ensure_ascii=False, indent=2) + "\n")
+    stored = dict(briefs)
+    if only and os.path.exists(briefs_path(ws, run_date)):      # asking about one lead keeps the day's other briefs
+        fresh = {b["lead_id"] for b in briefs["leads"]} | {s["lead_id"] for s in briefs["skipped"]}
+        earlier = load_briefs(ws, run_date)
+        stored["leads"] = [b for b in earlier.get("leads", []) if b["lead_id"] not in fresh] + briefs["leads"]
+        stored["skipped"] = [s for s in earlier.get("skipped", []) if s["lead_id"] not in fresh] + briefs["skipped"]
+    write_file(briefs_path(ws, run_date), json.dumps(stored, ensure_ascii=False, indent=2) + "\n")
     out = dict(briefs)
     out["briefs_file"] = briefs_path(ws, run_date)
     return out
@@ -1325,7 +1992,8 @@ def cmd_check(args):
     run_date = parse_date(args.date) if args.date else dt.date.today()
     if not run_date:
         raise Fail("--date must look like 2026-03-10")
-    report = check_drafts(cfg, load_briefs(ws, run_date), load_drafts(args.infile))
+    briefs = load_briefs(ws, run_date)
+    report = check_drafts(cfg, briefs, load_drafts(args.infile), closed_since(ws, briefs))
     report["ok"] = report["summary"]["with_errors"] == 0
     return report
 
@@ -1347,14 +2015,12 @@ def cmd_commit(args):
         raise Fail("--date must look like 2026-03-10")
     briefs = load_briefs(ws, run_date)
     drafts = load_drafts(args.infile)
-    report = check_drafts(cfg, briefs, drafts)
+    report = check_drafts(cfg, briefs, drafts, closed_since(ws, briefs, args.redo))
     by_lead = {b["lead_id"]: b for b in briefs["leads"]}
     log = read_log(ws)
     filed, held, repeated = [], [], []
     signature = str(cfg["sender"].get("signature") or "").strip()
     existing = {(r["lead_id"], r["channel"]) for r in log if r.get("status") not in ("replaced", "skipped")}
-    today = {(r["lead_id"], r["channel"]) for r in log if r.get("date") == run_date.isoformat()
-             and r.get("status") not in ("replaced", "skipped")}
     for draft, result in zip(drafts, report["results"]):
         lid, channel = result["lead_id"], result["channel"]
         if result["errors"]:
@@ -1362,7 +2028,7 @@ def cmd_commit(args):
                          "errors": result["errors"], "details": {e: result["details"].get(e, "") for e in result["errors"]}})
             continue
         if (lid, channel) in existing:
-            if not args.redo or (lid, channel) in today and not args.redo:
+            if not args.redo:
                 repeated.append({"lead_id": lid, "channel": channel})
                 continue
             for row in log:
@@ -1380,13 +2046,13 @@ def cmd_commit(args):
                "status": "drafted", "subject": subject, "chars": len(body), "words": len(body.split()),
                "facts_used": " ".join(str(x) for x in as_list(draft.get("facts_used"))),
                "warnings": " ".join(result["warnings"]), "owner": brief.get("owner", ""),
-               "sent_date": "", "reply_date": "", "mode": plan["limits"].get("mode", ""), "note": ""}
+               "sent_date": "", "reply_date": "", "mode": plan["limits"].get("mode", ""), "note": "", "to": plan["to"]}
         log.append(row)
         existing.add((lid, channel))
         filed.append({"row": row, "brief": brief, "plan": plan, "body": body, "result": result,
                       "why": str(draft.get("why") or draft.get("notes") or "").strip()})
     if filed or any(r.get("status") == "replaced" for r in log):
-        write_csv(os.path.join(ws, "outreach-log.csv"), LOG_HEADER, log)
+        write_log(ws, log)
     pack = pack_path = sheet_path = ""
     if filed or held:
         lang = rep_language(ws, cfg)
@@ -1416,10 +2082,32 @@ def cmd_commit(args):
             "note": "Nothing was sent. The pack and the sheet hold drafts for a person to send."}
 
 
+def drop_sections(text, filed):
+    """The pack without the sections of messages that are being filed again, and without the old
+    "held back" list, which this run writes anew."""
+    sections, fenced = [[]], False
+    for line in text.splitlines():
+        if line.startswith("```"):
+            fenced = not fenced
+        if line.startswith("## ") and not fenced:
+            sections.append([])
+        sections[-1].append(line)
+    again = {(f["row"]["lead_id"], f["row"]["channel"]) for f in filed}
+    held_titles = {"## " + label["held"] for label in LABELS.values()}
+    kept = []
+    for section in sections:
+        ids = {(lead, channel) for lead in re.findall(r"^- \*\*[^*]+\*\* `([^`]+)`", "\n".join(section[:6]), re.M)
+               for channel in re.findall(r"^- \*\*[^*]+\*\* (email|linkedin|whatsapp) ", "\n".join(section[:6]), re.M)}
+        if ids & again or (section and section[0] in held_titles):
+            continue
+        kept.append("\n".join(section).rstrip().removesuffix("---").rstrip())
+    return "\n\n".join(k for k in kept if k)
+
+
 def render_pack(L, run_date, filed, held, briefs, previous_text):
     lines = []
     if previous_text and previous_text.strip():
-        lines += [previous_text.rstrip(), "", "---", ""]
+        lines += [drop_sections(previous_text, filed), "", "---", ""]
     else:
         lines += [f"# {L['title']}: {run_date.isoformat()}", "", f"> {L['nothing']}", ""]
     for f in filed:
@@ -1432,7 +2120,8 @@ def render_pack(L, run_date, filed, held, briefs, previous_text):
                   f"- **{L['to']}:** {plan['to']}"]
         if row["subject"]:
             lines += ["", f"**{L['subject']}:** {row['subject']}"]
-        lines += ["", f"**{L['message']}:**", "", "```text", f["body"], "```", ""]
+        fence = "````" if "```" in f["body"] else "```"
+        lines += ["", f"**{L['message']}:**", "", fence + "text", f["body"], fence, ""]
         if f["why"]:
             lines += [f"**{L['why']}:** {f['why']}", ""]
         used = [x for x in brief["facts"] if x["id"] in row["facts_used"].split()]
@@ -1458,39 +2147,124 @@ def render_pack(L, run_date, filed, held, briefs, previous_text):
     return "\n".join(lines).rstrip() + "\n"
 
 
-def apply_mark(ws, log, lead, channel, status, when, note, exclusions_added):
+def apply_mark(log, lead, channel, status, when, note):
+    """(outcome, the log row it changed or None)"""
     status = key_of(status)
     if status not in STATUSES or status in ("drafted", "replaced"):
-        return "unknown_status"
-    rows = [r for r in log if r.get("lead_id") == lead and (not channel or r.get("channel") == channel)
-            and r.get("status") != "replaced"]
-    if not rows:
-        return "no_draft_found"
-    if not channel and len({r["channel"] for r in rows}) > 1:
-        return "say_which_channel"
-    row = rows[-1]
+        return "unknown_status", None
+    rows = [r for r in log if r.get("lead_id") == lead and r.get("status") != "replaced"]
+    # an opt-out is about the person, so it needs no channel and no draft on that channel
+    chosen = [r for r in rows if not channel or r.get("channel") == channel]
+    if status == "opted_out" and rows:
+        chosen = chosen or rows
+        open_rows = [r for r in chosen if r.get("status") in COUNTS_AS_SENT]
+        chosen = (open_rows or chosen)[-1:]
+    if not chosen:
+        return "no_draft_found", None
+    if not channel and len({r["channel"] for r in chosen}) > 1:
+        return "say_which_channel", None
+    row = chosen[-1]
     current = row.get("status", "drafted")
-    if current in TERMINAL and status != current:
-        return "already_" + current
-    if status in STATUS_RANK and current in STATUS_RANK and STATUS_RANK[status] < STATUS_RANK[current]:
-        return "already_" + current
+    if status == "opted_out" and any(r.get("status") == "opted_out" for r in rows):
+        return ("ok" if row.get("status") == "opted_out" else "already_opted_out"), row
+    if status != "opted_out":
+        if current in TERMINAL and status != current:
+            return "already_" + current, None
+        if status in STATUS_RANK and current in STATUS_RANK and STATUS_RANK[status] < STATUS_RANK[current]:
+            return "already_" + current, None
+        if (status == "skipped" and current in COUNTS_AS_SENT) or (status == "bounced" and current in COUNTS_AS_REPLY):
+            return "already_" + current, None
     row["status"] = status
     if status in COUNTS_AS_SENT and not row.get("sent_date"):
         row["sent_date"] = when
-    if status in COUNTS_AS_REPLY:
+    if status in COUNTS_AS_REPLY and not row.get("reply_date"):
         row["reply_date"] = when
-    if note:
+    if note and note not in row.get("note", ""):
         row["note"] = (row.get("note", "") + " " + note).strip()
     if status == "opted_out":
-        exclusions_added.append(row)
-    return "ok"
+        for other in rows:
+            if other.get("status") in ("drafted", "approved"):
+                other["status"] = "skipped"
+                other["note"] = (other.get("note", "") + " not to be sent: opted out").strip()
+    return "ok", row
+
+
+def identities(ws):
+    """Every way of reaching each lead that this workspace knows: the lead list, and the briefs of
+    every past run, since a lead list is often replaced by the next one."""
+    out = {}
+
+    def learn(lead_id, fields):
+        mine = out.setdefault(lead_id, {})
+        for field in ("email", "linkedin_url", "phone", "company", "contact_name"):
+            if (fields.get(field) or "").strip() and not mine.get(field):
+                mine[field] = fields[field].strip()
+
+    try:
+        for lead in load_leads(ws)[0]:
+            learn(lead["lead_id"], lead)
+    except Fail:
+        pass
+    folder = os.path.join(ws, "outreach")
+    names = sorted(os.listdir(folder), reverse=True) if os.path.isdir(folder) else []
+    for name in names:
+        if re.fullmatch(r"briefs-\d{4}-\d\d-\d\d\.json", name):
+            try:
+                for brief in json.loads(read_text(os.path.join(folder, name))).get("leads", []):
+                    learn(brief["lead_id"], brief.get("identity") or {})
+            except (ValueError, KeyError, AttributeError):
+                continue
+    return out
+
+
+def do_not_contact(ws, opted):
+    """Add each (lead_id, date, channel, log row) to exclusions.csv. Returns (added, lead_ids with
+    nothing to add: no address, profile or number is known for them)."""
+    path, known = os.path.join(ws, "exclusions.csv"), read_exclusions(ws)
+    people, new_rows, unknown = identities(ws), [], []
+    for lead_id, when, channel, row in opted:
+        person = dict(people.get(lead_id, {}))
+        row = row or {}
+        to = row.get("to") or ""
+        for field, mine in (("email", "email"), ("linkedin_url", "linkedin"), ("phone", "whatsapp")):
+            if row.get("channel") == mine and to:
+                person.setdefault(field, to)
+        person.setdefault("company", row.get("company", ""))
+        person.setdefault("contact_name", row.get("contact_name", ""))
+        email, url, phone = person.get("email", ""), person.get("linkedin_url", ""), person.get("phone", "")
+        if not (email or url or phone_key(phone) or person_key(person["contact_name"], person["company"])):
+            unknown.append(lead_id)
+            continue
+        whole = person_key(person["contact_name"], person["company"])
+        if whole and whole in known["person"] and not (email or url or phone_key(phone)):
+            continue
+        if (not email or email_key(email) in known["email"]) and (not url or linkedin_key(url) in known["linkedin"]) \
+                and (not phone_key(phone) or phone_key(phone) in known["phone"]) and (email or url or phone_key(phone)):
+            continue
+        # a dnc row with a company and no person in it would close the whole company
+        named = email or url or person["contact_name"]
+        new_rows.append({"type": "dnc", "company": person["company"] if named else "", "domain": "", "email": email,
+                         "contact_name": person["contact_name"], "linkedin_url": url,
+                         "note": f"opted out {when} ({channel or 'no channel given'})"
+                                 + (f" phone:{re.sub(r'[^0-9+]', '', fold(phone))}" if phone_key(phone) else "")})
+        if email:
+            known["email"][email_key(email)] = "dnc"
+        if url:
+            known["linkedin"][linkedin_key(url)] = "dnc"
+        if phone_key(phone):
+            known["phone"][phone_key(phone)] = "dnc"
+        if whole:
+            known["person"][whole] = "dnc"
+    if new_rows:
+        append_csv(path, EXCLUSION_HEADER, new_rows)
+    return len(new_rows), unknown
 
 
 def cmd_mark(args):
     ws = args.workspace
     load_config(ws)
     log = read_log(ws)
-    if not log:
+    if not log and key_of(args.status) != "opted_out" and not args.infile:
         raise Fail("outreach-log.csv is empty: nothing has been drafted yet")
     today = (parse_date(args.date) or dt.date.today()).isoformat() if args.date else dt.date.today().isoformat()
     updates = []
@@ -1504,38 +2278,26 @@ def cmd_mark(args):
     else:
         raise Fail("give --lead, --status (and --channel), or --in updates.csv")
     applied, refused, opted = [], [], []
+    known_leads = None
     for lead, channel, status, when, note in updates:
-        outcome = apply_mark(ws, log, lead, channel, status, when, note, opted)
+        outcome, row = apply_mark(log, lead, channel, status, when, note)
+        if key_of(status) == "opted_out" and outcome == "no_draft_found":
+            # they asked before anything was drafted: still a person who must never be written to
+            known_leads = identities(ws) if known_leads is None else known_leads
+            outcome = "ok" if lead in known_leads else outcome
+        if key_of(status) == "opted_out" and outcome in ("ok", "already_opted_out"):
+            opted.append((lead, when, channel or (row or {}).get("channel", ""), row))
         (applied if outcome == "ok" else refused).append(
             {"lead_id": lead, "channel": channel, "status": key_of(status), "result": outcome})
+    # the do-not-contact list first: if anything stops the run, that is the part that must not be lost
+    added, unknown = do_not_contact(ws, opted) if opted else (0, [])
     if applied:
-        write_csv(os.path.join(ws, "outreach-log.csv"), LOG_HEADER, log)
-    added = 0
-    if opted:
-        leads = {}
-        try:
-            leads = {l["lead_id"]: l for l in load_leads(ws)[0]}
-        except Fail:
-            pass
-        path = os.path.join(ws, "exclusions.csv")
-        rows, new_rows = read_csv(path), []
-        known = {fold(r.get("email")) for r in rows if r.get("email")} | {
-            linkedin_key(r.get("linkedin_url")) for r in rows if r.get("linkedin_url")}
-        for row in opted:
-            lead = leads.get(row["lead_id"], {})
-            email, url = (lead.get("email") or "").strip(), (lead.get("linkedin_url") or "").strip()
-            if (email and fold(email) in known) or (not email and url and linkedin_key(url) in known):
-                continue
-            if not email and not url:
-                continue
-            new_rows.append({"type": "dnc", "company": "", "domain": "", "email": email,
-                         "contact_name": row.get("contact_name", ""), "linkedin_url": url if not email else "",
-                         "note": f"opted out {row.get('reply_date', '')} ({row['channel']})"})
-            known.add(fold(email) if email else linkedin_key(url))
-            added += 1
-        if added:
-            append_csv(path, EXCLUSION_HEADER, new_rows)
-    return {"ok": not refused, "applied": applied, "not_applied": refused, "added_to_do_not_contact": added}
+        write_log(ws, log)
+    result = {"ok": not refused and not unknown, "applied": applied, "not_applied": refused,
+              "added_to_do_not_contact": added}
+    if unknown:
+        result["add_to_exclusions_by_hand"] = unknown
+    return result
 
 
 def cmd_stats(args):
@@ -1610,7 +2372,7 @@ def main(argv=None):
     except Fail as exc:
         print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False))
         return 2
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+    except Exception as exc:        # one readable line, whatever went wrong
         print(json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False))
         return 2
     print(json.dumps(result, ensure_ascii=False, indent=2))
