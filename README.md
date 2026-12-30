@@ -152,7 +152,7 @@ Subject: مركز جدة الجديد وفريق المبيعات
 تقرا الـ Leads (Hot و Warm)  →  تستبعد العملاء واللي اتكلموا قبل كده
 →  تختار القناة: Email / LinkedIn / WhatsApp  →  تختار النبرة
 →  تجمع الـ Facts اللي ليها مصدر  →  تكتب: خبر عنه ← يعني إيه ليه ← بنعمل إيه ← سؤال واحد
-→  فحص: 21 غلطة بتوقف الرسالة + 24 تنبيه  →  صفحة رسايل للموبايل + Pack + Sheet
+→  فحص: 21 غلطة بتوقف الرسالة + 25 تنبيه  →  صفحة رسايل للموبايل + Pack + Sheet
 →  انت تبعت  →  تسجّل مين رد  →  الـ Batch اللي بعده يتحسن
 ```
 
@@ -312,7 +312,7 @@ The tone comes from the lead's country and can be set per country, per channel a
 read the leads (Hot and Warm)  →  drop clients and anyone already contacted
 →  choose the channel: email / LinkedIn / WhatsApp  →  choose the tone
 →  collect the facts that have a source  →  write: their fact → what it means for them → what we do → one question
-→  check: 21 errors that stop a message + 24 warnings  →  a page for your phone + a pack + a sheet
+→  check: 21 errors that stop a message + 25 warnings  →  a page for your phone + a pack + a sheet
 →  you send  →  record who replied  →  the next batch is better
 ```
 

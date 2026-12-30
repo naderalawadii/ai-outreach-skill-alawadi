@@ -38,7 +38,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 import zipfile
 
-VERSION = "1.5.0"
+VERSION = "1.5.1"
 
 TONES = ("ar-EG", "ar-SA", "ar-GULF", "ar-WHITE", "ar-MSA", "en")
 CHANNELS = ("email", "linkedin", "whatsapp")
@@ -80,30 +80,36 @@ ALIASES = {
     "tier": ("tier", "grade", "rating", "التصنيف"),
     "score": ("score", "النقاط"),
     "owner": ("owner", "rep", "assigned_to", "المسؤول"),
-    "company": ("company", "company_name", "account", "account_name", "organisation", "organization", "الشركة",
-                "شركة", "اسم_الشركة"),
-    "contact_name": ("contact_name", "name", "full_name", "contact", "الاسم", "الاسم_الكامل", "اسم_العميل"),
+    "company": ("company", "company_name", "account", "account_name", "organisation", "organization", "employer", "الشركة",
+                "شركة", "اسم_الشركة", "شركته", "المؤسسة", "الجهة", "العميل"),
+    "contact_name": ("contact_name", "name", "full_name", "contact", "contact_person", "person", "الاسم", "اسم", "الاسم_الكامل",
+                     "الاسم_بالكامل", "اسم_العميل", "المسؤول_في_الشركة", "الشخص", "جهة_الاتصال"),
     "first_name": ("first_name", "firstname", "given_name", "الاسم_الاول"),
     "last_name": ("last_name", "lastname", "surname", "family_name", "الاسم_الاخير", "اسم_العائلة"),
-    "title": ("title", "job_title", "position", "role", "المسمى", "المسمى_الوظيفي", "الوظيفة", "المنصب"),
+    "title": ("title", "job_title", "position", "role", "المسمى", "المسمى_الوظيفي", "الوظيفة", "وظيفته", "المنصب", "منصبه",
+              "شغلته", "الدور"),
     "dmu_role": ("dmu_role", "buying_role"),
     "email": ("email", "work_email", "email_address", "e_mail", "business_email", "primary_email", "email_1",
-              "الايميل", "البريد", "البريد_الالكتروني"),
+              "الايميل", "ايميل", "ايميله", "الميل", "البريد", "بريد", "البريد_الالكتروني"),
     "email_status": ("email_status", "verification", "email_verification"),
     "phone": ("phone", "mobile", "whatsapp", "phone_number", "mobile_number", "mobile_phone", "direct_phone",
-              "whatsapp_number", "الهاتف", "الموبايل", "الجوال", "الواتساب", "واتساب", "رقم_الهاتف",
+              "whatsapp_number", "telephone", "tel", "cell", "الهاتف", "هاتف", "الموبايل", "موبايل", "الجوال", "جوال", "التليفون",
+              "تليفون", "تلفون", "التلفون", "الرقم", "رقم", "رقمه", "رقم_التليفون", "رقم_التلفون", "الواتساب", "واتساب", "رقم_الهاتف",
               "رقم_الموبايل", "رقم_الجوال", "رقم_الواتساب"),
     "linkedin_url": ("linkedin_url", "linkedin", "profile", "linkedin_profile", "linkedin_profile_url",
                      "person_linkedin_url", "contact_linkedin_url", "profile_url", "لينكدان", "لينكد_ان"),
-    "country": ("country", "market", "country_region", "الدولة", "البلد"),
+    "country": ("country", "market", "country_region", "الدولة", "دولة", "البلد", "بلد"),
+    "city": ("city", "location", "town", "governorate", "region", "المدينة", "مدينة", "المحافظة", "المنطقة", "الموقع", "العنوان", "المكان"),
     "industry": ("industry", "sector", "الصناعة", "القطاع", "المجال"),
-    "why_now": ("why_now", "signal", "trigger", "reason", "السبب", "الاشارة"),
+    "why_now": ("why_now", "signal", "trigger", "reason", "news", "latest_news", "recent_news", "السبب", "الاشارة", "الخبر", "خبر",
+                "اخبار", "الاخبار", "اخر_الاخبار", "اخر_خبر", "جديدهم"),
     "signal_type": ("signal_type", "top_signal", "trigger_type"),
-    "signal_date": ("signal_date", "trigger_date"),
-    "source_url": ("source_url", "signal_source", "source", "link", "المصدر"),
-    "relationship": ("relationship", "prior_contact", "warm", "علاقة"),
+    "signal_date": ("signal_date", "trigger_date", "news_date", "تاريخ_الخبر"),
+    "source_url": ("source_url", "signal_source", "source", "link", "url", "news_link", "المصدر", "اللينك", "لينك", "لينك_الخبر", "الرابط", "رابط",
+                   "رابط_الخبر"),
+    "relationship": ("relationship", "prior_contact", "warm", "علاقة", "العلاقة", "اعرفه_منين", "تعرفه_منين"),
     "opener": ("opener",),
-    "handoff_note": ("handoff_note", "note", "notes", "ملاحظات"),
+    "handoff_note": ("handoff_note", "note", "notes", "comment", "comments", "remarks", "ملاحظات", "ملاحظة", "الملاحظات", "تعليق", "تعليقات"),
     "outcome": ("outcome", "result", "النتيجة"),
     "domain": ("domain", "website"),
 }
@@ -383,31 +389,34 @@ NUMBER_WORDS = (r"\b(?:by|over|than) a (?:third|quarter|fifth)\b", r"\b(?:a|two|
                 r"(?<!\w)(?:ل|ب)?(?:النصف|النص|الضعف|الثلث|التلت)(?!\w)", r"(?<!\w)(?:ضعفين|اضعاف)(?!\w)",
                 r"(?:عشره|عشرين|تلاتين|ثلاثين|اربعين|خمسين|ستين|سبعين|تمانين|ثمانين|تسعين|ميه) (?:في|ب) ?ال(?:ميه|مايه)")
 PAGE_WORDS = {
-    "en": {"title": "Your messages", "counts": "{ready} ready to send, {hold} on hold", "filter": "Channel", "all": "All",
+    "en": {"title": "Your messages", "counts": "{ready} written for you to read and send, {hold} on hold", "filter": "Channel", "all": "All",
            "email": "Email", "linkedin": "LinkedIn", "whatsapp": "WhatsApp", "copy": "Copy the message",
            "copy_subject": "Copy the subject", "open_email": "Open in email", "open_whatsapp": "Open in WhatsApp",
            "open_linkedin": "Copy and open the profile", "open_email_paste": "Copy and open an email", "copied": "Copied",
+           "paste_now": "Copied. Paste it into the email", "paste_now_linkedin": "Copied. Paste it on their profile",
            "copy_failed": "Select the text and copy it", "more": "Why this message, and what to check", "track": "What happened?",
            "sent": "I sent it", "replied": "They replied", "positive": "Interested", "negative": "Said no",
            "opted_out": "Asked me to stop", "bounced": "Email bounced", "skipped": "I won't send it",
-           "results": "Copy my results", "results_hint": "Mark what you sent, then copy the results to your assistant",
+           "results": "Copy my results", "results_hint": "Mark what you sent, then copy the results and paste them in the chat that made this page",
            "marked": "% marked", "results_title": "My outreach results"},
-    "ar": {"title": "رسايلك", "counts": "{ready} جاهزة للإرسال، {hold} موقوفة", "filter": "القناة", "all": "الكل",
+    "ar": {"title": "رسايلك", "counts": "{ready} مكتوبين تقراهم وتبعتهم، {hold} موقوفين", "filter": "القناة", "all": "الكل",
            "email": "إيميل", "linkedin": "LinkedIn", "whatsapp": "واتساب", "copy": "انسخ الرسالة",
            "copy_subject": "انسخ العنوان", "open_email": "افتحها في الإيميل", "open_whatsapp": "افتحها في الواتساب",
            "open_linkedin": "انسخ وافتح البروفايل", "open_email_paste": "انسخ وافتح إيميل", "copied": "اتنسخت",
+           "paste_now": "اتنسخت. الصقها في الإيميل", "paste_now_linkedin": "اتنسخت. الصقها في الـ Chat بتاعه",
            "copy_failed": "علّم على النص وانسخه", "more": "ليه الرسالة دي، وإيه اللي تراجعه", "track": "حصل إيه؟",
            "sent": "بعتها", "replied": "رد عليا", "positive": "مهتم", "negative": "قال لأ",
            "opted_out": "طلب ماكلموش تاني", "bounced": "الإيميل رجع", "skipped": "مش هبعتها",
-           "results": "انسخ النتايج", "results_hint": "علّم على اللي بعته، وبعدها انسخ النتايج للـ Assistant",
+           "results": "انسخ النتايج", "results_hint": "علّم على اللي بعته، وبعدها انسخ النتايج والصقها في المحادثة اللي طلّعتلك الصفحة",
            "marked": "علّمت على %", "results_title": "نتايج الرسايل"},
 }
 PAGE_STATUSES = ("sent", "replied", "positive", "negative", "opted_out", "bounced", "skipped")
 FLAG_NOTES = {
+    "note_to_check": "your own list has a note about this person: read it before you send",
     "consent_market": "this country's law asks for consent before marketing messages: read references/compliance.md",
     "name_script_differs": "the name is in another script in the lead list: check how it is spelled in the message",
     "email_accept_all": "the mail server accepts every address, so this one may bounce",
-    "email_unverified": "this address was never verified",
+    "email_unverified": "nobody checked that this address works: send it, and tap 'Email bounced' if it comes back",
     "generic_mailbox": "a shared mailbox, not a person: the message should not use a personal name",
     "whatsapp_cold": "no recorded relationship: an unexpected WhatsApp gets numbers reported",
     "number_not_mobile": "this looks like a landline or a call-centre number: check that it has WhatsApp",
@@ -416,9 +425,10 @@ FLAG_NOTES = {
                                  "then this message once it is accepted",
 }
 WARNINGS_AR = {
-    "name_script_differs": "الاسم في الـ List بحروف تانية: اتأكد إنه مكتوب صح في الرسالة",
+    "note_to_check": "في ملفك ملاحظة على الشخص ده: اقراها قبل ما تبعت",
+    "name_script_differs": "الاسم في ملفك بحروف تانية: اتأكد إنه مكتوب صح في الرسالة",
     "email_accept_all": "السيرفر بيقبل أي عنوان، فالإيميل ممكن يرجع",
-    "email_unverified": "الإيميل ده ماتأكدناش منه",
+    "email_unverified": "مش متأكدين إن الإيميل ده شغال. ابعت عادي، ولو رجعلك علّم على «الإيميل رجع»",
     "generic_mailbox": "ده إيميل عام للشركة مش بتاع شخص",
     "whatsapp_cold": "مفيش علاقة مسجلة: رسالة واتساب مفاجئة ممكن تجيب بلاغ على رقمك",
     "number_not_mobile": "الرقم شكله أرضي أو Call Center: اتأكد إن عليه واتساب",
@@ -433,7 +443,7 @@ WARNINGS_AR = {
     "self_first_opener": "أول جملة عنك مش عنه", "multiple_asks": "أكتر من سؤال في رسالة واحدة",
     "links_over_limit": "لينكات أكتر من المسموح", "shortener_link": "لينك مختصر شكله Spam",
     "too_many_exclamations": "علامات تعجب كتير", "shouting_caps": "كلمة كلها Capital", "emoji_over_limit": "إيموجي زيادة",
-    "name_missing": "اسمه مش في الرسالة", "title_guessed": "اللقب بيحدد راجل ولا ست ومش موجود في الـ List: اتأكد",
+    "other_lead_maybe": "فيها اسم شركة تانية في ملفك، أو كلمة شبهه", "name_missing": "اسمه مش في الرسالة", "title_guessed": "اللقب بيحدد راجل ولا ست ومش موجود في ملفك: اتأكد",
     "company_missing": "اسم الشركة مش مذكور", "optout_recommended": "ضيف سطر يسهّل عليه يقول لأ",
     "template_feel": "شبه رسالة تانية جداً",
 }
@@ -443,19 +453,20 @@ GENERIC_SUBJECTS = ("quick question", "hello", "hi", "introduction", "intro", "p
 OPTOUT_MARKS = (
     r"\bunsubscribe\b", r"\bopt(?:ing)?[- ]?out\b",
     r"\b(?:won't|will not|i'll stop|never) (?:write|e-?mail|contact|message|follow up|reach out|bother|hear)",
-    r"\bstop (?:writing|e-?mailing|messaging)\b", r"\bleave (?:you alone|it there)\b", r"\bi'll stop\b",
-    r"\bi'll (?:drop|close|leave) (?:it|this|the (?:thread|loop|matter|subject|topic|file|conversation))(?!\w)",
+    r"\bstop (?:writing|e-?mailing|messaging)\b", r"\bleave (?:you (?:alone|in peace|be)|it there)\b", r"\bi'll stop\b",
+    r"\bi'll (?:drop|close|leave) (?:it|this|(?:the|your) (?:thread|loop|matter|subject|topic|file|conversation))(?: (?:there|here|at that|for good))?\s*(?:$|[.,;!])",
     r"\b(?:take|remove) you (?:off|from)\b", r"\bjust say (?:so|no)\b",
     r"\bbe (?:my|the) (?:last|only) (?:e-?mail|message|note)\b", r"\bignore this (?:e-?mail|message|note)\b", r"\bhappy to stop\b",
     r"\bprefer (?:that )?(?:i|we) (?:didn't|don't|not)\b", r"(?:ما|ولا) ب(?:طرش|راسل|رسل|كتب|تواصل|زعج)",
     r"\brather not hear\b", r"\breply (?:with )?(?:no|stop)\b", r"\bno worries if not\b",
     r"\bfeel free to ignore\b", r"\bone word(?: back)? and i\b",
-    r"لن (?:اراسل|اكرر|اتواصل|اكتب|ازعج)", r"(?:ما|ولا|لا) راح (?:اراسل|ازعج|اكرر|اتواصل|اكتب)",
+    r"لن (?:اراسل|اكرر|اتواصل|اكتب|ازعج)", r"(?<!\w)و?ما (?:ا|ن)(?:راسل|زعج|كرر|رسل|تواصل)", r"(?:ما|ولا|لا) راح (?:اراسل|ازعج|اكرر|اتواصل|اكتب)",
     r"مش ه(?:راسل|بعت|كتب|زعج|كلم|كرر|تواصل|ضايق)", r"(?:يكفي|تكفي|كفايه|فكلمه|كلمه) .{0,20}[\"«]?(?<!\w)لا(?!\w)[\"»]?(?: كافيه| كفايه|[.,]| و|$)", r"الغاء الاشتراك", r"عدم التواصل", r"ايقاف الرسايل",
     # "if it is NOT for you, tell me". Without the "not" the same words are an invitation to buy.
     r"(?<!\w)(?:و|ف)?(?:لو|اذا|ان|كان|كانت) .{0,30}?(?<!\w)(?:مش|مو|موب|مب|مهب|مهوب|غير|لم|ليس|لا|ما ?)"
     r".{0,25}?(?:مناسب|يناسب|يهم|مهتم|حابب|تبي|تبغي|ودك|عايز|ترغب|محله|وقته|وقتها|اولويه).{0,40}?"
-    r"(?:بلغ|بلاغ|قول|قل |خبر|عرف|رد |رد علي|اكتب|وهقف|وانسحب|هوقف|نوقف)")
+    r"(?:بلغ|بلاغ|قول|قل |خبر|عرف|رد |رد علي|اكتب|وهقف|وانسحب|هوقف|نوقف)"
+    r"(?!.{0,25}(?:وقت|معاد|موعد|متي|امتي|هكلم|اكلمك|اتصل))")
 SELF_FIRST = ("i ", "i'm ", "i am ", "we ", "we're ", "my ", "our ", "انا ", "نحن ", "احنا ", "شركتنا ",
               "معك ", "معاك ", "اسمي ")
 GREETING_LINE = ("hi", "hello", "dear", "hey", "good morning", "good afternoon", "السلام عليكم", "مرحبا",
@@ -496,8 +507,8 @@ LABELS = {
            "skipped": "Not written", "nothing": "Nothing was sent. These are drafts for you to send.",
            "open_email": "Open it in your mail program", "open_whatsapp": "Open it in WhatsApp",
            "paste": "the message is too long for a link: copy it from above and paste it",
-           "consent": "Before sending to {}: their countries' law asks for consent before marketing messages. Send where you have "
-                      "agreement or a clear reason they expect you, and check the rest with your lawyer (references/compliance.md).",
+           "consent": "Before sending to {}: their countries' law asks for consent before marketing messages. Start with the "
+                      "people who know you or were referred to you, and leave the rest until they agree or a lawyer says yes.",
            "hold": "ON HOLD, do not send yet. Still needed",
            "consent_needed": "their agreement to be written to on WhatsApp", "phone_needed": "their number",
            "lead": "Lead", "channel": "Channel", "tone": "Tone", "angle": "Angle", "grade": "Evidence"},
@@ -507,8 +518,8 @@ LABELS = {
            "skipped": "ماتكتبش ليهم", "nothing": "مفيش حاجة اتبعتت. دي مسودات تبعتها انت.",
            "open_email": "افتحها في الإيميل", "open_whatsapp": "افتحها في الواتساب",
            "paste": "الرسالة أطول من إنها تتحط في لينك: انسخها من فوق والصقها",
-           "consent": "قبل ما تبعت لـ {}: القانون في بلدهم بيطلب موافقة قبل الرسايل التسويقية. ابعت للي وافق أو عنده سبب واضح "
-                      "يستنى رسالتك، والباقي اسأل فيه محاميك.",
+           "consent": "قبل ما تبعت لـ {}: القانون في بلدهم بيطلب موافقة قبل الرسايل التسويقية. ابدأ باللي يعرفوك أو حد رشّحك ليهم، "
+                      "وسيب الباقي لحد ما يوافقوا أو تسأل محامي.",
            "hold": "موقوفة، ماتتبعتش دلوقتي. لسه ناقص",
            "consent_needed": "موافقته إنك تراسله واتساب", "phone_needed": "رقمه",
            "lead": "Lead", "channel": "القناة", "tone": "النبرة", "angle": "الزاوية", "grade": "الدليل"},
@@ -954,10 +965,8 @@ def xlsx_number(text, is_date, base):
     return str(int(value)) if value == int(value) and abs(value) < 1e15 else text
 
 
-def xlsx_rows(path):
-    """The rows of the sheet that holds the list: the first one with a column this script knows, else the
-    first with anything in it. Formulas give the value Excel last showed."""
-    known = {key_of(a) for names in ALIASES.values() for a in names}
+def xlsx_sheets(path):
+    """[(sheet name, its rows)], the empty ones left out. Formulas give the value Excel last showed."""
     with zipfile.ZipFile(path) as book:
         if sum(info.file_size for info in book.infolist()) > XLSX_MAX_BYTES:
             raise ValueError("too large")
@@ -1006,18 +1015,26 @@ def xlsx_rows(path):
                 if any(cells.values()):
                     rows.append([cells.get(i, "") for i in range(max(cells) + 1)])
             if rows:
-                found.append(rows)
-    for rows in found:
+                found.append((sheet.get("name") or "", rows))
+    return found
+
+
+def xlsx_list(path):
+    """(the rows of the sheet that holds the list, {another sheet: its number of rows}). The list is the first
+    sheet with columns this script knows, else the first with anything in it."""
+    known = {key_of(a) for names in ALIASES.values() for a in names}
+    found = xlsx_sheets(path)
+    for name, rows in found:
         # a title above the table ("Leads March") is not the header
         for at, row in enumerate(rows[:10]):
             if len({key_of(c) for c in row} & known) >= 2:
-                return rows[at:]
-    return found[0] if found else []
+                return rows[at:], {n: len(r) for n, r in found if r is not rows}
+    return (found[0][1], {n: len(r) for n, r in found[1:]}) if found else ([], {})
 
 
 def xlsx_text(path):
     try:
-        rows = xlsx_rows(path)
+        rows = xlsx_list(path)[0]
     except Fail:
         raise
     except Exception as exc:                # a damaged or protected file fails in many ways; the answer is the same
@@ -1139,6 +1156,16 @@ def column_names(header, known_names):
     return [lookup.get(key_of(h), key_of(h)) for h in header]
 
 
+def open_quote(text, delimiter):
+    """The line where a quote is opened and not closed, so that the next people on the list fall into one cell;
+    0 when there is none. A cell with line breaks of its own is fine: its closing quote ends the cell."""
+    for cell in re.finditer(r'(?:\A|(?<=[\n' + re.escape(delimiter) + r']))"([^"]*(?:""[^"]*)*)("?)', text):
+        after = text[cell.end():cell.end() + 20].lstrip(" ")
+        if "\n" in cell.group(1).rstrip("\n") and not (cell.group(2) and after[:1] in ("", "\n", delimiter)):
+            return text.count("\n", 0, cell.start()) + 1
+    return 0
+
+
 def read_csv(path, lead_columns=False):
     """Rows as dicts keyed by the header. With lead_columns, a lead list's own column names
     (Company Name, الشركة, Job Title ...) are read as the names this script uses."""
@@ -1154,13 +1181,10 @@ def read_csv(path, lead_columns=False):
     if not rows:
         return []
     header = column_names(rows[0], lead_columns)
-    if lead_columns:
-        for number, row in enumerate(rows, 1):
-            # whole rows inside one cell: a quote was opened and never closed, and the people after it are lost
-            if any(sum(line.count(delimiter) == len(header) - 1 for line in cell.split("\n")[1:]) > (0 if len(header) > 4 else 2)
-                   for cell in row if "\n" in cell and len(header) > 1):
-                raise Fail(f"{os.path.basename(path)}, row {number}: a quote mark (\") is opened and never closed, so the rows "
-                           "after it are read as one cell. Remove it and run again")
+    lost = open_quote(text, delimiter) if lead_columns else 0
+    if lost:
+        raise Fail(f"{os.path.basename(path)}, line {lost}: a quote mark (\") is opened and never closed, so the rows "
+                   "after it are read as one cell. Remove it and run again")
     exact = [key_of(h) for h in rows[0]]
     # two columns may mean the same thing (Phone and Mobile): the exact name first, then the first one filled
     order = sorted(range(len(header)), key=lambda i: header[i] != exact[i])
@@ -1433,6 +1457,18 @@ def lead_source_path(ws, explicit=None):
     raise Fail("no leads found. Put them in lead-sheet.csv (the ai-sdr sheet), leads.csv or leads.xlsx, or pass --in FILE")
 
 
+def unread_columns(path):
+    """{column: an example} for the columns of the user's own list that this script does not know."""
+    if path.lower().endswith(".json") or os.path.basename(path) == "lead-sheet.csv":
+        return {}
+    out = {}
+    for row in read_csv(path, lead_columns=True):
+        for name, value in row.items():
+            if value and name not in ALIASES and name not in out:
+                out[name] = value[:80]
+    return out
+
+
 def different_people(a, b):
     """Whether two records that share a phone number, or a lead_id, are plainly two people: neither the
     name nor an address nor a profile is the same."""
@@ -1495,6 +1531,10 @@ def load_leads(ws, explicit=None):
         if not (lead.get("contact_name") or "").strip():
             lead["contact_name"] = " ".join(
                 x.strip() for x in (lead.get("first_name"), lead.get("last_name")) if (x or "").strip())
+        if not country_code(lead.get("country")) and country_code(lead.get("city")):
+            lead["country"] = lead["city"]
+        if is_profile(lead.get("source_url")) and not lead.get("linkedin_url"):     # their profile, in a column called "link"
+            lead["linkedin_url"], lead["source_url"] = lead["source_url"], ""
         lead["all_emails"] = emails_in(lead.get("email"))
         lead["email"] = clean_email(lead.get("email"))
         lead["company"] = re.sub(r"\s+", " ", lead.get("company") or "").strip()
@@ -1778,23 +1818,49 @@ def tone_for(cfg, code, channel, override=""):
 
 BAD_EMAIL = ("invalid", "undeliverable", "not_found", "not_valid", "guess", "bounce", "disposable", "do_not_mail",
              "spamtrap", "spam_trap", "abuse", "blocked")
-NOTE_NOT = r"(?<!not )(?<!not a )(?<!not an )(?<!never )(?<!no )(?<!isn't a )(?<!isn't an )(?<!مش )(?<!مو )(?<!ليس )(?<!غير )(?<!كان )"
+NOTE_NOT = (r"(?<!not )(?<!not a )(?<!not an )(?<!never )(?<!no )(?<!isn't a )(?<!isn't an )(?<!مش )(?<!مو )(?<!ليس )(?<!غير )(?<!كان )"
+            r"(?<!potential )(?<!target )(?<!possible )(?<!prospective )")
+NOTE_HARMLESS = (       # taken out first: words about somebody else, or about when and how to call
+    r"\b(?:(?:current|existing|active) )?(?:client|customer)s? of (?!ours\b|us\b|mine\b)\w+", r"\bcustomer (?:service|success|support|care|base|experience)\b",
+    r"\b(?:do not|don't|dont|never) (?:call|phone|ring) (?:before|after|during|between|at|on)\b[^.;]*",
+    r"\b(?:previous|former|old|last) \w+(?: \w+)? (?:refused|declined|rejected|said no)\b", r"\bnot interested in\b[^.;]*?\binterested in\b",
+    r"\b(?:potential|prospective|possible|target) (?:client|customer)s?\b",
+    r"(?<!\w)(?:عميل|عميله|زبون) (?:محتمل|محتمله|متوقع|مستهدف|عند (?!نا)\w+)(?!\w)", r"خدمه (?:العملاء|عملاء)",
+    r"(?<!\w)(?:ال)?(?:مدير|مسؤول|مسوول|مالك)\w* (?:القديم|القديمه|السابق|السابقه|اللي قبله) (?:رفض|رفضت|قال لا)(?!\w)",
+    r"(?<!\w)زعلان\w* من \w+", r"(?<!\w)(?:مش|غير|مو) مهتم\w* ب[^.؛;]*?(?<!مش )(?<!غير )(?<!مو )(?<!\w)مهتم\w*",
+    r"(?<!\w)(?:ما ?|لا )(?:تكلم|تتصل)\w* (?:قبل|بعد|اثناء|وقت)[^.؛;]*")
 NOTE_STOPS = (          # a note in the user's own list that says a first message would be a mistake
-    NOTE_NOT + r"\b(?:existing|current|active|already an?|our) (?:client|customer)\b",
+    NOTE_NOT + r"\b(?:existing|current|active|already an?|our|is an?|is our) (?:client|customer)\b",
+    NOTE_NOT + r"\b(?:client|customer) (?:of ours|since)\b", r"^\W*(?:client|customer)\W*$",
     NOTE_NOT + r"\b(?:open|live|active) (?:deal|opportunity)\b", r"\bin negotiation\b", r"\bproposal sent\b",
-    r"\b(?:do not|don't|dont|never) (?:contact|call|write|e-?mail|message)\b", r"\bunsubscribed\b", r"\bnot interested\b",
-    r"\basked (?:us |me )?(?:to stop|not to)\b", r"\brefused\b",
+    r"\b(?:do not|don't|dont|never) (?:contact|write|e-?mail|message)\b", r"\b(?:unsubscribed|dnc|opted[- ]out|said no|refused|declined|rejected)\b",
+    r"\bnot interested\b", r"\basked (?:us |me )?(?:to stop|not to)\b",
     NOTE_NOT + r"(?<!\w)(?:عميل|عميله|عميلنا|زبون|زبونه|زبوننا)(?: ?(?:حالي|حاليه|عندنا|قديم|لينا|لنا|معانا|معنا|فعلي))(?!\w)",
     NOTE_NOT + r"(?<!\w)(?:عميلنا|عميلتنا|زبوننا|من عملائنا|من عملاءنا|متعاقدين معانا|شغالين معانا|بيشتغلوا معانا)(?!\w)",
+    r"^\W*(?:عميل|زبون)\W*$",
     r"(?<!\w)(?:صفقه|عرض سعر|عرض) (?:مفتوح|مفتوحه|شغال|شغاله|اتبعت|مبعوت)(?!\w)", r"(?<!\w)(?:بنتفاوض|في التفاوض)(?!\w)",
-    r"(?<!\w)(?:رفض|رفضت|رفضوا|زعلان|زعلانه)(?!\w)",
+    r"(?<!\w)(?:رفض|رفضت|رفضوا|زعلان|زعلانه|زعلان مننا)(?!\w)", r"(?<!\w)(?:قال|قالت|قالوا|قالي|قالتلي|رد|ردت) (?:لا|لاء|لاا+)(?!\w)(?! (?:مانع|باس|يوجد|مشكله))",
+    r"(?<!\w)(?:مش|مو|ما) ?(?:عايز\w*|عاوز\w*|يبي|يبغي|تبي|تبغي|يريد)(?: (?:حاجه|شي|شيء|خدمه|الخدمه|يتواصل|نكلم\w*|حد يكلم\w*|رسايل|تواصل))?\W*(?:$|[.,؛])",
     r"(?<!\w)(?:طلب|طلبت|قال|قالت|قالوا).{0,15}(?:ما ?(?:ا|ن|ح|ت)?كلم|ما ?نتواصل|عدم التواصل|بلاش|مش مهتم|ما ?ابعت|ما ?نبعت)",
-    r"(?<!\w)(?:لا تتواصل|ممنوع التواصل|بلاش نكلم|بلاش تكلم|ما ?نكلم|ما ?تكلم|ما ?حدش يكلم|محدش يكلم)", r"(?<!\w)مش مهتم")
+    r"(?<!\w)(?:لا تتواصل|لا تراسل|ممنوع التواصل|بلاش نكلم|بلاش تكلم|ما ?نكلم|ما ?تكلم|ما ?حدش يكلم|محدش يكلم)",
+    r"(?<!\w)(?:ما|لا) ?(?:ت|ن)(?:بعت|رسل|راسل)\w*", r"(?<!\w)(?:مش|غير|مو) مهتم")
+NOTE_ASKS = (           # words that may mean it: the message is written, with the note beside it to be read first
+    NOTE_NOT + r"\b(?:client|customer|deal|negotiat\w*|quote sent)\b", r"\b(?:angry|upset|complain\w*|complaint|competitor|supplier of ours)\b",
+    r"\b(?:do not|don't|dont|never) (?:call|phone|ring)\b", r"\b(?:until|not before|wait|later|next (?:year|quarter))\b",
+    NOTE_NOT + r"(?<!\w)(?:ال)?(?:عميل|عميله|زبون|صفقه|عرض سعر|منافس|شكوي|مشكله)(?!\w)", r"(?<!\w)(?:رفض|رفضت|رفضوا|زعلان\w*)(?!\w)",
+    r"(?<!\w)(?:مش|مو|ما) ?(?:عايز|عاوز|يبي|يبغي)", r"(?<!\w)(?:استني|بعد رمضان|بعد العيد|السنه الجايه|مش دلوقتي)(?!\w)")
 
 
 def note_that_stops(lead):
     """The words in the list's own notes that say this is a client, an open deal or someone who said no."""
-    return search_any(NOTE_STOPS, fold(lead.get("handoff_note")))
+    return search_any(NOTE_STOPS, plain_note(lead))
+
+
+def plain_note(lead):
+    text = fold(lead.get("handoff_note"))
+    for harmless in NOTE_HARMLESS:
+        text = re.sub(harmless, " ; ", text)
+    return text
 
 
 # a status that says the person refused mail, not that the address is wrong
@@ -1805,35 +1871,63 @@ def refused_mail(lead):
     return any(word in key_of(lead.get("email_status")) for word in REFUSED_EMAIL)
 
 
-# words that say there is no relationship, or only where the name was found. Text here opens WhatsApp and
-# stands for consent, so what is not clearly a yes is a question for the rep (relationship_unclear).
-NO_RELATIONSHIP = (
-    r"\b(?:no|not|never|none|nobody|without|yet|cold|stranger|unknown|haven't|havent|hasn't|didn't|didnt|don't|dont|isn't|wasn't)\b",
-    r"\b(?:found|scraped|sourced|exported|bought|purchased|pulled)\b.{0,20}\b(?:on|from|via|off|list|database|online|google|web)\b",
-    r"\b(?:apollo|zoominfo|lusha|hunter\.io|rocketreach|sales navigator|lead list|data ?base|new lead)\b",
-    r"(?<!\w)(?:لا|لم|لن|مش|مو|موب|مب|غير|بدون|مفيش|مافيش|مافي|ماكو|لسه|لسا|ليس|محدش|ولا)(?!\w)",
-    r"(?<!\w)ما ?(?:ا|ن|ب|ت|ي)?(?:عرف|تواصل|تكلم|كلم|تقابل|قابل|سبق|رد)\w*", r"(?<!\w)(?:معرفوش|معرفهوش|نعرفوش|معرفهاش|معرفناش|متكلمناش)(?!\w)",
-    r"(?<!\w)(?:لقيت\w*|جبت\w*|طلعت\w*) .{0,20}(?:من|علي|في)(?!\w)", r"(?<!\w)(?:بارد|كولد|عميل جديد|ليد جديد|قاعده بيانات)(?!\w)")
+# Text in the relationship column opens WhatsApp and stands for consent, so it has to say something that is a
+# relationship. What is denied, or is about somebody else, is taken out first: "met at LEAP, not a client yet"
+# is a meeting, "never met" is nothing. If no meeting, client, referral or request is left, the rep is asked.
+DENIED = (
+    r"\b(?:not|never|no|nor|without|cannot|\w+n't|havent|didnt|dont|hasnt|wasnt|isnt)\b(?: (?:yet|a|an|any|been|be|have|had|our|really|ever|to))*(?: [\w']+)?",
+    r"\b(?:potential|prospective|possible|future|target|cold|new|competitor'?s?) (?:client|customer|lead|contact|partner)s?\b(?! since)",
+    r"\b(?:client|customer|partner|supplier)s? (?:of|at|in|with) (?!ours\b|us\b|mine\b|my\b|our\b)\w+", r"\bcustomer (?:success|service|support|care|experience)\b",
+    r"\bevents? (?:manager|planner|company|coordinator|management)\b", r"\bwell[- ]known\b", r"\bknown (?:brand|company|for)\b",
+    r"\b(?:found|scraped|sourced|exported|bought|purchased|pulled|downloaded from|got)\b.{0,20}\b(?:on|from|via|off|list|database|online|google|web)\b[^,.;]*",
+    r"\b(?:should|could|want to|would like to|plan to|will|going to|to be|need to|hope to|nobody) [^,.;]*",
+    r"(?<!\w)(?:عميل|عميله|زبون|شريك|مورد) (?:محتمل|محتمله|متوقع|مستهدف|جديد(?! من)|مستقبلي|(?:عند|لدي|في) \w+)(?!\w)",
+    r"(?<!\w)(?:لا|لم|لن|مش|مو|موب|مب|غير|بدون|ليس|ولا|محدش|ماحدش|لسه|لسا)(?!\w)(?: \w+)?",
+    r"(?<!\w)(?:مفيش|مافيش|مافي|ماكو|لا يوجد)(?!\w)[^,.;،]*", r"(?<!\w)(?:عايز|عاوز|عايزين|ابغي|ودي|هحاول|ممكن|لازم|ناوي) \w+",
+    r"(?<!\w)ما ?(?:ا|ن|ب|ت|ي)?(?:عرف|تواصل|تكلم|كلم|تقابل|قابل|سبق|رد|جاوب|شاف|شف)\w*", r"(?<!\w)م\w{2,}(?:وش|اش|تش|دش|هوش|ناش|يش)(?!\w)",
+    r"(?<!\w)(?:لقي|جب|طلع|عرف|اشتر)\w* (?:\w+ ){0,3}?(?:من|علي|في) (?:ابولو|لينكد\w*|جوجل|قوقل|النت|الانترنت|قاعده|ليسته|apollo|linkedin|google|lusha)[^,.;،]*")
+KNOWN_PERSON = (
+    r"\b(?:met|meet|meeting|know|knows|knew|friends?|clients?|customers?|colleagues?|cousin|partner|supplier|vendor|neighbou?r|classmate|"
+    r"alumni|referred|referral|introduced|introduction|intro|recommended|replied|answered|asked|requested|enquir\w+|inquir\w+|"
+    r"inbound|visited|visitor|registered|signed up|subscribed|subscriber|attended|attendee|downloaded|booked|spoke|spoken|talked|chatted|"
+    r"(?:called|messaged|contacted|wrote to|emailed|gave|told) (?:me|us)|worked|works with|bought|agreed|consent(?:ed)?|opt(?:ed)?[- ]in|"
+    r"connected|conference|event|webinar|expo|exhibition|fair|booth|gitex|leap|existing|former|past|ex)\b",
+    r"(?<!\w)(?:و|ف)?(?:ا|ات|ت|ن|ي|بن|ب)?(?:قابل|تقابل|تعرف|تعارف|عارف|عرف|كلم|تكلم|طلب|رشح|زار|زرن|وافق|جرب|اشتر|اشتغل|تعامل|تواصل)\w*",
+    r"(?<!\w)(?:سال(?:ني|نا|ت|تني|وا)|حضر(?:ت|وا|نا)?|سجل(?:ت|وا)|رد(?:ت|وا)?(?: علي\w*)?|جمعن(?:ي|ا)|(?:ا|ع)?(?:دا|دت|طا|عطا|عطت)ن(?:ي|ا)|استفسر\w*|حجز\w*|مقابله|معرفه)(?!\w)",
+    r"(?<!\w)(?:ال)?(?:عميل|عميله|عميلنا|عميلتنا|زبون|زبونه|زبوننا|صديق\w*|صاحب(?:ي|تي|ه|نا)?|زميل\w*|قريب(?:ي|تي|نا|ه)?|جار(?:ي|نا)?|شريك\w*|مورد\w*|معارف\w*|ترشيح\w*|"
+    r"معرض|موتمر|ايفنت|فعاليه|ندوه|اجتماع|توصيه|موافقه|مشترك\w*)(?!\w)")
+REFUSED_US = (
+    r"\b(?:rejected|refused|declined|unsubscribed|said no|opted[- ]out|dnc|not interested|stop)\b", r"\b(?:do not|don't|dont|never) (?:contact|write|message)\b",
+    r"\basked (?:us |me )?not\b", r"(?<!\w)(?:رفض\w*|(?:مش|غير|مو) (?:مهتم|عايز|عاوز)\w*|قال\w* لا|طلب\w* (?:عدم|ما|بلاش|نوقف)\w*)(?!\w)")
+SAYS_NO = ("", "no", "false", "n", "0", "none", "null", "na", "n_a", "never", "not_yet", "unknown", "cold", "لا", "لا_يوجد", "مفيش",
+           "لا_توجد", "stranger", "no_relationship", "no_contact")
+
+
+def recorded_relationship(lead, override):
+    return str(override.get("relationship") or lead.get("relationship") or "").strip()
 
 
 def relationship_doubt(lead, override):
-    """The words in the relationship column, when they do not say that this person knows the sender."""
-    text = str(override.get("relationship") or lead.get("relationship") or "").strip()
-    return text if len(words_of(text)) > 1 and search_any(NO_RELATIONSHIP, fold(text)) else ""
+    """What the relationship column says, when it does not say how this person knows the sender."""
+    text = recorded_relationship(lead, override)
+    return "" if key_of(text) in SAYS_NO or relationship_of(lead, override) else text
 
 
 def relationship_of(lead, override):
-    """What the rep recorded, in words. "No", "FALSE", "-" or "not contacted yet" is not a relationship."""
-    text = str(override.get("relationship") or lead.get("relationship") or "").strip()
-    if search_any(NO_RELATIONSHIP, fold(text)):
-        return ""
+    """What the rep recorded, in words, when it says how the two know each other. "No", "FALSE", "Prospect"
+    or "not contacted yet" is not a relationship."""
+    text = recorded_relationship(lead, override)
     key = key_of(text)
-    if not key or key in ("no", "false", "n", "0", "none", "null", "na", "n_a", "never", "not_yet", "unknown", "cold", "لا",
-                          "لا_يوجد", "مفيش", "لا_توجد", "stranger", "no_relationship", "no_contact"):
+    if key in SAYS_NO:
         return ""
     if as_bool(text) or key in ("warm", "x"):
         return "The lead list says you have been in contact before; it does not say how"
-    return text
+    said = fold(text)
+    if search_any(REFUSED_US, said):
+        return ""
+    for denied in DENIED:
+        said = re.sub(denied, " ; ", said)
+    return text if search_any(KNOWN_PERSON, said) else ""
 
 
 def channel_plan(cfg, lead, override, flags, budget=None, used=None, asked=""):
@@ -2132,16 +2226,21 @@ def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=F
         flags = []
         override = overrides.get(fold(lid)) or overrides.get(fold(lead.get("listed_id")), {})
         # ai-sdr has already checked its sheet against the CRM, and its notes are written for the rep
-        if os.path.basename(source_path) != "lead-sheet.csv" and note_that_stops(lead) and not override.get("relationship"):
+        if os.path.basename(source_path) != "lead-sheet.csv" and note_that_stops(lead) and not as_bool(override.get("note_ok")):
             skip("note_says_stop")
             skipped[-1]["note"] = lead["handoff_note"]
             continue
+        if os.path.basename(source_path) != "lead-sheet.csv" and search_any(NOTE_ASKS, plain_note(lead)) and not as_bool(override.get("note_ok")):
+            flags.append("note_to_check")
         known = relationship_of(lead, override)
-        if relationship_doubt(lead, override):
+        doubt = relationship_doubt(lead, override)
+        if doubt:
             flags.append("relationship_unclear")
         if lead["country_code"] in consent and not known:
             if consent_skip:
                 skip("consent_market")
+                if doubt:
+                    skipped[-1]["relationship_unclear"] = doubt
                 continue
             flags.append("consent_market")
         if len(briefs) >= max_run:
@@ -2150,10 +2249,14 @@ def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=F
                 waiting.append(lid)
             else:
                 skip("no_route:" + ",".join(sorted({b["reason"] for b in closed})))
+                if doubt:
+                    skipped[-1]["relationship_unclear"] = doubt
             continue
         allowed, blocked, relationship = channel_plan(cfg, lead, override, flags, budget, past.get("channels"), asked)
         if not allowed:
             skip("no_route:" + ",".join(sorted({b["reason"] for b in blocked})))
+            if doubt:                       # the answer to one question may open the only way in
+                skipped[-1]["relationship_unclear"] = doubt
             continue
         for key in person_keys(lead):
             people[key] = (lid, lead)
@@ -2510,7 +2613,11 @@ def check_drafts(cfg, briefs, drafts, closed=None):
                 if names_company(cited, other["company"]):
                     continue                # the fact itself names them
                 if contains_phrase(plain, look_for) or (look_for == theirs and names_company(folded, other["company"])):
-                    err("other_lead_mentioned", other["company"])
+                    # "Target" or "البداية" is also a word: for somebody not in today's batch, ask instead of stopping
+                    if "grade" in other or len(words_of(other["company"])) > 1:
+                        err("other_lead_mentioned", other["company"])
+                    else:
+                        warn("other_lead_maybe", other["company"])
             _, their_first, their_words = name_parts(other["contact_name"], other.get("country_code", ""))
             their_name = " ".join(fold(w) for w in their_words)
             if len(their_words) > 1 and not set(words_of(their_name)) <= own_words and contains_phrase(folded, their_name):
@@ -2799,6 +2906,14 @@ def cmd_brief(args):
         stored["skipped"] = [s for s in earlier.get("skipped", []) if s["lead_id"] not in fresh] + briefs["skipped"]
     write_file(briefs_path(ws, run_date), json.dumps(stored, ensure_ascii=False, indent=2) + "\n")
     out = {k: v for k, v in briefs.items() if k != "others_on_the_list"}       # for the check, not for the reader
+    unread = unread_columns(lead_source_path(ws, args.infile))
+    if unread:                              # said out loud: a column nobody reads may hold the news, or a no
+        out["columns_not_read"] = unread
+    source = lead_source_path(ws, args.infile)
+    with open(source, "rb") as fh:
+        tabs = xlsx_list(source)[1] if fh.read(4) == b"PK\x03\x04" else {}
+    if tabs:                                # the second tab may be the people who must not be written to
+        out["sheets_not_read"] = tabs
     out["briefs_file"] = briefs_path(ws, run_date)
     return out
 
@@ -2818,10 +2933,14 @@ def cmd_check(args):
 MAX_LINK = 2000         # some mail programs cut a longer link, and an Arabic letter takes six characters in one
 
 
+def mail_link(to, subject, body=""):
+    fields = {"subject": subject, "body": body} if body else {"subject": subject}
+    return "mailto:" + urllib.parse.quote(to, safe="@") + "?" + urllib.parse.urlencode(fields, quote_via=urllib.parse.quote)
+
+
 def send_link(channel, to, subject, body):
     if channel == "email":
-        full, short = ("mailto:" + urllib.parse.quote(to, safe="@") + "?" + urllib.parse.urlencode(
-            fields, quote_via=urllib.parse.quote) for fields in ({"subject": subject, "body": body}, {"subject": subject}))
+        full, short = mail_link(to, subject, body), mail_link(to, subject)
         return full if len(full) <= MAX_LINK else short
     if channel == "whatsapp":
         return "https://wa.me/" + re.sub(r"\D", "", to) + "?text=" + urllib.parse.quote(body)
@@ -2923,17 +3042,25 @@ def cmd_commit(args):
 
 
 def take_out(ws, cfg, day, rows):
-    """Remove these messages from one day's page, pack and sheet, so that nobody sends them from there."""
+    """Remove these messages from one day's page, pack and sheet, so that nobody sends them from there. Returns the
+    ones that were still there. The page first: it is the one with the send buttons, and Excel never locks it."""
     gone = {(r["lead_id"], r["channel"]) for r in rows}
     pack, sheet, page = (os.path.join(ws, "outreach", day + ext) for ext in (".md", ".csv", ".html"))
-    if os.path.exists(pack):
-        write_file(pack, drop_sections(read_text(pack), [{"row": r} for r in rows], keep_held=True) + "\n")
-    held = read_csv(sheet)
-    if held:
-        write_csv(sheet, list(held[0]), [r for r in held if (r.get("lead_id"), r.get("channel")) not in gone], bom=True)
     messages = read_page(page)
-    if messages.keys() & gone:
+    found = messages.keys() & gone
+    if found:
         write_file(page, render_page(rep_language(ws, cfg), day, [m for k, m in messages.items() if k not in gone], page_id(page)))
+    if os.path.exists(pack):
+        before = read_text(pack)
+        after = drop_sections(before, [{"row": r} for r in rows], keep_held=True) + "\n"
+        if after.strip() != before.strip():
+            write_file(pack, after)
+    held = read_csv(sheet)
+    kept = [r for r in held if (r.get("lead_id"), r.get("channel")) not in gone]
+    if len(kept) != len(held):
+        found |= {(r.get("lead_id"), r.get("channel")) for r in held} & gone
+        write_csv(sheet, list(held[0]), kept, bom=True)
+    return sorted(found)
 
 
 def drop_sections(text, filed, keep_held=False):
@@ -3040,7 +3167,7 @@ def read_page(path):
 
 FACT_LABELS_AR = {"Company": "الشركة", "Industry": "المجال", "Country": "البلد", "Job title": "المنصب",
                   "Role in the purchase": "دوره في قرار الشراء"}
-SOURCES_AR = {"lead list": "من الـ List", "outreach-config.json": "منك", "rep": "منك"}
+SOURCES_AR = {"lead list": "من ملفك", "outreach-config.json": "منك", "rep": "منك"}
 
 
 def fact_shown(fact, L):
@@ -3109,7 +3236,9 @@ def render_page(lang, day, messages, ident):
             out.append('<div class="row">')
             if re.match(r"(https?://|mailto:)", m["link"]):
                 out.append(f'<a class="open" href="{esc(m["link"])}" target="_blank" rel="noopener noreferrer"'
-                           + (' data-paste="1"' if paste else "") + f'>{esc(label)}</a>')
+                           + (' data-paste="1"' if paste else "")
+                           + (f' data-full="{esc(mail_link(m["to"], m["subject"], m["message"]))}"' if paste and m["channel"] == "email" else "")
+                           + f'>{esc(label)}</a>')
             out.append('<span class="row needs-js" style="margin:0">' + button(W["copy"], 'data-copy=".body"')
                        + (button(W["copy_subject"], 'data-copy=".line"') if m["subject"] else "") + "</span></div>")
         if m["why"] or m["facts"] or m["notes"]:
@@ -3141,7 +3270,7 @@ def render_page(lang, day, messages, ident):
                            for name, label, n in filters),
         "cards": "\n".join(card(m) for m in messages), "results": esc(W["results"]), "results_hint": esc(W["results_hint"]),
         "data": json.dumps(messages, ensure_ascii=False).replace("<", "\\u003c"),
-        "words": json.dumps({k: W[k] for k in ("copied", "copy_failed", "marked", "results_hint", "results_title")}, ensure_ascii=False)}
+        "words": json.dumps({k: W[k] for k in ("copied", "copy_failed", "paste_now", "paste_now_linkedin", "open_email", "marked", "results_hint", "results_title")}, ensure_ascii=False)}
     # one pass, so that a message that happens to contain a marker is left as it was written
     return re.sub(r"@@(\w+)@@", lambda m: fill[m.group(1)], read_text(os.path.join(templates_dir(), "messages-page.html")))
 
@@ -3364,17 +3493,18 @@ def cmd_mark(args):
     added, unknown = do_not_contact(ws, opted) if opted else (0, [])
     if applied:
         write_log(ws, log)
-    withdrawn = {}                          # drafts that must not go any more leave the page they could be sent from
+    withdrawn = {}
+    # judged by the log as it stands, not by what this run changed: a run that a locked file stopped half way is finished by the next
+    live = {(r.get("date"), r.get("lead_id"), r.get("channel")) for r in log if r.get("status") not in ("skipped", "replaced", *STAYS_AWAY)}
     for r in log:
-        if r.get("status") in ("skipped", "opted_out") and before.get(id(r)) in ("drafted", "approved") \
-                and re.search("not to be sent|opted_out", r.get("note", "") + r["status"]) and parse_date(r.get("date")):
+        if (r.get("status") in STAYS_AWAY or (r.get("status") == "skipped" and "not to be sent" in r.get("note", ""))) \
+                and parse_date(r.get("date")) and (r.get("date"), r.get("lead_id"), r.get("channel")) not in live:
             withdrawn.setdefault(parse_date(r["date"]).isoformat(), []).append(r)
-    for day, rows in withdrawn.items():
-        take_out(ws, cfg, day, rows)
+    withdrawn = {day: gone for day, gone in ((d, take_out(ws, cfg, d, rows)) for d, rows in withdrawn.items()) if gone}
     result = {"ok": not refused and not unknown, "applied": applied, "not_applied": refused,
               "added_to_do_not_contact": added}
     if withdrawn:
-        result["taken_off_the_page"] = [{"lead_id": r["lead_id"], "channel": r["channel"]} for rows in withdrawn.values() for r in rows]
+        result["taken_off_the_page"] = [{"lead_id": lead, "channel": channel} for gone in withdrawn.values() for lead, channel in gone]
     if unchanged:
         result["rows_without_a_new_status"] = unchanged
     if unknown:

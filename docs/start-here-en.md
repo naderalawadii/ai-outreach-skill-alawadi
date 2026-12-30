@@ -30,7 +30,7 @@ You get a **page of messages** that opens on your phone:
 
 ![The messages page](img/messages-page-en.png)
 
-- **Open in email / WhatsApp** opens it with the text already written. You press send.
+- **Open in WhatsApp / email** opens it with the text already written, on a phone. You press send. On a computer a long email says **Copy and open an email**: the text is copied, so paste it.
 - **Copy and open the profile** is for LinkedIn: the text is copied and you paste it.
 - **On hold** means written and waiting for the person's agreement or number. There is no send button until that is recorded.
 - **What happened?** After sending, tap what happened: sent, replied, interested.

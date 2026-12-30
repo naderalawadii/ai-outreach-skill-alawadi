@@ -360,6 +360,8 @@ second building in March (its own news page, dated last week).
 > بقايا التشطيب بدل تجهيز الغرف. إحنا نستلم المبنى من المقاول ونسلمه جاهزًا للضيوف.
 >
 > عندي قائمة استلام من صفحة واحدة، تنفعكم حتى لو فريقكم هو اللي ينظف. أرسلها لك؟
+>
+> وإذا الموضوع ما يناسبك، بلّغني وما راح أراسلك مرة ثانية.
 
 **Packaging to a food producer, email, `ar-EG`.** Signal: they started exporting
 to Germany (trade press, two weeks old).
@@ -372,6 +374,8 @@ to Germany (trade press, two weeks old).
 > الملصق، أو خامة محتاجة شهادة. إحنا بنصنّع عبوات لمصانع أغذية وبنجهز ورقها معاها.
 >
 > تحبي أراجع صورة العبوة الحالية وأقولك لو فيه حاجة ناقصة؟
+>
+> ولو مش مناسب، كلمة «لا» كفاية ومش هبعت تاني.
 
 **Bookkeeping to a restaurant owner they know, WhatsApp, `ar-EG`.** Relationship:
 a supplier introduced them at his branch in Maadi.

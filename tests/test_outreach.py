@@ -12,6 +12,7 @@ import re
 import shutil
 import tempfile
 import unittest
+import unittest.mock
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -2096,6 +2097,79 @@ class Page(Base):
             self.assertIn(word if isinstance(word, str) else word[0], outreach.STATUSES)
 
 
+class Phrases(unittest.TestCase):
+    """What people really write in a relationship or notes column, and as a last line, with the reading each must get."""
+    REL_YES = (
+        'met at LEAP|Met at LEAP, not a client yet|Client since May, no issues|existing client|friend of my cousin|'
+        'referred by Sara|He replied to my post|inbound|they asked for a demo|we worked together at STC|'
+        'Mona gave me her number|spoke at GITEX booth|former colleague|warm|yes|'
+        "agreed on the phone to a WhatsApp|visited our stand|past customer, wasn't unhappy|introduced by Omar|connected at a conference|"
+        'عميل جديد من شهر|صديق مش عميل|قابلته في معرض ليب|رشحته ليا سارة|اتقابلنا في المعادي|'
+        'كلمني على الواتساب|هو اللي سألني عن السعر|طلب عرض سعر|صاحبي|زميل قديم|'
+        'عميل قديم|عرفني عليه أستاذ وليد|سجل في الندوة|رد عليا في لينكدإن|منى اللي ادتني رقمه|'
+        'وافق أبعتله واتساب|تعارفنا في فعالية|حضر الندوة بتاعتنا|جار المكتب|مورد عندنا'
+    )
+    REL_NO = (
+        'Prospect|New|Lead|from LinkedIn|rejected us|'
+        'cold lead|not contacted yet|Not contacted|never met|found on Apollo|'
+        "bought a list|scraped from Google|exported from the event list|no reply|didn't answer|"
+        "haven't spoken yet|potential client|target customer|asked not to be contacted|do not contact|"
+        'should meet at LEAP|client of Aramex|Partner at KPMG|Customer Success Manager|want to be introduced|'
+        "competitor's client|nobody knows him|stranger|hot|TBD|"
+        'unsubscribed|will call next week|عميل محتمل|رفض|مردش|'
+        'لسه ماكلمتوش|لا نعرفه|لقيته على لينكدإن|عميل جديد|مفيش علاقة|'
+        'محدش يعرفه|ماقابلتوش|جبت رقمه من أبولو|من جوجل|عميل مستهدف|'
+        'عايز أقابله|قال لأ|مش مهتم|سالم الأردني|سجل تجاري|'
+        'عميل عند المنافس|ليد|ماردش عليا|طلب عدم التواصل|لم نتواصل معه|'
+        'لازم نقابله'
+    )
+    STOP = (
+        'existing client|Current customer|is a client|our client since 2020|do not contact|'
+        'DNC|said no|opted out|refused in May|open deal|'
+        'in negotiation|Unsubscribed|not interested|proposal sent last week|asked us not to write|'
+        "client|declined our offer|please don't email|عميل حالي|عميل عندنا من سنتين|"
+        'قال لأ|غير مهتم|مش عايز|ما تبعتلوش|رفض العرض|'
+        'زعلان مننا|بلاش تكلمه|عرض سعر مبعوت|مش مهتم|طلب ما نكلمهوش|'
+        'لا تتواصل معه|قالت لا|عميلنا|مش مهتمة خالص'
+    )
+    FREE = (
+        'Current client of Aramex|Do not call before 10am|potential client|big customer base|met at LEAP|'
+        'Not a client|prefers email|customer service team of 40|previous manager refused, the new one is keen|not interested in export, interested in local|'
+        'المدير القديم رفض والجديد متحمس|زعلان من المورد الحالي|مش مهتم بالتصدير، مهتم بالسوق المحلي|عميل محتمل|مش عميل|'
+        'شركة كبيرة عندها 5 فروع|فتحوا فرع جديد|خدمة العملاء عندهم كبيرة|قال لا مانع|ما تكلمه قبل الظهر'
+    )
+    ASK = (
+        "don't call, email only|upset about price last year|wait until March|complained once|مش عايز يغير المورد دلوقتي|"
+        'استنى بعد رمضان|فيه صفقة قديمة|عنده مشكلة مع الفواتير'
+    )
+    OUT_Y = (
+        "If this isn't for you, say so and I'll leave you in peace.|A quick no is fine and I'll close your file.|If not relevant, tell me and I'll drop it.|مو مناسب؟ اكتب لي «لا» وما أزعجك.|لو مش مناسب، كلمة «لا» كفاية ومش هبعت تاني.|"
+        "إذا ما يناسبك قل لي وما راح أراسلك.|If it is not a priority, a one-word no is enough and I won't write again.|Just say no and I'll leave it there."
+    )
+    OUT_N = (
+        "I'll drop this in your inbox again next week.|لو الوقت مش مناسب قول لي وقت تاني وهكلمك.|I'll leave it with you until Monday.|I'll close the deal with your team.|لو مهتم رد عليا.|"
+        "I'll leave this here for Sunday's call."
+    )
+
+    def test_relationship(self):
+        for phrases, known in ((self.REL_YES, True), (self.REL_NO, False)):
+            for said in phrases.split("|"):
+                self.assertEqual(bool(outreach.relationship_of({"relationship": said}, {})), known, said)
+
+    def test_notes(self):
+        for phrases, stops, asks in ((self.STOP, True, None), (self.ASK, False, True), (self.FREE, False, False)):
+            for said in phrases.split("|"):
+                lead = {"handoff_note": said}
+                self.assertEqual(bool(outreach.note_that_stops(lead)), stops, said)
+                if asks is not None:
+                    self.assertEqual(bool(outreach.search_any(outreach.NOTE_ASKS, outreach.plain_note(lead))), asks, said)
+
+    def test_the_way_out(self):
+        for phrases, ok in ((self.OUT_Y, True), (self.OUT_N, False)):
+            for said in phrases.split("|"):
+                self.assertEqual(bool(outreach.search_any(outreach.OPTOUT_MARKS, outreach.fold(said))), ok, said)
+
+
 class NonTechnical(Base):
     """What went wrong when someone who has never opened a terminal used the skill, and what a reviewer broke."""
 
@@ -2188,7 +2262,7 @@ class NonTechnical(Base):
         self.assertEqual({k: v["reason"] for k, v in stopped.items()}, dict.fromkeys("abe", "note_says_stop"))
         self.assertEqual(stopped["a"]["note"], "عميل حالي عندنا من 2023")
         with open(self.path("outreach-overrides.csv"), "a", encoding="utf-8") as fh:       # the user's answer reopens it
-            fh.write("a,,,Client of our other branch who asked about this,\n")
+            fh.write("a,,,,they asked us to write about the second branch,yes\n")
         self.assertEqual({b["lead_id"] for b in self.brief()["leads"]}, {"a", "c", "d"})
         self.assertEqual(outreach.note_that_stops({"handoff_note": "not an existing customer"}), "")
 
@@ -2223,7 +2297,7 @@ class NonTechnical(Base):
             self.assertEqual(filed, 2, self.check(drafts))
             result = self.run_cmd("mark", "--lead", "t-1", "--channel", "email", "--status", "sent", code=0)
             result = self.run_cmd("mark", "--lead", "t-1", "--channel", "email", "--status", status, code=0)
-            self.assertEqual(result["taken_off_the_page"], [{"lead_id": "t-1", "channel": "whatsapp"}])
+            self.assertEqual(result["taken_off_the_page"], [{"lead_id": "t-1", "channel": c} for c in ("email", "whatsapp")])
             for name in (".html", ".csv", ".md"):
                 self.assertNotIn("wa.me", read(self.path("outreach", DATE + name)), (status, name))
             self.assertEqual(self.brief("--redo")["skipped"][0]["reason"], "excluded:dnc")
@@ -2282,6 +2356,81 @@ class NonTechnical(Base):
         with open(self.path("voice.md"), "w", encoding="utf-8") as fh:
             fh.write(re.sub(r"^_template: true\n", "", text, flags=re.M))
         self.assertFalse([w for w in self.run_cmd("validate")["warnings"] if "voice.md" in w])
+
+    def test_answering_a_note_does_not_stand_for_consent(self):
+        self.config(**{"compliance.consent_markets_action": "skip"})
+        self.leads([self.lead(country="Egypt", phone="+201012345678", email="", linkedin_url="", notes="do not contact")])
+        for relationship, note_ok in (("the note is about phone calls only", ""), ("", "yes"), ("the note is old", "yes")):
+            with open(self.path("outreach-overrides.csv"), "w", encoding="utf-8") as fh:
+                fh.write(f"lead_id,channel,tone,relationship,note,note_ok\nt-1,,,{relationship},,{note_ok}\n")
+            self.assertEqual(self.brief()["leads"], [])
+
+    def test_an_opt_out_stopped_half_way_is_finished_by_the_next_run(self):
+        self.leads([self.lead()])
+        self.brief()
+        body = EMAIL_EN.replace("Emily", "Sami").replace("Northwind appointed a new Chief Revenue Officer", "you run sales at Acme Trading")
+        self.commit([{"lead_id": "t-1", "channel": "email", "tone": "en", "subject": "quotes at Acme", "body": body, "facts_used": []}], code=0)
+        real = outreach.write_csv
+        def locked_sheet(path, *args, **kwargs):
+            if path.endswith(DATE + ".csv"):
+                raise outreach.Fail("in use")
+            return real(path, *args, **kwargs)
+        with unittest.mock.patch.object(outreach, "write_csv", locked_sheet):
+            self.run_cmd("mark", "--lead", "t-1", "--channel", "email", "--status", "opted_out", code=2)
+        self.assertNotIn("mailto:", read(self.path("outreach", DATE + ".html")))       # the page did not wait for the sheet
+        self.run_cmd("mark", "--lead", "t-1", "--channel", "email", "--status", "opted_out")
+        self.assertNotIn("t-1", read(self.path("outreach", DATE + ".csv")))
+
+    def test_a_note_with_lines_and_commas_is_not_an_open_quote(self):
+        head, tail = "company,name,title,email,notes\n", "Beta Co,Omar Saleh,CEO,o@beta.test,\n"
+        for cell in ('"Offices:\nDubai, Sharjah, Ajman, Abu Dhabi, Al Ain"', '"He said ""later"",\nthen, a, b, c, d"'):
+            self.assertEqual(len(outreach.read_csv(self.put(head + "Acme,Sami Nasser,CEO,s@acme.test," + cell + "\n" + tail), True)), 2)
+        for bad in ('"Acme,Sami Nasser,CEO,s@acme.test,\n' + tail + 'Gamma,Ali Omar,CEO,a@g.test,"Riyadh, KSA"\n', '"Acme,Sami\n' + tail):
+            with self.assertRaises(outreach.Fail):
+                outreach.read_csv(self.put(head + bad), True)
+
+    def put(self, text):
+        with open(self.path("x.csv"), "w", encoding="utf-8") as fh:
+            fh.write(text)
+        return self.path("x.csv")
+
+    def test_a_company_whose_name_is_a_word_does_not_stop_a_draft(self):
+        self.leads([self.lead(), self.lead(lead_id="t-2", company="Target", contact_name="Rami Aziz", email="", linkedin_url="", phone="")])
+        self.brief()
+        body = EMAIL_EN.replace("Emily", "Sami").replace("Northwind appointed a new Chief Revenue Officer", "we target slow quotes at Acme Trading")
+        result = self.check([{"lead_id": "t-1", "channel": "email", "tone": "en", "subject": "quotes at Acme", "body": body, "facts_used": []}])
+        codes = [c for r in result["results"] for c in r["errors"] + r["warnings"]]
+        self.assertIn("other_lead_maybe", " ".join(map(str, codes)))
+        self.assertNotIn("other_lead_mentioned", " ".join(map(str, codes)))
+
+    def test_the_headers_people_really_write_are_read(self):
+        with open(self.path("mine.csv"), "w", encoding="utf-8") as fh:
+            fh.write("اسم,الشركة,الوظيفة,ايميل,تليفون,المدينة,اخبار,اللينك,اللون المفضل\n"
+                     "أ. هالة سمير,مخابز النور,مديرة,hala@noor.test,1012345678,القاهرة,فتحوا فرع جديد,https://noor.test/n,أزرق\n"
+                     "أ. راشد علي,فندق البحر,مدير,r@bahr.test,501234567,جدة,,https://linkedin.com/in/rashid-a,\n")
+        out = self.brief("--in", self.path("mine.csv"))
+        self.assertEqual([b["country_code"] for b in out["leads"]], ["EG", "SA"])
+        self.assertEqual(out["columns_not_read"], {"اللون_المفضل": "أزرق"})
+        first, second = out["leads"]
+        self.assertTrue(first["facts"][0]["usable"])
+        self.assertIn("consent_market", first["flags"])
+        self.assertIn("linkedin.com/in/rashid-a", second["identity"]["linkedin_url"])
+        self.assertEqual(outreach.clean_phone(first["identity"]["phone"], "EG"), "+201012345678")
+
+    def test_a_long_email_carries_its_whole_text_for_a_phone(self):
+        self.brief()
+        self.commit(self.good("demo-001"), code=0)
+        full = re.search(r'data-full="([^"]+)"', read(self.path("outreach", DATE + ".html")))
+        self.assertIn("body=", full.group(1))
+
+    def test_sent_then_a_no_counts_as_both(self):
+        self.brief()
+        self.commit(self.good(), code=0)
+        with open(self.path("r.csv"), "w", encoding="utf-8") as fh:
+            fh.write("نتايج الرسايل\nlead_id,channel,status,date\ndemo-001,email,sent,2026-03-10\ndemo-001,email,opted_out,2026-03-11\n")
+        self.run_cmd("mark", "--in", self.path("r.csv"), code=0)
+        row = [r for r in self.log() if r["lead_id"] == "demo-001"][0]
+        self.assertEqual((row["status"], row["sent_date"], row["reply_date"]), ("opted_out", "2026-03-10", "2026-03-11"))
 
     def test_madam_is_a_title(self):
         self.assertEqual(outreach.name_parts("مدام نهى سالم")[:2], ("مدام", "نهى"))

@@ -79,6 +79,8 @@ first.
 | `messages_to_write` | Channels with `action: write` across all briefs |
 | `by_grade` | Briefs per evidence grade A, B, C |
 | `lead_not_found` | With `--lead`: ids that are not in the lead file |
+| `columns_not_read` | Beside the summary: columns of the user's own list that the script does not know, each with an example. Rename them or move what matters, or it is lost |
+| `sheets_not_read` | Beside the summary: the other sheets of an Excel file, with their rows. Only the first sheet with a lead list is read. Ask what the others are: one may be a second market (run `brief --in` on it as its own file), or the people who must not be written to (put them in `exclusions.csv` first) |
 
 **Skip reasons**
 
@@ -86,7 +88,7 @@ first.
 |---|---|
 | `no_company_or_name` | The row has neither a company nor a contact name |
 | `text_damaged` | The name or the company is `????`: the Arabic was lost when the list was saved. Export it again as "CSV UTF-8" |
-| `note_says_stop` | The list's own notes call this person a client or an open deal, or say not to write ("عميل حالي", "do not contact"). The entry carries the `note`. Ask the user: add the person to `exclusions.csv`, or, if writing is right, say why in `relationship` in `outreach-overrides.csv`, or correct the note. Not applied to ai-sdr's `lead-sheet.csv`, whose notes are written for the rep |
+| `note_says_stop` | The list's own notes call this person a client or an open deal, or say not to write ("عميل حالي", "do not contact", "قال لأ"). The entry carries the `note`. Ask the user: add the person to `exclusions.csv`, or, if they say to write anyway, put `yes` in `note_ok` in `outreach-overrides.csv`. That answers the note only: it is not a relationship and lifts no consent flag. Not applied to ai-sdr's `lead-sheet.csv`, whose notes are written for the rep |
 | `tier_not_in_audience` | The lead's tier is not in `audience.tiers` (nurture, for example) |
 | `excluded:<type>` | The person, their domain or their company is in `exclusions.csv` (`dnc`, `client`, `competitor` ...). `excluded:unsubscribed`: the list's `email_status` says they refused mail |
 | `country_blocked` | The country is in `compliance.never_contact_countries` |
@@ -130,7 +132,8 @@ first.
 | `tier_unknown` | The list has no tier; the lead is treated as eligible |
 | `country_unknown` | The country is empty or not recognised; `tone.default` applies |
 | `similar_to_excluded` | The company's name is close to one in `exclusions.csv`: ask the user whether it is the same company before writing |
-| `relationship_unclear` | The relationship column has words that deny one, or only say where the name was found ("not contacted yet", "found on Apollo", "لسه ماكلمتوش"). It is treated as no relationship: ask the user how they know the person |
+| `relationship_unclear` | The relationship column has words, and none of them says how the two know each other ("Prospect", "from LinkedIn", "not contacted yet", "لسه ماكلمتوش"). It is treated as no relationship. Ask the user how they know the person and write that: "met at LEAP", "referred by Sara", "طلب عرض سعر". A lead skipped for `no_route` or `consent_market` carries the same words under this name, because the answer may open the way |
+| `note_to_check` | The list's own note may matter ("upset about price last year", "استنى بعد رمضان", "don't call"). Read it before you write, and tell the user what it says. `note_ok` set to `yes` clears it |
 | `lead_id_reused` | The list gives this `lead_id` to somebody else already in the log or higher in the list (rows numbered from 1 again, one id per company). This lead gets an id of its own; the list's id is in `listed_id` |
 | `no_contact_name` | No person's name (or a team's name): address the role or the team |
 | `no_honorific` | No title with the name: do not guess a gendered title (see `tones.md`) |
@@ -229,6 +232,7 @@ the rep under "Read before sending".
 | `links_over_limit` | More links than the channel allows |
 | `shortener_link` | A shortened link |
 | `too_many_exclamations` | More than one exclamation mark |
+| `other_lead_maybe` | A one-word company name from elsewhere on the list is in the message ("Target", "البداية"). If it is only a word, leave it; if it is the company, take it out |
 | `shouting_caps` | A word in capitals that is not a known acronym; add real acronyms to `language_rules.acronyms` |
 | `emoji_over_limit` | More emoji than the channel allows |
 | `name_missing` | The person's name is not in the message. Not said of an Arabic message to someone with no title, where leaving the name out is the polite form |
@@ -407,6 +411,9 @@ use `leads.csv` with these columns (common variants such as "Company Name",
 email_status, phone, linkedin_url, country, industry, why_now, signal_date,
 source_url, relationship, lead_id, outcome`
 
+`city` fills in for a missing country ("جدة", "Riyadh"). Everyday headers work
+too: اسم, موبايل, تليفون, المدينة, أخبار, اللينك, ملاحظات.
+
 `first_name` and `last_name`, `domain`, and `signal_type` (one of the angle
 names, or ai-sdr's `top_signal`) are read too when the list has them. When
 two columns mean the same thing (Phone and Mobile), the exact name wins and
@@ -470,14 +477,17 @@ its domain in the row. `validate` warns about rows that match nobody.
 `outreach-overrides.csv` lets the rep decide for one lead without editing
 the lead sheet:
 
-`lead_id, channel, tone, relationship, note`
+`lead_id, channel, tone, relationship, note, note_ok`
 
 Two rows for one lead add up. `validate` stops on a tone or a channel it does
 not know and names lead ids that are not in the list.
 
 - `channel`: write this channel first, if it is open
 - `tone`: use this tone on every channel
-- `relationship`: how the sender knows this person. It opens WhatsApp under
+- `note_ok`: `yes` when the user has read their own note about this person and
+  says to write anyway (`note_says_stop`, `note_to_check`). Nothing else changes. A file made before
+  version 1.5.1 has no such column: add it to the header first
+- `relationship`: how the sender knows this person, in words that say so. It opens WhatsApp under
   `warm_only`, lifts the consent flag, and becomes fact `r1`.
 
 ## Doing it by hand

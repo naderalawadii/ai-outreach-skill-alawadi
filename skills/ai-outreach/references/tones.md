@@ -114,6 +114,7 @@ stranger. The usual forms are a title plus the first name:
 | أستاذ / أستاذة | The safe default for a professional | أ. / أستاذ فهد، أستاذة منى |
 | مهندس / مهندسة | Engineers; widely used and appreciated in Egypt and the Gulf | م. فهد |
 | دكتور / دكتورة | Holders of a doctorate, physicians, pharmacists | د. منى |
+| مدام | Everyday Egyptian. Keep it when the list or the user says it; do not choose it yourself | مدام نهى، or أستاذة نهى when the message is formal |
 | الشيخ، سعادة، معالي | Specific social and official ranks in the Gulf | Only when the user confirms; never guess |
 
 Use the title the brief gives in `honorific`. If the lead list says "Eng."

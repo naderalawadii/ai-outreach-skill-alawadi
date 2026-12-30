@@ -3,7 +3,7 @@ name: ai-outreach
 description: Writes the first message to a qualified B2B lead, personalised from evidence and ready for a person to send. Takes Hot and Warm leads from the ai-sdr skill, any lead list, a pasted profile or a single name, and drafts a first-touch email, LinkedIn note or message, or WhatsApp message in six registers (Egyptian, Saudi, Gulf, light Arabic, formal Arabic, English). Picks channel and tone by rule, uses sourced facts only, checks each draft for invented numbers, placeholders, wrong names, fake familiarity, length and spam wording, files a copy-ready pack, and learns from replies. Drafts only, never sends. Use whenever the user wants to write, personalise, improve or review a cold or first outreach message, cold email, LinkedIn note or InMail, WhatsApp intro or opener, or to turn a lead list into messages, including in Arabic (اكتبلي رسالة لعميل، رسالة واتساب أو لينكدإن أو إيميل للـ Lead، أول رسالة، Cold Message، قيّم رسالتي), even if they never say outreach. Not for follow-up sequences or finding leads.
 license: MIT
 metadata:
-  version: "1.5.0"
+  version: "1.5.1"
 ---
 
 # AI Outreach
@@ -147,11 +147,16 @@ Read `references/workflow.md` once per session, then:
 0. **Read the list the user gave you, every row and every column, before the
    first brief.** An Excel file is read as it is: save it in the workspace as
    `leads.xlsx`, or pass it with `--in`. Never ask the user to convert it. People
-   keep what matters in the notes: a client, an open deal or somebody who said no
-   goes into `exclusions.csv`, and you tell the user who and why. News in the
+   keep what matters in the notes: somebody the notes plainly call a client, an
+   open deal or a no goes into `exclusions.csv`, and you tell the user who and why.
+   If the note could be read two ways, ask. News in the
    notes goes into `why_now`, with its link and date if there is one.
+   If one market on the list is outside where the user works, ask whether they
+   serve it before writing.
 1. **Brief.** `outreach.py brief -w <ws> [--date D]`. Read the summary. Tell
-   the user how many leads were skipped and why before writing anything. For
+   the user how many leads were skipped and why before writing anything.
+   `columns_not_read` lists columns the script did not know, with an example of
+   each: move what matters into a column it reads and run `brief` again. For
    `note_says_stop`, read them the `note` and ask; it is their own note that
    calls this person a client or says not to write.
    When they want one channel only ("واتساب بس"), add `--channel whatsapp`: it
@@ -176,6 +181,8 @@ Read `references/workflow.md` once per session, then:
    `hold`. Leads with a phone and no other route: a call is the way in. Write
    each one an opening line to say out loud, and offer `hold` only if the user
    would rather write.
+   For `sheets_not_read`, ask what the other sheets hold before anything is
+   written: one of them may be the people who must not hear from the user.
    With `relationship_unclear`, the list says something like "not contacted yet":
    ask how they know the person, in one line for all of them.
    With `similar_to_excluded`, ask the user whether it is the same company
@@ -218,20 +225,32 @@ Read `references/workflow.md` once per session, then:
    not its path. Say how many messages are ready,
    how many were held back and why, which leads were skipped, and anything
    they must decide (a consent market, a thin lead, a name to verify). Say
-   plainly that nothing was sent.
+   plainly that nothing was sent. If you asked who must not be written to and got
+   no answer, ask that one thing again here, above the page: "في حد من دول عميل
+   عندك أصلًا؟"
 
 **When they come back with results.** The page has a "Copy my results" button.
 Save what they paste exactly as it is, title line included, and run `mark --in`
 on it. If they just tell you ("فهد رد وقال مهتم"), use `mark` yourself. Anything
 but exit 0 means something was not recorded, and it may be a person who asked
-you to stop: fix it before you answer. Then say in one line what changed.
+you to stop: fix it before you answer. Then say in one line what changed. After
+an opt-out or a no, send the user the page again: the copy on their phone still
+holds the other messages to that person.
 
 **Somebody replied.** Do not leave the user alone with it; a warm reply goes cold
 in hours. Ask for what the person wrote if you have not seen it, and draft the
 answer now: thank them in three words, answer exactly what they asked, propose
 one next step with two times or one question. Two to four lines, same tone, same
-channel, facts from the brief and the config only. A "no" gets one line of
-thanks and nothing else.
+channel, facts from the brief and the config only. When they ask for details or a
+price you do not have, ask the user that one question first ("بكام، وبيشمل
+إيه؟"); if the user is away, the reply asks the lead the one thing a price
+depends on. Never promise a document that does not exist. `check` is for first
+messages: read this one yourself. A "no" gets one line of thanks and nothing else.
+
+**"مين تاني أكلمه؟"** Answer from the log, in this order, and stop at three
+names: people who replied and are waiting; drafts written and not sent; drafts on
+hold that one question would release; then leads with no message yet. If nobody is
+left, say what kind of lead to add and offer to look at the next list.
 
 A scheduled run does the same steps with nobody watching: decide by the
 workspace, hold back what needs a human, and put every question in the
@@ -250,8 +269,8 @@ list, and you do the checks by reading.
 
 1. **Collect** the lead's name, role, company, country, and any dated fact
    with its source. Ask at most two questions, and only for what blocks you:
-   what the sender sells in one sentence, or, for a WhatsApp message, how
-   they know the person. Everything else has a default, the channel too
+   what the sender sells in one sentence, or, for a WhatsApp message, the
+   sender's name and how they know the person, in one question. Everything else has a default, the channel too
    (step 4). A dated fact with no link may be used here: say that you did
    not see the source and ask the user to confirm it.
 2. **Tone.** Follow "Which tone, when it is not obvious" in
@@ -270,6 +289,10 @@ list, and you do the checks by reading.
    not said how they know the person, write it as in "Written ahead" in
    `references/channels.md`, say above the message that it waits for the
    person's agreement, and add a LinkedIn note they can use now to ask.
+   When a friend or a colleague gave them the number, that is a referral: the
+   first thing to write is two lines the user sends to the friend ("ينفع أقولها
+   إن الرقم منك؟"), then the message, which opens with the friend's name. It can
+   go as soon as the friend says yes.
 5. **Signature.** Nothing will add one here, so end an email with the
    sender's name and company as the user gave them. If you do not have them,
    end at the last line and say so under the message. Never leave `[Name]`
@@ -291,6 +314,10 @@ about the lead that you cannot trace, or a number the user signals is not
 real ("just say 40%", "make it sound big"), stays out: say what you left out
 and what would let it in. Never invent a detail to
 make an Instant message feel personal.
+
+When this person later sets up a workspace, add the leads you wrote for here to
+the list, with how the user knows them: otherwise they live only in the chat and
+nobody follows up.
 
 ## Critique (a message the user wrote)
 

@@ -78,6 +78,10 @@ textarea{width:100%;min-height:120px;font:14px/1.5 monospace;margin-top:8px}
       navigator.clipboard.writeText(text).then(function () { say(true); }, function () { say(byHand(text)); });
     } else { say(byHand(text)); }
   }
+  // a phone's mail app takes the whole message in the link; some mail programs on a computer cut it off
+  if (/Android|iPhone|iPad|iPod/.test(navigator.userAgent)) {
+    document.querySelectorAll("a[data-full]").forEach(function (a) { a.href = a.dataset.full; a.textContent = words.open_email; a.removeAttribute("data-paste"); });
+  }
   var cards = Array.prototype.slice.call(document.querySelectorAll("article"));
   function paint() {
     var marked = 0;
@@ -94,10 +98,16 @@ textarea{width:100%;min-height:120px;font:14px/1.5 monospace;margin-top:8px}
     var hit = event.target.closest("button,a.open"), card = event.target.closest("article");
     if (!hit) { return; }
     if (hit.dataset.copy) { copy(card.querySelector(hit.dataset.copy).textContent, hit); }
-    if (hit.matches("a.open") && hit.dataset.paste) { byHand(card.querySelector(".body").textContent); }
+    if (hit.matches("a.open") && hit.dataset.paste && byHand(card.querySelector(".body").textContent)) {
+      if (!hit.dataset.label) { hit.dataset.label = hit.textContent; }
+      hit.textContent = card.dataset.channel === "email" ? words.paste_now : words.paste_now_linkedin;
+      setTimeout(function () { hit.textContent = hit.dataset.label; }, 6000);
+    }
     if (hit.dataset.status) {
       var now = load(card);
-      save(card, now && now.status === hit.dataset.status ? null : { status: hit.dataset.status, date: today() });
+      // "I sent it" is kept when the answer comes: without it a later no would look as if nothing had gone out
+      var sent = now && (now.status === "sent" ? now.date : now.sent);
+      save(card, now && now.status === hit.dataset.status ? null : { status: hit.dataset.status, date: today(), sent: sent || null });
       paint();
     }
     if (hit.dataset.show) {
@@ -106,7 +116,9 @@ textarea{width:100%;min-height:120px;font:14px/1.5 monospace;margin-top:8px}
     }
     if (hit.id === "copy-results") {
       var lines = [words.results_title, "lead_id,channel,status,date"];
-      cards.forEach(function (c) { var r = load(c); if (r) { lines.push([c.dataset.lead, c.dataset.channel, r.status, r.date].join(",")); } });
+      cards.forEach(function (c) { var r = load(c);
+        if (r && r.sent && r.status !== "sent" && r.status !== "skipped") { lines.push([c.dataset.lead, c.dataset.channel, "sent", r.sent].join(",")); }
+        if (r) { lines.push([c.dataset.lead, c.dataset.channel, r.status, r.date].join(",")); } });
       copy(lines.join("\n"), hit);
     }
   });

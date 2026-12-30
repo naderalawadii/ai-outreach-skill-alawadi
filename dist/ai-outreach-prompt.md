@@ -166,11 +166,16 @@ Read `references/workflow.md` once per session, then:
 0. **Read the list the user gave you, every row and every column, before the
    first brief.** An Excel file is read as it is: save it in the workspace as
    `leads.xlsx`, or pass it with `--in`. Never ask the user to convert it. People
-   keep what matters in the notes: a client, an open deal or somebody who said no
-   goes into `exclusions.csv`, and you tell the user who and why. News in the
+   keep what matters in the notes: somebody the notes plainly call a client, an
+   open deal or a no goes into `exclusions.csv`, and you tell the user who and why.
+   If the note could be read two ways, ask. News in the
    notes goes into `why_now`, with its link and date if there is one.
+   If one market on the list is outside where the user works, ask whether they
+   serve it before writing.
 1. **Brief.** `outreach.py brief -w <ws> [--date D]`. Read the summary. Tell
-   the user how many leads were skipped and why before writing anything. For
+   the user how many leads were skipped and why before writing anything.
+   `columns_not_read` lists columns the script did not know, with an example of
+   each: move what matters into a column it reads and run `brief` again. For
    `note_says_stop`, read them the `note` and ask; it is their own note that
    calls this person a client or says not to write.
    When they want one channel only ("واتساب بس"), add `--channel whatsapp`: it
@@ -195,6 +200,8 @@ Read `references/workflow.md` once per session, then:
    `hold`. Leads with a phone and no other route: a call is the way in. Write
    each one an opening line to say out loud, and offer `hold` only if the user
    would rather write.
+   For `sheets_not_read`, ask what the other sheets hold before anything is
+   written: one of them may be the people who must not hear from the user.
    With `relationship_unclear`, the list says something like "not contacted yet":
    ask how they know the person, in one line for all of them.
    With `similar_to_excluded`, ask the user whether it is the same company
@@ -237,20 +244,32 @@ Read `references/workflow.md` once per session, then:
    not its path. Say how many messages are ready,
    how many were held back and why, which leads were skipped, and anything
    they must decide (a consent market, a thin lead, a name to verify). Say
-   plainly that nothing was sent.
+   plainly that nothing was sent. If you asked who must not be written to and got
+   no answer, ask that one thing again here, above the page: "في حد من دول عميل
+   عندك أصلًا؟"
 
 **When they come back with results.** The page has a "Copy my results" button.
 Save what they paste exactly as it is, title line included, and run `mark --in`
 on it. If they just tell you ("فهد رد وقال مهتم"), use `mark` yourself. Anything
 but exit 0 means something was not recorded, and it may be a person who asked
-you to stop: fix it before you answer. Then say in one line what changed.
+you to stop: fix it before you answer. Then say in one line what changed. After
+an opt-out or a no, send the user the page again: the copy on their phone still
+holds the other messages to that person.
 
 **Somebody replied.** Do not leave the user alone with it; a warm reply goes cold
 in hours. Ask for what the person wrote if you have not seen it, and draft the
 answer now: thank them in three words, answer exactly what they asked, propose
 one next step with two times or one question. Two to four lines, same tone, same
-channel, facts from the brief and the config only. A "no" gets one line of
-thanks and nothing else.
+channel, facts from the brief and the config only. When they ask for details or a
+price you do not have, ask the user that one question first ("بكام، وبيشمل
+إيه؟"); if the user is away, the reply asks the lead the one thing a price
+depends on. Never promise a document that does not exist. `check` is for first
+messages: read this one yourself. A "no" gets one line of thanks and nothing else.
+
+**"مين تاني أكلمه؟"** Answer from the log, in this order, and stop at three
+names: people who replied and are waiting; drafts written and not sent; drafts on
+hold that one question would release; then leads with no message yet. If nobody is
+left, say what kind of lead to add and offer to look at the next list.
 
 A scheduled run does the same steps with nobody watching: decide by the
 workspace, hold back what needs a human, and put every question in the
@@ -269,8 +288,8 @@ list, and you do the checks by reading.
 
 1. **Collect** the lead's name, role, company, country, and any dated fact
    with its source. Ask at most two questions, and only for what blocks you:
-   what the sender sells in one sentence, or, for a WhatsApp message, how
-   they know the person. Everything else has a default, the channel too
+   what the sender sells in one sentence, or, for a WhatsApp message, the
+   sender's name and how they know the person, in one question. Everything else has a default, the channel too
    (step 4). A dated fact with no link may be used here: say that you did
    not see the source and ask the user to confirm it.
 2. **Tone.** Follow "Which tone, when it is not obvious" in
@@ -289,6 +308,10 @@ list, and you do the checks by reading.
    not said how they know the person, write it as in "Written ahead" in
    `references/channels.md`, say above the message that it waits for the
    person's agreement, and add a LinkedIn note they can use now to ask.
+   When a friend or a colleague gave them the number, that is a referral: the
+   first thing to write is two lines the user sends to the friend ("ينفع أقولها
+   إن الرقم منك؟"), then the message, which opens with the friend's name. It can
+   go as soon as the friend says yes.
 5. **Signature.** Nothing will add one here, so end an email with the
    sender's name and company as the user gave them. If you do not have them,
    end at the last line and say so under the message. Never leave `[Name]`
@@ -310,6 +333,10 @@ about the lead that you cannot trace, or a number the user signals is not
 real ("just say 40%", "make it sound big"), stays out: say what you left out
 and what would let it in. Never invent a detail to
 make an Instant message feel personal.
+
+When this person later sets up a workspace, add the leads you wrote for here to
+the list, with how the user knows them: otherwise they live only in the chat and
+nobody follows up.
 
 ## Critique (a message the user wrote)
 
@@ -655,6 +682,8 @@ first.
 | `messages_to_write` | Channels with `action: write` across all briefs |
 | `by_grade` | Briefs per evidence grade A, B, C |
 | `lead_not_found` | With `--lead`: ids that are not in the lead file |
+| `columns_not_read` | Beside the summary: columns of the user's own list that the script does not know, each with an example. Rename them or move what matters, or it is lost |
+| `sheets_not_read` | Beside the summary: the other sheets of an Excel file, with their rows. Only the first sheet with a lead list is read. Ask what the others are: one may be a second market (run `brief --in` on it as its own file), or the people who must not be written to (put them in `exclusions.csv` first) |
 
 **Skip reasons**
 
@@ -662,7 +691,7 @@ first.
 |---|---|
 | `no_company_or_name` | The row has neither a company nor a contact name |
 | `text_damaged` | The name or the company is `????`: the Arabic was lost when the list was saved. Export it again as "CSV UTF-8" |
-| `note_says_stop` | The list's own notes call this person a client or an open deal, or say not to write ("عميل حالي", "do not contact"). The entry carries the `note`. Ask the user: add the person to `exclusions.csv`, or, if writing is right, say why in `relationship` in `outreach-overrides.csv`, or correct the note. Not applied to ai-sdr's `lead-sheet.csv`, whose notes are written for the rep |
+| `note_says_stop` | The list's own notes call this person a client or an open deal, or say not to write ("عميل حالي", "do not contact", "قال لأ"). The entry carries the `note`. Ask the user: add the person to `exclusions.csv`, or, if they say to write anyway, put `yes` in `note_ok` in `outreach-overrides.csv`. That answers the note only: it is not a relationship and lifts no consent flag. Not applied to ai-sdr's `lead-sheet.csv`, whose notes are written for the rep |
 | `tier_not_in_audience` | The lead's tier is not in `audience.tiers` (nurture, for example) |
 | `excluded:<type>` | The person, their domain or their company is in `exclusions.csv` (`dnc`, `client`, `competitor` ...). `excluded:unsubscribed`: the list's `email_status` says they refused mail |
 | `country_blocked` | The country is in `compliance.never_contact_countries` |
@@ -706,7 +735,8 @@ first.
 | `tier_unknown` | The list has no tier; the lead is treated as eligible |
 | `country_unknown` | The country is empty or not recognised; `tone.default` applies |
 | `similar_to_excluded` | The company's name is close to one in `exclusions.csv`: ask the user whether it is the same company before writing |
-| `relationship_unclear` | The relationship column has words that deny one, or only say where the name was found ("not contacted yet", "found on Apollo", "لسه ماكلمتوش"). It is treated as no relationship: ask the user how they know the person |
+| `relationship_unclear` | The relationship column has words, and none of them says how the two know each other ("Prospect", "from LinkedIn", "not contacted yet", "لسه ماكلمتوش"). It is treated as no relationship. Ask the user how they know the person and write that: "met at LEAP", "referred by Sara", "طلب عرض سعر". A lead skipped for `no_route` or `consent_market` carries the same words under this name, because the answer may open the way |
+| `note_to_check` | The list's own note may matter ("upset about price last year", "استنى بعد رمضان", "don't call"). Read it before you write, and tell the user what it says. `note_ok` set to `yes` clears it |
 | `lead_id_reused` | The list gives this `lead_id` to somebody else already in the log or higher in the list (rows numbered from 1 again, one id per company). This lead gets an id of its own; the list's id is in `listed_id` |
 | `no_contact_name` | No person's name (or a team's name): address the role or the team |
 | `no_honorific` | No title with the name: do not guess a gendered title (see `tones.md`) |
@@ -805,6 +835,7 @@ the rep under "Read before sending".
 | `links_over_limit` | More links than the channel allows |
 | `shortener_link` | A shortened link |
 | `too_many_exclamations` | More than one exclamation mark |
+| `other_lead_maybe` | A one-word company name from elsewhere on the list is in the message ("Target", "البداية"). If it is only a word, leave it; if it is the company, take it out |
 | `shouting_caps` | A word in capitals that is not a known acronym; add real acronyms to `language_rules.acronyms` |
 | `emoji_over_limit` | More emoji than the channel allows |
 | `name_missing` | The person's name is not in the message. Not said of an Arabic message to someone with no title, where leaving the name out is the polite form |
@@ -983,6 +1014,9 @@ use `leads.csv` with these columns (common variants such as "Company Name",
 email_status, phone, linkedin_url, country, industry, why_now, signal_date,
 source_url, relationship, lead_id, outcome`
 
+`city` fills in for a missing country ("جدة", "Riyadh"). Everyday headers work
+too: اسم, موبايل, تليفون, المدينة, أخبار, اللينك, ملاحظات.
+
 `first_name` and `last_name`, `domain`, and `signal_type` (one of the angle
 names, or ai-sdr's `top_signal`) are read too when the list has them. When
 two columns mean the same thing (Phone and Mobile), the exact name wins and
@@ -1046,14 +1080,17 @@ its domain in the row. `validate` warns about rows that match nobody.
 `outreach-overrides.csv` lets the rep decide for one lead without editing
 the lead sheet:
 
-`lead_id, channel, tone, relationship, note`
+`lead_id, channel, tone, relationship, note, note_ok`
 
 Two rows for one lead add up. `validate` stops on a tone or a channel it does
 not know and names lead ids that are not in the list.
 
 - `channel`: write this channel first, if it is open
 - `tone`: use this tone on every channel
-- `relationship`: how the sender knows this person. It opens WhatsApp under
+- `note_ok`: `yes` when the user has read their own note about this person and
+  says to write anyway (`note_says_stop`, `note_to_check`). Nothing else changes. A file made before
+  version 1.5.1 has no such column: add it to the header first
+- `relationship`: how the sender knows this person, in words that say so. It opens WhatsApp under
   `warm_only`, lifts the consent flag, and becomes fact `r1`.
 
 ## Doing it by hand
@@ -1967,6 +2004,7 @@ stranger. The usual forms are a title plus the first name:
 | أستاذ / أستاذة | The safe default for a professional | أ. / أستاذ فهد، أستاذة منى |
 | مهندس / مهندسة | Engineers; widely used and appreciated in Egypt and the Gulf | م. فهد |
 | دكتور / دكتورة | Holders of a doctorate, physicians, pharmacists | د. منى |
+| مدام | Everyday Egyptian. Keep it when the list or the user says it; do not choose it yourself | مدام نهى، or أستاذة نهى when the message is formal |
 | الشيخ، سعادة، معالي | Specific social and official ranks in the Gulf | Only when the user confirms; never guess |
 
 Use the title the brief gives in `honorific`. If the lead list says "Eng."
@@ -2632,6 +2670,8 @@ second building in March (its own news page, dated last week).
 > بقايا التشطيب بدل تجهيز الغرف. إحنا نستلم المبنى من المقاول ونسلمه جاهزًا للضيوف.
 >
 > عندي قائمة استلام من صفحة واحدة، تنفعكم حتى لو فريقكم هو اللي ينظف. أرسلها لك؟
+>
+> وإذا الموضوع ما يناسبك، بلّغني وما راح أراسلك مرة ثانية.
 
 **Packaging to a food producer, email, `ar-EG`.** Signal: they started exporting
 to Germany (trade press, two weeks old).
@@ -2644,6 +2684,8 @@ to Germany (trade press, two weeks old).
 > الملصق، أو خامة محتاجة شهادة. إحنا بنصنّع عبوات لمصانع أغذية وبنجهز ورقها معاها.
 >
 > تحبي أراجع صورة العبوة الحالية وأقولك لو فيه حاجة ناقصة؟
+>
+> ولو مش مناسب، كلمة «لا» كفاية ومش هبعت تاني.
 
 **Bookkeeping to a restaurant owner they know, WhatsApp, `ar-EG`.** Relationship:
 a supplier introduced them at his branch in Maadi.
@@ -3145,7 +3187,7 @@ better than any description. Say which channel and market each was for. -->
 
 ## Template: outreach-overrides.csv
 
-`lead_id,channel,tone,relationship,note`
+`lead_id,channel,tone,relationship,note,note_ok`
 
 ## Template: outreach-log.csv
 
