@@ -1,0 +1,80 @@
+{
+  "_template": true,
+  "_readme": "Filled in during setup, then _template is set to false. Every key is explained in references/workflow.md.",
+  "version": 1,
+  "rep_language": "",
+  "sender": {
+    "name": "",
+    "first_name": "",
+    "names": [],
+    "title": "",
+    "company": "",
+    "company_names": [],
+    "website": "",
+    "signature": "",
+    "email_optout_line": {"ar": "", "en": ""}
+  },
+  "offer": {
+    "one_liner": "",
+    "problems_solved": [],
+    "cta": {"default": "interest", "meeting_minutes": 15, "booking_link": ""}
+  },
+  "proof_points": [
+    {"id": "p1", "text": "", "client": "", "may_name_client": false, "industries": [], "countries": []}
+  ],
+  "audience": {
+    "tiers": ["hot", "warm"],
+    "max_per_run": 15,
+    "max_lead_age_days": 30,
+    "signal_fresh_days": 90
+  },
+  "channels": {
+    "order": ["email", "linkedin", "whatsapp"],
+    "per_lead": 1,
+    "email": {
+      "enabled": true,
+      "allow_accept_all": true,
+      "min_words": 40,
+      "max_words": 120,
+      "subject_max_chars": 50,
+      "max_links": 0,
+      "optout": "required"
+    },
+    "linkedin": {
+      "enabled": true,
+      "mode": "connection_note",
+      "notes_per_month": 3,
+      "note_max_chars": 200,
+      "message_max_chars": 600,
+      "inmail_max_chars": 1000,
+      "inmail_subject_max_chars": 60
+    },
+    "whatsapp": {
+      "enabled": true,
+      "policy": "warm_only",
+      "max_chars": 450,
+      "max_emojis": 1
+    }
+  },
+  "tone": {
+    "default": "en",
+    "by_country": {},
+    "by_channel": {}
+  },
+  "language_rules": {
+    "extra_banned_phrases": [],
+    "allowed_phrases": [],
+    "allowed_numbers": [],
+    "acronyms": []
+  },
+  "compliance": {
+    "consent_markets": ["SA", "EG"],
+    "consent_markets_action": "flag",
+    "optout_required_countries": [],
+    "never_contact_countries": []
+  },
+  "setup": {
+    "steps": {"sender_and_offer": false, "proof": false, "voice": false, "markets_and_tones": false, "channels_and_rules": false, "pilot": false},
+    "open_items": []
+  }
+}

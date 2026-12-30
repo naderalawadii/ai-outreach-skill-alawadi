@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.DS_Store
+# A workspace holds lead lists and personal data. Never commit one here.
+sdr-workspace/
+*-workspace/
+workspace/
+outreach-demo/
+drafts*.json
+!examples/demo/drafts-*.json

@@ -1,0 +1,23 @@
+{
+  "date": "2026-03-10",
+  "drafts": [
+    {
+      "lead_id": "demo-001", "channel": "email", "tone": "ar-SA", "angle": "expansion",
+      "subject": "Re: عرض خاص",
+      "body": "عزيزي {{first_name}}،\n\nأتمنى أن تكون بخير. أنا سارة من شركة راوي ونحن شركة رائدة في حلول المبيعات.\n\nزي ما اتفقنا، عايزة أعرض عليك نظامنا اللي ضاعف مبيعات Northwind Freight بنسبة 300%. النتيجة مضمونة!!\n\nممكن نعمل مكالمة بكرة الساعة 10؟ ولا الأسبوع الجاي أحسن؟ وإيه رأيك أبعتلك العرض؟",
+      "facts_used": ["s9"], "cta": "meeting"
+    },
+    {
+      "lead_id": "demo-004", "channel": "email", "tone": "en", "angle": "leadership_change",
+      "subject": "Quick question",
+      "body": "Hi Emily,\n\nI hope this email finds you well. My name is Sara and I am the founder of Rawy, the LEADING platform for sales teams. Congrats on the new CRO you appointed last week! We helped Zad Foods and 250 other companies. Click here to book a demo: https://bit.ly/rawy-demo",
+      "facts_used": ["s1"], "cta": "meeting"
+    },
+    {
+      "lead_id": "demo-005", "channel": "email", "tone": "ar-GULF", "angle": "expansion",
+      "subject": "توسعكم في قطر",
+      "body": "أستاذ خالد، السلام عليكم\n\nسمعت أنكم تتوسعون في قطر مؤخرًا، وهذا وقت تكثر فيه عروض الأسعار المفتوحة عند فرق المبيعات. في راوي نعطي مدير المبيعات صورة يومية عن كل عرض متأخر وسببه، وحبيت أسأل: هل الموضوع يهمك حاليًا؟\n\nوإذا ما كان مناسب، بلّغني وما راح أراسلك مرة ثانية.",
+      "facts_used": ["s1"], "cta": "interest"
+    }
+  ]
+}

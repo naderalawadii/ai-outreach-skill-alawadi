@@ -1,0 +1,38 @@
+{
+  "_template": false,
+  "version": 1,
+  "rep_language": "en",
+  "sender": {
+    "name": "Sara Mansour",
+    "first_name": "Sara",
+    "names": ["Sara", "سارة", "سارة منصور"],
+    "title": "Founder",
+    "company": "Rawy",
+    "company_names": ["Rawy", "راوي"],
+    "website": "https://rawy.test",
+    "signature": "Sara Mansour\nRawy · rawy.test",
+    "email_optout_line": {
+      "ar": "وإذا ما كان مناسب، بلّغني وما راح أراسلك مرة ثانية.",
+      "en": "If it's not relevant, tell me and I won't write again."
+    }
+  },
+  "offer": {
+    "one_liner": "Rawy shows distribution sales managers which quotes are stuck, with whom and why, every morning.",
+    "problems_solved": ["Open quotes nobody follows up", "Month-end surprises in the pipeline"],
+    "cta": {"default": "interest", "meeting_minutes": 15, "booking_link": ""}
+  },
+  "proof_points": [
+    {"id": "p1", "text": "A food distributor in Riyadh cut quote turnaround from 3 days to 4 hours in one quarter.", "client": "Zad Foods", "may_name_client": false, "industries": [], "countries": []}
+  ],
+  "audience": {"tiers": ["hot", "warm"], "max_per_run": 15, "max_lead_age_days": 30, "signal_fresh_days": 90},
+  "channels": {
+    "order": ["email", "linkedin", "whatsapp"],
+    "per_lead": 1,
+    "email": {"enabled": true, "allow_accept_all": true, "min_words": 40, "max_words": 120, "subject_max_chars": 50, "max_links": 0, "optout": "required"},
+    "linkedin": {"enabled": true, "mode": "connection_note", "notes_per_month": 3, "note_max_chars": 200, "message_max_chars": 600, "inmail_max_chars": 1000, "inmail_subject_max_chars": 60},
+    "whatsapp": {"enabled": true, "policy": "warm_only", "max_chars": 450, "max_emojis": 1}
+  },
+  "tone": {"default": "en", "by_country": {}, "by_channel": {}},
+  "language_rules": {"extra_banned_phrases": [], "allowed_phrases": [], "allowed_numbers": [], "acronyms": ["LEAP"]},
+  "compliance": {"consent_markets": ["SA", "EG"], "consent_markets_action": "flag", "optout_required_countries": [], "never_contact_countries": []}
+}

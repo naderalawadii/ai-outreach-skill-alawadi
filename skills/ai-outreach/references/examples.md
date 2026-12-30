@@ -1,0 +1,275 @@
+# Worked examples
+
+Every company and person here is invented. The sender in all of them is
+Sara Mansour, founder of Rawy (a tool that shows distribution sales
+managers which quotes are stuck, with whom and why). Her one proof point:
+"A food distributor in Riyadh cut quote turnaround from 3 days to 4 hours
+in one quarter", client not to be named.
+
+Read these for how a brief becomes a message, not for sentences to reuse.
+The same leads, briefs and drafts are in `examples/demo/` in the
+repository, and can be run through the script.
+
+## Contents
+
+1. Grade A, email, `ar-SA`: an expansion signal
+2. Grade A, LinkedIn connection note, `ar-EG`: funding
+3. Grade A, email, `en`: a new executive
+4. Grade B, email, `ar-GULF`: no signal
+5. A relationship, WhatsApp, `ar-WHITE`
+6. Grade A, email, `ar-MSA`: a formal reader
+7. A shared mailbox, email, `en`
+8. The same lead, written badly
+9. A signal that may not be used
+
+---
+
+## 1. Grade A, email, `ar-SA`: an expansion signal
+
+**Brief.** Eng. Fahad Al-Otaibi, Head of Sales, Nakheel Logistics, Saudi
+Arabia. `s1`: "Opened a new distribution hub in Jeddah and is hiring 6
+sales reps for it" (source link, dated eight days before the run). Tone
+`ar-SA`. Flags: `consent_market`, `name_script_differs`.
+
+**The bridge.** New hub and six new reps (fact) → a sales head loses sight
+of which quotes are followed up while the team is new (what it means for
+him) → Rawy shows that every morning (offer) → is it relevant now (ask).
+
+```text
+Subject: مركز جدة الجديد وفريق المبيعات
+
+م. فهد، السلام عليكم ورحمة الله
+
+قرأت خبر افتتاح مركز التوزيع الجديد في جدة، وأنكم توظفون 6 مندوبي مبيعات له.
+
+عادةً مع فريق جديد بهذا الحجم، أول شيء يضيع على مدير المبيعات هو متابعة
+عروض الأسعار: أي عرض واقف، وعند مين، وليش.
+
+هذا بالضبط اللي نشتغل عليه في راوي. موزّع أغذية في الرياض نزّل وقت الرد على
+عروض الأسعار من 3 أيام إلى 4 ساعات خلال ربع واحد.
+
+هل الموضوع يهمك حاليًا؟ أرسل لك صفحة واحدة توضح كيف سووها.
+
+وإذا ما كان مناسب، بلّغني وما راح أراسلك مرة ثانية.
+```
+
+`facts_used: s1, p1`
+
+Why it works: the title "م." comes from the list ("Eng."); the first
+sentence is his news in one clause; the second paragraph is the inference,
+worded as what usually happens; the proof is one sentence with both numbers
+from `p1`; the ask costs one word; the last line makes no easy. The "6"
+is in `s1`, so the check accepts it.
+
+What the rep is told: the name was in Latin letters in the list, so confirm
+"فهد"; and Saudi Arabia is a consent market (see `compliance.md`).
+
+## 2. Grade A, LinkedIn connection note, `ar-EG`: funding
+
+**Brief.** Ms. Mona Abdelrahman, Commercial Director, Delta Pharma
+Distribution, Egypt. `s1`: "Raised a Series A round to expand into Upper
+Egypt" (sourced, 18 days old). The rep forced LinkedIn in the overrides.
+Mode `connection_note`, 200 characters.
+
+```text
+أستاذة منى، مبروك جولة الـ Series A. بشتغل مع شركات توزيع على متابعة عروض
+الأسعار وقت التوسع لمحافظات جديدة. حابة أشاركك حاجة عملية شفناها في ده، لو يهمك.
+```
+
+`facts_used: s1` · 154 characters
+
+Why it works: a note has room for the fact, what the sender works on, and
+a soft offer. No pitch, no link, no meeting. "حابة" matches the sender's
+gender from `voice.md`. Nothing is said about the size of the round,
+because the fact does not give it.
+
+## 3. Grade A, email, `en`: a new executive
+
+**Brief.** Emily Carter, VP Sales, Northwind Freight, United States. `s1`:
+"Appointed a new Chief Revenue Officer" (sourced, dated 54 days before the
+run: fresh enough to use, too old to call "last week").
+
+```text
+Subject: new CRO, stuck quotes
+
+Hi Emily,
+
+Saw that Northwind appointed a new Chief Revenue Officer. In freight sales,
+a new revenue leader usually starts by asking which quotes are stuck and
+why, and that answer tends to live in six different inboxes.
+
+Rawy gives sales managers that view every morning. A food distributor in
+Riyadh used it to cut quote turnaround from 3 days to 4 hours in one
+quarter.
+
+Is this on your list this quarter? If so, I can send a one-page example.
+
+If it's not relevant, tell me and I won't write again.
+```
+
+`facts_used: s1, p1`
+
+Why it works: it is written to the VP about what her new boss will ask
+her, which is her problem, not the CRO's. It does not say when the
+appointment happened. "six" is a word, not a statistic, and reads as a
+figure of speech; a digit there would need a fact.
+
+## 4. Grade B, email, `ar-GULF`: no signal
+
+**Brief.** Mr. Omar Haddad, Sales Operations Manager, Gulf Facility
+Services, UAE. No signal. Facts: company, industry, country, title, role.
+Suggested angle `role_problem`.
+
+```text
+Subject: متابعة عروض الأسعار عند فريقك
+
+أستاذ عمر، السلام عليكم ورحمة الله
+
+أكتب لك لأنك مسؤول عن عمليات المبيعات في شركة خدمات مرافق، وهالنوع من
+الشركات غالبًا تتراكم عنده عروض أسعار مفتوحة وما أحد يعرف وين واقفة.
+
+في راوي نعطي مدير المبيعات صورة كل صباح: أي عرض متأخر، وعند من، وشنو السبب.
+
+ما أعرف إذا هذا تحدي عندكم أصلًا، فحبيت أسأل قبل ما أرسل أي تفاصيل: هل
+الموضوع يستاهل دقيقتين من وقتك؟
+
+وإذا ما كان مناسب، بلّغني وما راح أراسلك مرة ثانية.
+```
+
+`facts_used: c2, c4` (industry, job title)
+
+Why it works: with nothing to react to, it says why him (his role in that
+kind of company), describes a pattern rather than claiming to know his
+company, and admits the guess. It does not pretend to have noticed
+anything. No proof point is used: a Riyadh food distributor is not close
+enough to a UAE facility services company to help, and the message is
+stronger without a stretched comparison.
+
+## 5. A relationship, WhatsApp, `ar-WHITE`
+
+**Brief.** Lina Khoury, Head of Partnerships, Petra Software, Jordan.
+`r1`: "Met at the LEAP conference; she said quote follow-up takes her team
+a lot of time". No email in the list. WhatsApp is open only because `r1`
+exists.
+
+```text
+أهلاً لينا، معك سارة منصور من راوي، تقابلنا في مؤتمر LEAP. ذكرتِ وقتها أن
+متابعة عروض الأسعار تأخذ من فريقك وقتاً كبيراً. عندي مثال من صفحة واحدة
+لطريقة حلّها عند موزّع في الرياض. أرسله لك هنا؟
+```
+
+`facts_used: r1, p1` · 193 characters
+
+Why it works: who is writing and how they know each other come first; it
+recalls what she said, exactly as recorded; it offers one thing and asks
+permission to send it instead of sending it. First name without a title is
+right here because they have met. One message, no link, no file.
+
+## 6. Grade A, email, `ar-MSA`: a formal reader
+
+**Brief.** The same lead as example 1, but the user has said Nakheel is
+semi-government and set the tone to `ar-MSA` in the overrides.
+
+```text
+Subject: مركز التوزيع الجديد في جدة
+
+المهندس فهد العتيبي المحترم
+السلام عليكم ورحمة الله وبركاته
+
+اطّلعتُ على خبر افتتاح مركز التوزيع الجديد في جدة وتعيين 6 مندوبي مبيعات له.
+
+في مثل هذه المرحلة، يصعب على إدارة المبيعات متابعة عروض الأسعار المفتوحة:
+أيّها متوقف، ولدى من، وما السبب.
+
+هذا تحديدًا ما نعمل عليه في «راوي»، وقد تمكّن أحد موزّعي الأغذية في الرياض من
+تقليص مدة الرد على عروض الأسعار من 3 أيام إلى 4 ساعات خلال ربع واحد.
+
+هل يهمكم هذا الموضوع في الوقت الحالي؟ يسعدني أن أرسل لكم ملخصًا من صفحة واحدة.
+
+وإن لم يكن مناسبًا، فيكفي أن تخبروني ولن أراسلكم مجددًا.
+
+مع خالص التقدير
+```
+
+`facts_used: s1, p1`
+
+Why it works: same bridge, same length, formal register. Plural of respect
+throughout, no dialect word, no English term. Formal did not make it
+longer.
+
+## 7. A shared mailbox, email, `en`
+
+**Brief.** A lead whose only address is `info@`. Flag `generic_mailbox`. No
+person to greet.
+
+```text
+Subject: who looks after sales operations?
+
+Hello,
+
+I'm trying to reach whoever looks after sales operations at Harbor Supply.
+
+Rawy shows distribution sales managers each morning which quotes are stuck
+and why. I'd like to ask that person one question about how open quotes
+are tracked today.
+
+Could you point me to them, or pass this on?
+
+If this isn't the right place, tell me and I won't write again.
+```
+
+Why it works: a shared mailbox is read by someone whose job is to route
+mail. Three sentences, an honest request for a name, nothing that needs
+the reader to understand the product.
+
+## 8. The same lead, written badly
+
+The lead from example 1, as a typical cold email. Every marked problem is
+one the check reports.
+
+```text
+Subject: Re: عرض خاص
+
+عزيزي {{first_name}}،
+
+أتمنى أن تكون بخير. أنا سارة من شركة راوي ونحن شركة رائدة في حلول المبيعات.
+
+زي ما اتفقنا، عايزة أعرض عليك نظامنا اللي ضاعف مبيعات Northwind Freight بنسبة
+300%. النتيجة مضمونة!!
+
+ممكن نعمل مكالمة بكرة الساعة 10؟ ولا الأسبوع الجاي أحسن؟ وإيه رأيك أبعتلك العرض؟
+```
+
+| What is wrong | Code |
+|---|---|
+| "Re:" on a first message | `fake_thread_subject` |
+| A template mark left in | `placeholder_left` |
+| "أتمنى أن تكون بخير" | `cliche_opener` |
+| "زي ما اتفقنا": they never spoke | `claims_prior_contact` |
+| "300%" and "10" are in no fact | `ungrounded_number` |
+| "مضمونة" | `banned_phrase` |
+| Another lead's company is named as a client | `other_lead_mentioned` |
+| Egyptian words in a Saudi-tone message | `dialect_marker` |
+| The Jeddah hub, the whole reason to write, is missing | `signal_not_used` |
+| Three questions | `multiple_asks` |
+| No way to say no | `optout_missing` |
+
+And what no script can flag: it is entirely about the sender, and nothing
+in it could only have been written to Fahad.
+
+## 9. A signal that may not be used
+
+**Brief.** Mr. Khaled Al-Mutairi, General Manager, Al Safwa Trading,
+Kuwait. `why_now`: "Planning to expand to Qatar", with no source link. The
+fact is `usable: false` and the lead is grade B, flag
+`signal_without_source`.
+
+Wrong: "سمعت أنكم تتوسعون في قطر مؤخرًا…". The check returns
+`unusable_fact` and `stale_signal_called_recent`. If the rumour is false,
+the first sentence of the first message is a mistake about their own
+company.
+
+Right: write it as grade B, from his role and the trading sector, exactly
+as in example 4. And tell the user: "Khaled's expansion note has no source.
+If you have the link, add it to the lead and I will rewrite the message
+around it."

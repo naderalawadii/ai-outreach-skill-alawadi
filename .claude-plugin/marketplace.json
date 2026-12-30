@@ -1,0 +1,16 @@
+{
+  "name": "ai-outreach-skill",
+  "owner": {
+    "name": "naderalawadii"
+  },
+  "metadata": {
+    "description": "AI Outreach: first-touch messages for qualified leads, grounded in facts, in six Arabic and English tones."
+  },
+  "plugins": [
+    {
+      "name": "ai-outreach",
+      "source": "./",
+      "description": "Writes the first personalised message (email, LinkedIn, WhatsApp) for each qualified lead, in six tones. Drafts only."
+    }
+  ]
+}
