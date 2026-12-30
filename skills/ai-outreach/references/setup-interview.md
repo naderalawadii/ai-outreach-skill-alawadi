@@ -1,9 +1,50 @@
 # Setup interview
 
-Setup happens once per sender. It takes about fifteen minutes when the user
-has their material at hand. Ask in the user's language, one step at a time,
-and write the answers into the workspace as you go so nothing is lost if the
-conversation stops.
+Setup happens once per sender. Ask in the user's language and write the
+answers into the workspace as you go, so nothing is lost if the conversation
+stops. You fill in the files; the user never opens one.
+
+## Quick setup
+
+The default. The user answers one message, in any form, a voice-note
+transcript included:
+
+> عشان أكتب باسمك محتاج أعرف (رد براحتك، في رسالة واحدة):
+> 1. اسمك، ومنصبك، واسم شركتك
+> 2. بتبيع إيه ولمين؟ أو ابعت لينك موقعك وأنا أطلّعها
+> 3. نتيجة أو عميل حقيقي ينفع نذكره، لو فيه
+> 4. عملاؤك في أنهي بلاد؟
+> 5. رسالة بعتها قبل كده وجالك عليها رد، لو عندك
+
+Then, without asking anything else:
+
+1. Run `init` and fill `sender` (with the name and company in both scripts;
+   say how you spelled them), `offer.one_liner`, `offer.problems_solved`,
+   `proof_points` and `voice.md`. Everything not mentioned keeps its default.
+   Read their site if they gave one, and take only what it says.
+2. A result they told you is a proof point. Set `may_name_client` to `false`
+   unless they said the client may be named. No result: leave the list empty;
+   the messages work without one.
+3. If their countries include Saudi Arabia or Egypt, say the consent point once,
+   in two sentences (`compliance.md`), with the default you chose: messages
+   are written and marked, and they decide who to send to.
+4. Ask who must never get a message: clients, open deals, people who said no.
+   "مفيش" is a fine answer; put what they give in `exclusions.csv`.
+5. Read back five lines in plain words: who writes, what they sell, what may be
+   mentioned, which tone for which country, which channel first. Fix what they
+   correct.
+6. Go to the pilot (step 6) with three leads, set `"_template": false` when
+   they like what they see, and run `validate`. Its warnings are yours to
+   handle: raise one with the user only when it needs an answer from them.
+
+What was skipped can be asked later, at the moment it matters: the LinkedIn
+account type when the first note is written, a second market when its first
+lead appears.
+
+## Full setup
+
+About fifteen minutes when the user has their material at hand. One step at a
+time.
 
 Before asking anything, read what already exists:
 

@@ -23,6 +23,7 @@ import datetime as dt
 import difflib
 import functools
 import hashlib
+import html
 import io
 import json
 import os
@@ -32,7 +33,7 @@ import tempfile
 import unicodedata
 import urllib.parse
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 
 TONES = ("ar-EG", "ar-SA", "ar-GULF", "ar-WHITE", "ar-MSA", "en")
 CHANNELS = ("email", "linkedin", "whatsapp")
@@ -375,6 +376,27 @@ NUMBER_WORDS = (r"\b(?:by|over|than) a (?:third|quarter|fifth)\b", r"\b(?:a|two|
                 r"\btwice as\b", r"\b(?:ten|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred) percent\b",
                 r"(?<!\w)(?:ل|ب)?(?:النصف|النص|الضعف|الثلث|التلت)(?!\w)", r"(?<!\w)(?:ضعفين|اضعاف)(?!\w)",
                 r"(?:عشره|عشرين|تلاتين|ثلاثين|اربعين|خمسين|ستين|سبعين|تمانين|ثمانين|تسعين|ميه) (?:في|ب) ?ال(?:ميه|مايه)")
+PAGE_WORDS = {
+    "en": {"title": "Your messages", "counts": "{ready} ready to send, {hold} on hold", "filter": "Channel", "all": "All",
+           "email": "Email", "linkedin": "LinkedIn", "whatsapp": "WhatsApp", "copy": "Copy the message",
+           "copy_subject": "Copy the subject", "open_email": "Open in email", "open_whatsapp": "Open in WhatsApp",
+           "open_linkedin": "Copy and open the profile", "open_email_paste": "Copy and open an email", "copied": "Copied",
+           "copy_failed": "Select the text and copy it", "more": "Why this message, and what to check", "track": "What happened?",
+           "sent": "I sent it", "replied": "They replied", "positive": "Interested", "negative": "Said no",
+           "opted_out": "Asked me to stop", "bounced": "Email bounced", "skipped": "I won't send it",
+           "results": "Copy my results", "results_hint": "Mark what you sent, then copy the results to your assistant",
+           "marked": "% marked", "results_title": "My outreach results"},
+    "ar": {"title": "رسايلك", "counts": "{ready} جاهزة للإرسال، {hold} موقوفة", "filter": "القناة", "all": "الكل",
+           "email": "إيميل", "linkedin": "LinkedIn", "whatsapp": "واتساب", "copy": "انسخ الرسالة",
+           "copy_subject": "انسخ العنوان", "open_email": "افتحها في الإيميل", "open_whatsapp": "افتحها في الواتساب",
+           "open_linkedin": "انسخ وافتح البروفايل", "open_email_paste": "انسخ وافتح إيميل", "copied": "اتنسخت",
+           "copy_failed": "علّم على النص وانسخه", "more": "ليه الرسالة دي، وإيه اللي تراجعه", "track": "حصل إيه؟",
+           "sent": "بعتها", "replied": "رد عليا", "positive": "مهتم", "negative": "قال لأ",
+           "opted_out": "طلب ماكلموش تاني", "bounced": "الإيميل رجع", "skipped": "مش هبعتها",
+           "results": "انسخ النتايج", "results_hint": "علّم على اللي بعته، وبعدها انسخ النتايج للـ Assistant",
+           "marked": "علّمت على %", "results_title": "نتايج الرسايل"},
+}
+PAGE_STATUSES = ("sent", "replied", "positive", "negative", "opted_out", "bounced", "skipped")
 FLAG_NOTES = {
     "consent_market": "this country's law asks for consent before marketing messages: read references/compliance.md",
     "name_script_differs": "the name is in another script in the lead list: check how it is spelled in the message",
@@ -1350,16 +1372,34 @@ def person_key(name, company):
     return " ".join(words) + "|" + account if len(words) > 1 and account else ""
 
 
-def read_exclusions(ws):
-    """exclusions.csv, read the way the ai-sdr skill reads it: a client, competitor, partner or open-deal
-    row closes the whole company; a dnc row that names a person closes that person only."""
-    path = os.path.join(ws, "exclusions.csv")
+def shared_exclusions(ws):
+    """The path of the do-not-contact list this workspace shares with colleagues, or ''."""
+    config = os.path.join(ws, "outreach-config.json")
+    if not os.path.exists(config):
+        return ""
+    compliance = read_config(config).get("compliance")
+    named = str(compliance.get("shared_exclusions") or "").strip() if isinstance(compliance, dict) else ""
+    return os.path.normpath(os.path.join(ws, os.path.expanduser(named))) if named else ""
+
+
+def exclusion_rows(path):
     rows = read_csv(path, lead_columns=True)
-    index = {"email": {}, "domain": {}, "company": {}, "linkedin": {}, "phone": [], "person": {}}
     known = {"email", "domain", "company", "linkedin_url", "contact_name", "phone"}
     if os.path.exists(path) and csv_text(path).strip() and not known & set(header_of(csv_text(path))):
-        raise Fail("exclusions.csv has no column this script knows (type, company, domain, email, contact_name, "
+        raise Fail(f"{os.path.basename(path)} has no column this script knows (type, company, domain, email, contact_name, "
                    "linkedin_url, note), so nobody on it would be protected. Its first row must hold the column names")
+    return rows
+
+
+def read_exclusions(ws):
+    """exclusions.csv and the list shared with colleagues, read the way the ai-sdr skill reads it: a client, competitor, partner or open-deal
+    row closes the whole company; a dnc row that names a person closes that person only."""
+    rows, shared = exclusion_rows(os.path.join(ws, "exclusions.csv")), shared_exclusions(ws)
+    if shared and not os.path.exists(shared):       # going on without it would write to people who said stop to a colleague
+        raise Fail(f"the shared do-not-contact list was not found: {shared} (compliance.shared_exclusions)")
+    if shared:
+        rows = rows + exclusion_rows(shared)
+    index = {"email": {}, "domain": {}, "company": {}, "linkedin": {}, "phone": [], "person": {}}
     for row in rows:
         kind = key_of(row.get("type")) or "excluded"
         emails, person = emails_in(row.get("email")), row.get("contact_name") or ""
@@ -1718,7 +1758,7 @@ def facts_for(cfg, lead, run_date):
             if not sdate:
                 fact["note"] = "no date on the signal itself: say what happened, not when"
                 flags.append("signal_undated")
-            signal_ok = True
+            signal_ok = bool(sdate)     # a fact with no date is worth saying, but it is not a reason to write now
         facts.append(fact)
     for key, label in (("company", "Company"), ("industry", "Industry"), ("country", "Country"),
                        ("title", "Job title"), ("dmu_role", "Role in the purchase")):
@@ -2629,8 +2669,15 @@ def cmd_commit(args):
         write_csv(sheet_path, header + [c for c in (previous[0] if previous else {}) if c not in header], sheet_rows, bom=True)
         pack = render_pack(LABELS[lang], run_date, filed, held, briefs, os.path.exists(pack_path) and read_text(pack_path))
         write_file(pack_path, pack)
+        page_file, earlier = page_path(ws, run_date.isoformat()), {}
+        if previous:
+            earlier = read_page(page_file)
+        messages = [earlier.get((r.get("lead_id"), r.get("channel"))) or page_from_sheet(r, LABELS[lang]) for r in previous]
+        messages += [page_message(f, LABELS[lang]) for f in filed]
+        messages.sort(key=lambda m: bool(m["hold"]))        # what can go today comes first
+        write_file(page_file, render_page(lang, run_date.isoformat(), messages))
     else:
-        pack_path = sheet_path = ""
+        pack_path = sheet_path = page_file = ""
     if filed or any(r.get("status") == "replaced" for r in log):
         write_log(ws, log)
     for day, gone in moved.items():         # one live draft per message: take the old one out of its own day's files
@@ -2641,6 +2688,11 @@ def cmd_commit(args):
         if rows:
             write_csv(old_sheet, list(rows[0]), [r for r in rows if (r.get("lead_id"), r.get("channel")) not in {
                 (g["row"]["lead_id"], g["row"]["channel"]) for g in gone}], bom=True)
+        messages = read_page(page_path(ws, day))
+        if messages:
+            for g in gone:
+                messages.pop((g["row"]["lead_id"], g["row"]["channel"]), None)
+            write_file(page_path(ws, day), render_page(rep_language(ws, cfg), day, list(messages.values())))
     return {"ok": not held, "date": run_date.isoformat(),
             "filed": [{"lead_id": f["row"]["lead_id"], "channel": f["row"]["channel"], "company": f["row"]["company"],
                        "warnings": f["result"]["warnings"]} for f in filed],
@@ -2648,8 +2700,8 @@ def cmd_commit(args):
             "summary": {"filed": len(filed), "on_hold": sum(bool(f["plan"].get("hold")) for f in filed),
                         "held_back": len(held), "already_filed": len(repeated),
                         "not_written_yet": report["summary"]["not_written_yet"]},
-            "pack": pack_path, "sheet": sheet_path, "sent": 0,
-            "note": "Nothing was sent. The pack and the sheet hold drafts for a person to send."}
+            "page": page_file, "pack": pack_path, "sheet": sheet_path, "sent": 0,
+            "note": "Nothing was sent. The page, the pack and the sheet hold drafts for a person to send."}
 
 
 def drop_sections(text, filed, keep_held=False):
@@ -2739,6 +2791,106 @@ def render_pack(L, run_date, filed, held, briefs, previous_text):
     return "\n".join(lines).rstrip() + "\n"
 
 
+def page_path(ws, day):
+    return os.path.join(ws, "outreach", day + ".html")
+
+
+def read_page(path):
+    """The messages an earlier commit put on the day's page, by (lead, channel)."""
+    if not os.path.exists(path):
+        return {}
+    held = re.search(r'<script type="application/json" id="messages">(.*?)</script>', read_text(path), re.S)
+    try:
+        return {(m["lead_id"], m["channel"]): m for m in json.loads(held.group(1))} if held else {}
+    except (ValueError, KeyError, TypeError):
+        return {}
+
+
+def page_message(f, L):
+    """What the page shows for one filed draft."""
+    brief, row, plan = f["brief"], f["row"], f["plan"]
+    used = [x for x in brief["facts"] if x["id"] in row["facts_used"].split()]
+    return {"lead_id": row["lead_id"], "company": brief["company"], "contact_name": brief["contact_name"],
+            "title": brief["title"], "channel": row["channel"], "to": plan["to"] or "", "subject": row["subject"],
+            "message": f["body"], "hold": [L[need] for need in plan.get("hold") or []],
+            "link": "" if plan.get("hold") else send_link(row["channel"], plan["to"], row["subject"], f["body"]),
+            "why": f["why"], "facts": [[x["text"], x.get("source") or "", x.get("date") or ""] for x in used],
+            "notes": [warning_text(w, f["result"]["details"].get(w), L) for w in f["result"]["warnings"]
+                      if w not in ("consent_market", "whatsapp_on_hold")],
+            "consent": "consent_market" in f["result"]["warnings"]}
+
+
+def page_from_sheet(row, L):
+    """The same, for a row filed before the page existed."""
+    return {"lead_id": row.get("lead_id", ""), "company": row.get("company", ""), "contact_name": row.get("contact_name", ""),
+            "title": row.get("title", ""), "channel": row.get("channel", ""), "to": row.get("to", ""),
+            "subject": row.get("subject", ""), "message": row.get("message", ""),
+            "hold": [L["consent_needed"]] if row.get("status") == "on_hold" else [], "link": row.get("send_link", ""),
+            "why": "", "facts": [], "notes": [], "consent": "consent_market" in row.get("read_before_sending", "")}
+
+
+def render_page(lang, day, messages):
+    """One file the rep opens on a phone: read, copy, open, and tick what happened. It has no network
+    calls; everything from the lead list is escaped, because a company name is somebody else's text."""
+    L, W, esc = LABELS[lang], PAGE_WORDS[lang], html.escape
+
+    def button(label, attributes, kind=""):
+        return f'<button type="button"{f" class={kind}" if kind else ""} {attributes}>{esc(label)}</button>'
+
+    def card(m):
+        who = " · ".join(x for x in (m["contact_name"], m["title"]) if x)
+        out = [f'<article data-lead="{esc(m["lead_id"])}" data-channel="{esc(m["channel"])}">',
+               f'<h2 dir="auto">{esc(m["company"] or who)}</h2>',
+               f'<p class="soft"><bdi>{esc(who)}</bdi> · {esc(W.get(m["channel"], m["channel"]))}'
+               + (f' · <bdi>{esc(m["to"])}</bdi>' if m["to"] and m["channel"] != "linkedin" else "") + "</p>"]
+        if m["hold"]:
+            out.append(f'<p class="note">{esc(L["hold"])}: {esc(" + ".join(m["hold"]))}</p>')
+        if m["subject"]:
+            out.append(f'<p class="subject" dir="auto"><b>{esc(L["subject"])}:</b> <span class="line">{esc(m["subject"])}</span></p>')
+        out.append(f'<div class="body" dir="auto">{esc(m["message"])}</div>')
+        if not m["hold"]:
+            paste = m["channel"] == "linkedin" or (m["channel"] == "email" and "body=" not in m["link"])
+            label = W["open_email_paste" if m["channel"] == "email" and paste else "open_" + m["channel"]]
+            out.append('<div class="row">')
+            if re.match(r"(https?://|mailto:)", m["link"]):
+                out.append(f'<a class="open" href="{esc(m["link"])}" target="_blank" rel="noopener noreferrer"'
+                           + (' data-paste="1"' if paste else "") + f'>{esc(label)}</a>')
+            out.append('<span class="row needs-js" style="margin:0">' + button(W["copy"], 'data-copy=".body"')
+                       + (button(W["copy_subject"], 'data-copy=".line"') if m["subject"] else "") + "</span></div>")
+        if m["why"] or m["facts"] or m["notes"]:
+            out.append(f'<details><summary>{esc(W["more"])}</summary>')
+            if m["why"]:
+                out.append(f'<p dir="auto">{esc(m["why"])}</p>')
+            for title, lines in ((L["read"], [esc(n) for n in m["notes"]]), (L["facts"], [
+                    f"<bdi>{esc(text)}</bdi>" + (f' (<bdi>{esc(source)}{", " + esc(date) if date else ""}</bdi>)' if source else "")
+                    for text, source, date in m["facts"]])):
+                if lines:
+                    out.append(f"<p><b>{esc(title)}</b></p><ul>" + "".join(f"<li>{x}</li>" for x in lines) + "</ul>")
+            out.append("</details>")
+        choices = [x for x in PAGE_STATUSES if x != "bounced" or m["channel"] == "email"]
+        out.append(f'<div class="track needs-js" style="display:block" role="group" aria-label="{esc(W["track"])}">'
+                   f'<span class="soft">{esc(W["track"])}</span><div class="row needs-js">'
+                   + "".join(button(W[x], f'data-status="{x}" aria-pressed="false"') for x in choices) + "</div></div></article>")
+        return "\n".join(out)
+
+    on_hold = sum(bool(m["hold"]) for m in messages)
+    consent = sorted({m["company"] for m in messages if m["consent"] and m["company"]})
+    channels = [c for c in CHANNELS if any(m["channel"] == c for m in messages)]
+    filters = [("all", W["all"], len(messages))] + [(c, W[c], sum(m["channel"] == c for m in messages)) for c in channels]
+    fill = {
+        "lang": lang, "dir": "rtl" if lang == "ar" else "ltr", "date": day, "title": esc(f"{W['title']}: \u200e{day}"),
+        "counts": esc(W["counts"].format(ready=len(messages) - on_hold, hold=on_hold)), "nothing": esc(L["nothing"]),
+        "consent": f'<p class="note">{esc(L["consent"].format(("، " if lang == "ar" else ", ").join(consent)))}</p>' if consent else "",
+        "filter": esc(W["filter"]),
+        "filters": "".join(button(f"{label} ({n})", f'data-show="{name}" aria-pressed="{"true" if name == "all" else "false"}"')
+                           for name, label, n in filters),
+        "cards": "\n".join(card(m) for m in messages), "results": esc(W["results"]), "results_hint": esc(W["results_hint"]),
+        "data": json.dumps(messages, ensure_ascii=False).replace("<", "\\u003c"),
+        "words": json.dumps({k: W[k] for k in ("copied", "copy_failed", "marked", "results_hint", "results_title")}, ensure_ascii=False)}
+    # one pass, so that a message that happens to contain a marker is left as it was written
+    return re.sub(r"@@(\w+)@@", lambda m: fill[m.group(1)], read_text(os.path.join(templates_dir(), "messages-page.html")))
+
+
 def apply_mark(log, lead, channel, status, when, note):
     """(outcome, the log row it changed or None)"""
     status = key_of(status)
@@ -2816,6 +2968,7 @@ def do_not_contact(ws, opted):
             records.setdefault(lead["lead_id"], []).insert(0, dict(lead, email="; ".join(lead["all_emails"]) or lead["email"]))
     except Fail:
         pass
+    must_be_writable(path, shared_exclusions(ws))
     new_rows, unknown = [], []
     for lead_id, when, channel, row in opted:
         mine = records.get(lead_id, [])
@@ -2852,6 +3005,8 @@ def do_not_contact(ws, opted):
             known["person"][whole] = "dnc"
     if new_rows:
         append_csv(path, EXCLUSION_HEADER, new_rows)
+        if shared_exclusions(ws):
+            append_csv(shared_exclusions(ws), EXCLUSION_HEADER, new_rows)
     return len(new_rows), unknown
 
 

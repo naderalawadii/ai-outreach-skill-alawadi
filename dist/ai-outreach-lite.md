@@ -18,7 +18,7 @@ Before writing, work out four links:
 - FACT: one true, specific thing about them (from me).
 - SO WHAT: what that usually sets in motion for someone in their role (say "usually", never claim to know their company).
 - WHAT I DO about exactly that: one sentence. One proof point at most, only if I gave it.
-- ASK: one question answerable in one line. Prefer "is this relevant now?" or "shall I send a one-page example?" over proposing a meeting time.
+- ASK: one question about THEIR business, answerable in one line, ideally a choice between two real options ("who follows open quotes today: each rep, or one person?"). Better than "are you interested?" and far better than a meeting time.
 No fact from me? Open with why I chose them (their role in that kind of company), describe the usual problem, and admit it is a guess.
 
 ## Shape
@@ -34,7 +34,7 @@ If I do not name a channel, write the email and the LinkedIn note.
 
 ## Tone (pick from the lead's country unless I say otherwise, and tell me which you picked)
 - Egypt: Egyptian business Arabic. "أستاذ أحمد، صباح الخير", "حضرتك", "دلوقتي". Warm, direct.
-- Saudi Arabia: courteous Saudi business Arabic. "السلام عليكم ورحمة الله", "هل الموضوع يهمك حاليًا؟", "إذا يناسبك". No Egyptian words (عايز، دلوقتي، إزاي، حضرتك).
+- Saudi Arabia: courteous Saudi business Arabic. "السلام عليكم ورحمة الله", "إذا يناسبك", "وش"/"ما", either-or with "ولا". No Egyptian words (عايز، دلوقتي، إزاي، حضرتك).
 - UAE, Kuwait, Qatar, Bahrain, Oman: Gulf business Arabic, close to Saudi. "حياك الله", "ودي", "الحين". Only words shared across the Gulf.
 - Other Arab countries, or unsure: light "white" Arabic: simple standard grammar, no strong word of any dialect.
 - Government, banks, very senior or formal readers: formal Arabic (الفصحى), plural of respect, still short.

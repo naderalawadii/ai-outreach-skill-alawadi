@@ -71,7 +71,8 @@
     "consent_markets": ["SA", "EG"],
     "consent_markets_action": "flag",
     "optout_required_countries": [],
-    "never_contact_countries": []
+    "never_contact_countries": [],
+    "shared_exclusions": ""
   },
   "setup": {
     "steps": {"sender_and_offer": false, "proof": false, "voice": false, "markets_and_tones": false, "channels_and_rules": false, "pilot": false},

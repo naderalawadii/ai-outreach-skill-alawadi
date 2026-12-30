@@ -10,6 +10,7 @@ person, this week, and they can tell.
 - What the brief gives you
 - Grades: how much you know
 - Angles by signal
+- Finding a reason
 - When there is no signal
 - Relationships
 - What personalisation is not
@@ -103,6 +104,42 @@ point and override it when you understand the signal better.
 Speak about the signal the way a peer would, in one clause. "I read about
 the Jeddah hub" is enough. Do not retell their news, and do not say where
 you read it unless that adds trust.
+
+## Finding a reason
+
+A lead with no signal is not a lead with nothing going on; usually nobody
+looked. If you can browse, give each grade B lead a few minutes before writing.
+Ordinary web search is enough. Do not spend the user's data credits on this
+without asking.
+
+Look in this order and stop at the first thing worth a sentence:
+
+| Where | What to search | What it gives you |
+|---|---|---|
+| Their careers page and job boards | the company with "careers", "وظائف", "sales" | A sales, business development or account role open now: the best reason there is, because they are already paying for the problem |
+| Their own news, blog or projects page | `site:` their domain, with "news", "أخبار", "projects" | A launch, a client, a finished project |
+| Regional business press | the company with "partnership", "يوقّع", "launches", "تطلق" (Wamda, Argaam, SPA, Zawya, trade press) | Funding, expansion, agreements |
+| The person's public words | their name and the company with "said", "قال" | A quote. Their own sentence, repeated accurately, is the strongest opening of all |
+| Their client list or case studies | "clients", "success stories", "أعمالنا" | A pattern: every case is a government body, every client is in one sector. Ask about the gap |
+
+Then:
+
+1. **Open the page.** A search snippet is not a source: it can be another
+   company with the same name, or last year's news. Check the domain, the
+   person or the city.
+2. **Write down what the page says**, with its link and its date, in
+   `why_now`, `source_url` and `signal_date`. A job that is open today with no
+   posting date: say so in `why_now` and use today as the date you saw it. A
+   page with no date gets no date.
+3. Run `brief` again. A dated event makes it grade A. An undated fact stays B:
+   it can be said and it helps, but it is not a reason to write today.
+4. **Ask the question the fact raises**, about their business. They hire
+   someone to write proposals: "what limits you more, too few opportunities or
+   too little time to prepare them?" Their cases are all government: "is the
+   private sector in next year's plan?" The answer is worth having even when
+   it is no.
+
+Nothing after a few minutes is an answer too. Write the grade B message.
 
 ## When there is no signal
 

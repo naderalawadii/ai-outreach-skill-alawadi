@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="@@lang@@" dir="@@dir@@">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>@@title@@</title>
+<style>
+:root{--bg:#f4f2ec;--card:#fff;--ink:#1d2421;--soft:#5d6863;--line:#dcd8cd;--main:#0f5c4a;--main-ink:#fff;--hold:#8a4b00;--hold-bg:#fff3dd;--msg:#f8f7f2}
+@media (prefers-color-scheme:dark){:root{--bg:#141816;--card:#1d2320;--ink:#ecefec;--soft:#a3aea8;--line:#343c38;--main:#5cc3a5;--main-ink:#0c1d17;--hold:#ffc977;--hold-bg:#352710;--msg:#171c19}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Segoe UI","SF Arabic","Noto Sans Arabic",Tahoma,system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 96px}
+h1{font-size:1.5rem;line-height:1.3;margin:8px 0 4px}
+h2{font-size:1.15rem;line-height:1.4;margin:0}
+p{margin:0 0 8px}
+.soft{color:var(--soft);font-size:.92rem}
+.note{border-inline-start:4px solid var(--hold);background:var(--hold-bg);padding:10px 14px;border-radius:6px;margin:12px 0}
+nav{display:none;gap:8px;flex-wrap:wrap;margin:16px 0}
+button,.open{font:inherit;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button:focus-visible,.open:focus-visible,summary:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.open,.copy{background:var(--main);border-color:var(--main);color:var(--main-ink);font-weight:600}
+[aria-pressed=true]{border-color:var(--main);box-shadow:inset 0 0 0 1px var(--main);font-weight:600}
+article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:16px 0}
+article.done{opacity:.72}
+.body{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--msg);border:1px solid var(--line);border-radius:8px;padding:14px;margin:12px 0}
+.subject{overflow-wrap:anywhere;margin:10px 0 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.track{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--soft)}
+details ul{margin:0 0 8px;padding-inline-start:22px}
+li{overflow-wrap:anywhere}
+.needs-js{display:none}
+.js nav{display:flex}.js .needs-js{display:flex}
+#results{position:fixed;inset-inline:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px;justify-content:center;gap:12px;align-items:center;flex-wrap:wrap}
+textarea{width:100%;min-height:120px;font:14px/1.5 monospace;margin-top:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>@@title@@</h1>
+<p>@@counts@@</p>
+<p class="soft">@@nothing@@</p>
+@@consent@@
+<nav aria-label="@@filter@@">@@filters@@</nav>
+@@cards@@
+</main>
+<div id="results" class="needs-js"><span id="count" class="soft" aria-live="polite">@@results_hint@@</span><button type="button" id="copy-results" disabled>@@results@@</button></div>
+<script type="application/json" id="messages">@@data@@</script>
+<script>
+(function () {
+  "use strict";
+  var words = @@words@@, date = "@@date@@", store = {};
+  document.documentElement.classList.add("js");
+  function key(card) { return ["ai-outreach", date, card.dataset.lead, card.dataset.channel].join("|"); }
+  function load(card) { try { return JSON.parse(localStorage.getItem(key(card)) || "null"); } catch (e) { return store[key(card)] || null; } }
+  function save(card, value) {
+    store[key(card)] = value;
+    try { value ? localStorage.setItem(key(card), JSON.stringify(value)) : localStorage.removeItem(key(card)); } catch (e) { /* private window: kept until the page closes */ }
+  }
+  function today() { var d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+  function byHand(text) {
+    var box = document.createElement("textarea");
+    box.value = text; box.setAttribute("readonly", ""); box.style.position = "fixed"; box.style.top = "0"; box.style.opacity = "0";
+    document.body.appendChild(box); box.select(); box.setSelectionRange(0, text.length);
+    var done = false; try { done = document.execCommand("copy"); } catch (e) { done = false; }
+    box.remove(); return done;
+  }
+  function copy(text, button) {
+    function say(done) {
+      if (!button) { return; }
+      if (!button.dataset.label) { button.dataset.label = button.textContent; }
+      button.textContent = done ? words.copied : words.copy_failed;
+      setTimeout(function () { button.textContent = button.dataset.label; }, 1800);
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { say(true); }, function () { say(byHand(text)); });
+    } else { say(byHand(text)); }
+  }
+  var cards = Array.prototype.slice.call(document.querySelectorAll("article"));
+  function paint() {
+    var marked = 0;
+    cards.forEach(function (card) {
+      var now = load(card), status = now && now.status;
+      if (status) { marked += 1; }
+      card.classList.toggle("done", Boolean(status));
+      card.querySelectorAll("[data-status]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.status === status)); });
+    });
+    document.getElementById("copy-results").disabled = !marked;
+    document.getElementById("count").textContent = marked ? words.marked.replace("%", marked) : words.results_hint;
+  }
+  document.addEventListener("click", function (event) {
+    var hit = event.target.closest("button,a.open"), card = event.target.closest("article");
+    if (!hit) { return; }
+    if (hit.dataset.copy) { copy(card.querySelector(hit.dataset.copy).textContent, hit); }
+    if (hit.matches("a.open") && hit.dataset.paste) { byHand(card.querySelector(".body").textContent); }
+    if (hit.dataset.status) {
+      var now = load(card);
+      save(card, now && now.status === hit.dataset.status ? null : { status: hit.dataset.status, date: today() });
+      paint();
+    }
+    if (hit.dataset.show) {
+      cards.forEach(function (c) { c.hidden = hit.dataset.show !== "all" && c.dataset.channel !== hit.dataset.show; });
+      document.querySelectorAll("[data-show]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === hit)); });
+    }
+    if (hit.id === "copy-results") {
+      var lines = [words.results_title, "lead_id,channel,status,date"];
+      cards.forEach(function (c) { var r = load(c); if (r) { lines.push([c.dataset.lead, c.dataset.channel, r.status, r.date].join(",")); } });
+      copy(lines.join("\n"), hit);
+    }
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

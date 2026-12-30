@@ -243,7 +243,8 @@ class Briefs(Base):
         self.assertIn("signal_stale", self.one(briefs, "old")["flags"])
         self.assertEqual(self.one(briefs, "old")["grade"], "B")
         self.assertIn("signal_undated", self.one(briefs, "nodate")["flags"])
-        self.assertEqual(self.one(briefs, "nodate")["grade"], "A")
+        self.assertEqual(self.one(briefs, "nodate")["grade"], "B")      # worth saying, not a reason to write now
+        self.assertTrue(next(f for f in self.one(briefs, "nodate")["facts"] if f["id"] == "s1")["usable"])
         self.assertEqual(self.one(briefs, "nodate-old")["grade"], "B")
         self.assertIn("signal_date_in_future", self.one(briefs, "future")["flags"])
         self.assertEqual(self.one(briefs, "tool")["grade"], "A")
@@ -2016,12 +2017,113 @@ class Packaging(unittest.TestCase):
             self.assertEqual(archive.read("ai-outreach/SKILL.md").decode("utf-8"), read(os.path.join(SKILL, "SKILL.md")))
 
     def test_the_script_uses_only_the_standard_library(self):
-        allowed = {"argparse", "csv", "datetime", "difflib", "functools", "hashlib", "io", "json", "os", "re", "sys", "tempfile",
+        allowed = {"argparse", "csv", "datetime", "difflib", "functools", "hashlib", "html", "io", "json", "os", "re", "sys", "tempfile",
                    "unicodedata", "urllib.parse"}
         imports = set(re.findall(r"^import ([\w.]+)", read(SCRIPT), re.M))
         self.assertEqual(imports - allowed, set())
         for word in ("urllib.request", "socket", "http.client", "subprocess", "requests"):
             self.assertNotIn(word, read(SCRIPT))
+
+
+class Page(Base):
+    """outreach/<date>.html, the page a person sends from."""
+
+    commit, log = CommitAndAfter.commit, CommitAndAfter.log
+
+    def setUp(self):
+        super().setUp()
+        self.brief()
+
+    def page(self, date=DATE):
+        return read(self.path("outreach", date + ".html"))
+
+    def test_the_page_holds_every_message_and_no_leftover_placeholder(self):
+        result = self.commit(self.good(), code=0)
+        self.assertTrue(result["page"].endswith(DATE + ".html"))
+        page = self.page()
+        self.assertEqual(page.count("<article"), 5)
+        self.assertNotIn("@@", page)
+        self.assertIn('href="mailto:fahad@nakheel-logistics.test', page)
+        self.assertIn('href="https://wa.me/962790000000', page)
+
+    def test_the_page_asks_nothing_of_the_internet(self):
+        self.commit(self.good(), code=0)
+        page = self.page()
+        self.assertEqual(re.findall(r'<(?:script|link|img|iframe)[^>]*(?:src|href)=', page), [])
+        for word in ("fetch(", "XMLHttpRequest", "sendBeacon", "@import", "url("):
+            self.assertNotIn(word, page)
+
+    def test_text_from_a_lead_list_cannot_run_in_the_page(self):
+        evil = '"><script>alert(1)</script>'
+        self.leads([self.lead(company="Acme " + evil, why_now="Opened a branch " + evil, linkedin_url="javascript:alert(1)",
+                              source_url="https://news.test/a", signal_date="2026-03-01")])
+        self.brief("--redo")
+        body = ("Hi Sami,\n\nSaw that you opened a branch. With a new branch, open quotes usually get lost first.\n\n"
+                "Rawy shows sales managers which quotes are stuck, with whom and why, every morning, so nobody has to ask "
+                "each rep for an update before the weekly meeting.\n\nWho follows open quotes today: each rep, or one person?\n\n"
+                "If it's not relevant, tell me and I won't write again. </script><img src=x>")
+        self.commit([{"lead_id": "t-1", "channel": "email", "tone": "en", "subject": "your new branch", "body": body,
+                      "facts_used": ["s1"]}], "--redo")
+        page = self.page()
+        self.assertNotIn("<script>alert", page)
+        self.assertNotIn("<img", page)
+        self.assertNotIn("javascript:alert", page)
+        self.assertEqual(page.count("</script>"), page.count("<script"))
+
+    def test_the_page_speaks_the_reps_language(self):
+        self.config(**{"rep_language": "ar-EG"})
+        self.brief("--redo")
+        self.commit(self.good(), "--redo", code=0)
+        self.assertRegex(self.page(), r'<html[^>]*dir="rtl"')
+
+    def test_a_moved_draft_leaves_the_earlier_page(self):
+        self.commit(self.good(), code=0)
+        later = "2026-03-12"
+        self.run_cmd("brief", "--date", later, "--redo", code=0)
+        self.run_cmd("commit", "--date", later, "--in", self.drafts(self.good("demo-004")), "--redo", code=0)
+        self.assertEqual(self.page().count("<article"), 4)
+        self.assertEqual(self.page(later).count("<article"), 1)
+
+    def test_what_the_page_copies_can_be_marked(self):
+        self.commit(self.good(), code=0)
+        with open(self.path("results.csv"), "w", encoding="utf-8") as fh:
+            fh.write("lead_id,channel,status,date\ndemo-001,email,sent,2026-03-10\ndemo-004,email,replied,2026-03-11\n")
+        self.run_cmd("mark", "--in", self.path("results.csv"), code=0)
+        status = {r["lead_id"]: r["status"] for r in self.log()}
+        self.assertEqual((status["demo-001"], status["demo-004"]), ("sent", "replied"))
+        self.assertIn("lead_id,channel,status,date", self.page())
+        for word in outreach.PAGE_STATUSES:
+            self.assertIn(word if isinstance(word, str) else word[0], outreach.STATUSES)
+
+
+class SharedList(Base):
+    """compliance.shared_exclusions: one do-not-contact list for several senders."""
+
+    def share(self, text):
+        with open(os.path.join(self.tmp, "team.csv"), "w", encoding="utf-8") as fh:
+            fh.write(text)
+        self.config(**{"compliance.shared_exclusions": "../team.csv"})
+
+    def test_a_colleagues_opt_out_is_respected(self):
+        self.leads([self.lead()])
+        self.assertEqual(len(self.brief()["leads"]), 1)
+        self.share("type,company,domain,email,note\nopt_out,,,sami@acme.test,said stop to Lina\n")
+        self.assertEqual(self.brief("--redo")["leads"], [])
+
+    def test_an_opt_out_recorded_here_reaches_the_shared_list(self):
+        self.share("type,company,domain,email,note\n")
+        self.brief()
+        self.run_cmd("commit", "--date", DATE, "--in", self.drafts(self.good("demo-004")), code=0)
+        self.run_cmd("mark", "--lead", "demo-004", "--status", "opted_out", code=0)
+        shared = outreach.read_csv(os.path.join(self.tmp, "team.csv"))
+        self.assertEqual(len(shared), 1)
+        self.assertTrue(shared[0]["email"])
+
+    def test_a_missing_shared_list_stops_the_run(self):
+        self.config(**{"compliance.shared_exclusions": "../nowhere.csv"})
+        self.assertIn("shared do-not-contact list", json.dumps(self.run_cmd("brief", "--date", DATE, code=2)))
+        self.assertIn("shared do-not-contact list", json.dumps(self.run_cmd("validate")))
+        self.assertNotEqual(self.status, 0)
 
 
 if __name__ == "__main__":

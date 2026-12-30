@@ -23,6 +23,8 @@ repository, and can be run through the script.
 7. A shared mailbox, email, `en`
 8. The same lead, written badly
 9. A signal that may not be used
+10. Written ahead, WhatsApp, `ar-SA`: on hold until they agree
+11. From grade B to grade A: a reason found in five minutes
 
 ---
 
@@ -35,7 +37,7 @@ sales reps for it" (source link, dated eight days before the run). Tone
 
 **The bridge.** New hub and six new reps (fact) → a sales head loses sight
 of which quotes are followed up while the team is new (what it means for
-him) → Rawy shows that every morning (offer) → is it relevant now (ask).
+him) → Rawy shows that every morning (offer) → who will follow quotes in Jeddah (ask).
 
 ```text
 Subject: مركز جدة الجديد وفريق المبيعات
@@ -50,7 +52,8 @@ Subject: مركز جدة الجديد وفريق المبيعات
 هذا بالضبط اللي نشتغل عليه في راوي. موزّع أغذية في الرياض اختصر مدة إصدار
 عروض الأسعار من 3 أيام إلى 4 ساعات خلال ربع واحد.
 
-هل الموضوع يهمك حاليًا؟ أرسل لك صفحة واحدة توضح كيف سووها.
+متابعة العروض في جدة: بتكون عند مدير الفرع، ولا عندك؟ وإذا يناسبك
+أرسل لك صفحة واحدة توضح كيف سووها.
 
 وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية.
 ```
@@ -60,7 +63,7 @@ Subject: مركز جدة الجديد وفريق المبيعات
 Why it works: the title "م." comes from the list ("Eng."); the first
 sentence is his news in one clause; the second paragraph is the inference,
 worded as what usually happens; the proof is one sentence with both numbers
-from `p1`; the ask costs one word; the last line makes no easy, in a form
+from `p1`; the question is about his branch and takes a few words to answer; the last line makes no easy, in a form
 that reads the same for a man or a woman. The "6"
 is in `s1`, so the check accepts it.
 
@@ -107,7 +110,8 @@ Rawy gives sales managers that view every morning. A food distributor in
 Riyadh used it to cut quote turnaround from 3 days to 4 hours in one
 quarter.
 
-Is this on your list this quarter? If so, I can send a one-page example.
+Who follows open quotes today: each rep, or one person? If it helps,
+I can send a one-page example.
 
 If it's not relevant, tell me and I won't write again.
 ```
@@ -135,8 +139,8 @@ Subject: متابعة عروض الأسعار عند فريقك
 
 في راوي نعطي مدير المبيعات صورة كل صباح: أي عرض متأخر، وعند من، وما السبب.
 
-ما أعرف إذا هذا تحدي عندكم أصلًا، فحبيت أسأل قبل ما أرسل أي تفاصيل: هل
-الموضوع يستاهل دقيقتين من وقتك؟
+ما أعرف إذا هذا تحدي عندكم أصلًا، فحبيت أسأل قبل ما أرسل أي تفاصيل:
+العروض المفتوحة، يتابعها كل مندوب بنفسه، ولا عندكم شخص واحد يجمعها؟
 
 وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية.
 ```
@@ -189,7 +193,8 @@ Subject: مركز التوزيع الجديد في جدة
 هذا تحديدًا ما نعمل عليه في «راوي»، وقد تمكّن أحد موزّعي الأغذية في الرياض من
 تقليص مدة إصدار عروض الأسعار من 3 أيام إلى 4 ساعات خلال ربع واحد.
 
-هل يهمكم هذا الموضوع في الوقت الحالي؟ يسعدني أن أرسل لكم ملخصًا من صفحة واحدة.
+هل يتابع كل مندوب عروضه بنفسه، أم تتولى ذلك جهة واحدة لديكم؟ ويسعدني أن أرسل
+لكم ملخصًا من صفحة واحدة.
 
 وإن لم يكن مناسبًا، فيكفي أن تخبروني ولن أراسلكم مجددًا.
 
@@ -280,3 +285,58 @@ Right: write it as grade B, from his role and the trading sector, exactly
 as in example 4. And tell the user: "Khaled's expansion note has no source.
 If you have the link, add it to the lead and I will rewrite the message
 around it."
+
+## 10. Written ahead, WhatsApp, `ar-SA`: on hold until they agree
+
+**Brief.** Eng. Fahad Al-Otaibi again, policy `hold`: no number and no
+agreement yet, so the channel carries `whatsapp_on_hold`. `s1` is the new
+Jeddah hub and the six sales hires.
+
+```text
+السلام عليكم م. فهد، معك سارة من راوي.
+
+قرأت خبر مركز التوزيع الجديد في جدة، وأنكم توظفون 6 مندوبي مبيعات له.
+
+مع فريق جديد، أول شيء يضيع عادةً هو عروض الأسعار: أي عرض واقف وعند من. راوي
+يعطي مدير المبيعات هذي الصورة كل صباح.
+
+متابعة العروض في جدة: بتكون عند مدير الفرع، ولا عندك؟
+
+وإذا مو وقته، كلمة «لا» تكفي وما راح أتواصل مرة ثانية.
+```
+
+`facts_used: s1, c4`
+
+Why it works: the salam, then who is writing, because the number is unknown to
+him. It never says or hints that he agreed. The question is about his branch,
+not about the sender, and both answers are useful. It is filed as "on hold";
+once he agrees, the agreement becomes `r1` and the opening changes to say so.
+
+## 11. From grade B to grade A: a reason found in five minutes
+
+**Brief.** Mr. Sami Nasser, Managing Director, Dar Al Fikra, an advertising
+agency in Riyadh. No signal: grade B. The sender here is Lina, whose company
+books meetings for sales teams. Her first draft:
+
+> أكتب لك لأنك تدير وكالة إعلانات، وفي الوكالات غالبًا جلب العملاء الجدد يبقى
+> على المدير العام. هل الموضوع يهمك حاليًا؟
+
+True, polite, and it fits every agency in the city. The question can be
+answered with "no" without a thought.
+
+**Five minutes later.** The agency's own careers page lists a "Pitch and
+Proposal Specialist", open today. That goes into `why_now` with the page's link
+and the date it was seen, `brief` runs again, and the lead is grade A with the
+angle `hiring`:
+
+> أستاذ سامي، السلام عليكم ورحمة الله
+>
+> شفت في صفحة الوظائف عندكم أنكم تبحثون عن أخصائي عروض.
+>
+> اللي يكتب العروض يحتاج شركات تطلبها أول، وهذا في أغلب الوكالات يبقى على
+> المدير العام. شغلنا نوصل لمدير التسويق في الشركات اللي تختارها، ونرتّب لك
+> الاجتماع.
+>
+> وش يحدّ من الشغل الجديد أكثر: قلة الفرص، ولا وقت تجهيز العروض؟
+
+The writing did not get better. The reason did.

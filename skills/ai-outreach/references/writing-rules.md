@@ -7,6 +7,7 @@ deserves a reply.
 ## Contents
 
 - The shape of a first message
+- More than one shape
 - The opening line
 - The middle
 - The ask
@@ -32,6 +33,35 @@ deserves a reply.
 Short channels compress this, they do not change it. A 200-character
 LinkedIn note keeps step 2, a few words on what the sender works on, and a
 soft step 5, and drops the rest.
+
+## More than one shape
+
+The six steps are what a message contains, not the order it must follow. Ten
+messages in one order read as a machine, and colleagues compare. Pick the shape
+the fact asks for:
+
+| Shape | Order | Fits |
+|---|---|---|
+| **Event** | what happened, what it sets in motion, what we do, question | News less than three months old |
+| **Their words** | what they said and where, what follows if that is right, question | A quote or a stated plan |
+| **The gap** | something true on their own site, what it leaves out, question | Case studies, a client list, a job ad |
+| **Two sides** | the two things they must win at once, which one we can take, which is harder? | Marketplaces, platforms, partner models |
+| **The next step** | what they already do well, the step after it, who does it today? | A neighbour of your service, or a possible partner |
+| **Permission** | who I am, why I thought of you, may I send it here or by email? | WhatsApp, a number they published |
+
+**The middle sentence is where most drafts lose points.** The fact is right, the
+question is fine, and the line between them lectures. Read it as the person it
+is about:
+
+- Is it their own market explained back to them? A founder knows how their
+  marketplace works. Say what the news changes, not how the business runs.
+- Is it stated as a fact about their company when it is your guess? One
+  "usually" or "غالبًا" inside the sentence is enough. Do not state it flat and
+  then apologise in the next line.
+- Does the fact lead there? A tool for people with small ideas does not lead
+  to "large projects". Name the gap, or pick another problem.
+- Would the benefit worry them? "Your new rep learns on real customers" sounds
+  like a trainee let loose on their buyers.
 
 ## The opening line
 
@@ -75,7 +105,7 @@ sets the usual kind:
 
 | Kind | Sounds like | When |
 |---|---|---|
-| `interest` | "Is this on your list this quarter?" "هل الموضوع يهمك حاليًا؟" | The default. Costs the reader one word. |
+| `interest` | "Which comes first for you: more accounts at home, or the first ones in a new country?" "المندوبين الجدد: بيدوّرون عملاءهم بأنفسهم، ولا يبدأون بعملاء من عندكم؟" | The default. A choice about their business, answered in a few words. |
 | `offer` | "Want me to send the one-page example?" "أرسل لك المثال؟" | When the sender has something small and useful to give. |
 | `meeting` | "Open to 15 minutes next week?" | Warm relationships, inbound leads, or when the user insists. |
 
@@ -84,7 +114,10 @@ Rules for all three:
 - **Ask about the problem, not about interest.** "من يتابع العروض المتأخرة
   عندكم؟" and "is that you or the sales manager?" are easier to answer than
   "هل الموضوع يهمك؟", and the answer tells the rep something either way. A
-  choice between two real options works well. Do not ask what the lead's own
+  choice between two real options works well, but only if both answers are
+  possible: with 1,200 suppliers already signed, "more projects or more
+  suppliers?" answers itself. Do not ask them to confess a weakness to a
+  stranger ("what is holding your sales back?"). Do not ask what the lead's own
   news already answered, or for something a stranger would not say.
 - **Say when, if the news is not fresh.** "قرأت عن جولتكم المعلنة في نوفمبر" is
   honest about a six-week-old event; a bare "مبروك" sounds late.
@@ -260,6 +293,11 @@ no score: the message may not be sent. Say what is untrue or unproven.
 | **Easy to answer** | 20 | One question, one line to answer, a way to say no | The question needs thought, or there are two | A meeting request, or no question |
 | **Voice and register** | 15 | Sounds like this sender, natural to this reader | Correct but anyone could have written it | Reads as translated, or as an advert |
 | **Shape** | 15 | Clear in five seconds on a phone, nothing to cut | One sentence too many | A wall of text |
+
+**What counts as dated.** An event with a date in the last 90 days, or something
+that is true today and was checked today, such as a job still open (say it is
+open; do not say when it was posted). A job listed for most of a year is not
+news: score it as grade B.
 
 **Evidence sets a ceiling.** Grade B cannot pass 80 and grade C cannot pass
 60, however well it is written, because the reason to write is not there. Do

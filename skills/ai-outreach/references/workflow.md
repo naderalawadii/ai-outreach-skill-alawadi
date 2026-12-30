@@ -107,7 +107,7 @@ first.
 
 | Field | Meaning |
 |---|---|
-| `grade` | A: a sourced reason to write now that is not stale. B: no such signal, but the role or the industry is known. C: neither. |
+| `grade` | A: a sourced reason to write now, with a date that is not stale. B: no such signal, but the role or the industry is known; a sourced fact with no date may still be stated. C: neither. |
 | `suggested_angle` | `funding`, `hiring`, `expansion`, `product_launch`, `leadership_change`, `tech_change`, `event`, `public_statement`, `inbound`, `other_signal`; or `relationship`, `role_problem`, `permission` when there is no usable signal |
 | `first_name`, `honorific` | Split from `contact_name`; `honorific` is a title found at the start of the name (Dr., Eng., م., د.) |
 | `channels` | Open channels in order. `action` is `write` for the first `channels.per_lead` of them and `available` for the rest. Each has `to`, `tone`, `tone_from` (override, by_country, by_channel, default), `limits` and `flags`. |
@@ -249,6 +249,12 @@ and names the file: close it and run the same command again.
   channel, tone, angle, grade, subject, length, `facts_used`, warnings, the
   address it is for (`to`) and, for LinkedIn, the `mode`. Columns you add to
   the log yourself are kept.
+- `outreach/<date>.html` (`page` in the output): what the user works from. One file
+  that opens in any browser, on a phone and with no internet. Each message has
+  a button to copy it and one to open it in the mail program, WhatsApp or
+  LinkedIn; why it says what it says; and what to check. A message on hold has
+  neither button. The user taps what happened to each one; the taps stay on
+  that device, and "Copy my results" gives lines that `mark --in` reads.
 - `outreach/<date>.md`: the pack. For each message: who it is for, the
   channel and tone, the address, the subject, the message in a copy block
   (with the email signature added), a link that opens it in the mail program
@@ -352,7 +358,7 @@ template's value.
 | `proof_points[]` | `id`, `text`, `client`, `may_name_client`, `industries`, `countries`. `client` may hold several spellings separated by `;` (Zad Foods; زاد فودز): the check looks for each. The only results a message may cite. A point with `industries` or `countries` is offered only to matching leads. |
 | `audience.tiers` | Tiers that get messages (default hot and warm) |
 | `audience.max_per_run` | Most briefs per run (default 15) |
-| `audience.max_lead_age_days` | An undated signal counts as current only on a lead delivered within this many days (default 30) |
+| `audience.max_lead_age_days` | On a lead older than this many days, an undated signal carries the note "do not call it recent" (default 30) |
 | `audience.signal_fresh_days` | A dated signal older than this is `signal_stale` (default 90) |
 | `channels.order` | Channels to try, in order. One left out is off. |
 | `channels.per_lead` | How many channels to write per lead: 1 to 3 |
@@ -376,6 +382,7 @@ template's value.
 | `compliance.consent_markets_action` | `flag` or `skip` |
 | `compliance.optout_required_countries` | Countries where the opt-out is required even if `channels.email.optout` is weaker |
 | `compliance.never_contact_countries` | Countries to skip entirely |
+| `compliance.shared_exclusions` | A do-not-contact CSV that several senders share (a path, absolute or from the workspace; a synced Drive or OneDrive folder works). It is read together with this workspace's `exclusions.csv`, and an opt-out recorded here is written to both, so nobody writes to a person who said stop to a colleague. If the file cannot be found, nothing is briefed |
 | `setup.steps`, `setup.open_items` | Setup progress and open questions; not read by the script |
 
 Countries may be written as a code, a name or a calling code (`SA`, `KSA`,

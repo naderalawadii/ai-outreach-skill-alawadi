@@ -182,7 +182,7 @@ sentences. English business terms mixed in freely. Respect is shown with
 في العادة مع فريق جديد، أول حاجة بتضيع على مدير المبيعات هي متابعة عروض
 الأسعار: أنهي عرض واقف، وعند مين، وليه.
 
-ده بالظبط اللي بنشتغل عليه. ده موضوع يهم حضرتك دلوقتي؟
+ده بالظبط اللي بنشتغل عليه. متابعة العروض عندكم بتبقى مع كل مندوب، ولا مع حد واحد؟
 
 ولو مش مناسب، كفاية كلمة «لا» ومش هبعت تاني.
 ```
@@ -204,7 +204,7 @@ plural where the reader is senior, and not rushing.
 | Address | أستاذ/أستاذة، م.، د. + first name; plural "لكم/وقتكم" for senior readers |
 | Typical words | أبغى/ودي، الحين/حاليًا، كيف، وش/إيش (casual; "ما" is safer in writing)، عشان، مرة (= very, casual)، إذا يناسبك |
 | Courtesies | "الله يعطيك العافية" · "الله يوفقكم" · "شكرًا لوقتك" · only when the gender is known: "تسلم"/"تسلمين" |
-| Asking | "هل الموضوع يهمك حاليًا؟" · "إذا يناسبك أرسل لك مثال من صفحة واحدة" |
+| Asking | "متابعة العروض في جدة: بتكون عند مدير الفرع، ولا عندك؟" · "إذا يناسبك أرسل لك مثال من صفحة واحدة" |
 | Way out | "وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية." |
 | Avoid | Egyptian markers (عايز، دلوقتي، إزاي، كده، أوي، حضرتك); Kuwaiti or Emirati words (وايد، شلون); slang that is too familiar for a stranger (يا رجّال، يا طويل العمر used jokingly) |
 
@@ -216,7 +216,7 @@ plural where the reader is senior, and not rushing.
 عادةً مع فريق جديد، أول شيء يضيع على مدير المبيعات هو متابعة عروض
 الأسعار: أي عرض واقف، وعند من، وليش.
 
-هذا بالضبط اللي نشتغل عليه. هل الموضوع يهمك حاليًا؟
+هذا بالضبط اللي نشتغل عليه. متابعة العروض في جدة: بتكون عند مدير الفرع، ولا عندك؟
 
 وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية.
 ```
@@ -238,7 +238,7 @@ shared across the Gulf and leave each country's own slang alone.
 | Address | أستاذ/أستاذة، م.، د. + first name; plural of respect |
 | Typical words | ودي، الحين، شنو/وش (casual; "ما" is safer)، وين، هال (هالنوع)، عشان، إذا يناسبك |
 | Courtesies | "يعطيك العافية" · "الله يوفقك" · "شكرًا لوقتك" · only when the gender is known: "مشكور"/"مشكورة"، "ما تقصر"/"ما تقصرين" |
-| Asking | "هل الموضوع يهمك حاليًا؟" · "إذا يناسبك أرسل لك التفاصيل" |
+| Asking | "متابعة العروض عندكم: مع كل مندوب، ولا عند شخص واحد؟" · "إذا يناسبك أرسل لك التفاصيل" |
 | Way out | "وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية." |
 | Avoid | Egyptian markers; one country's slang sent to another (Kuwaiti "شلونك"، "جذي"; Emirati "شحالك"، "وايد" outside the UAE); imitating a local accent you do not have |
 
@@ -248,7 +248,8 @@ shared across the Gulf and leave each country's own slang alone.
 أكتب لك لأنك مسؤول عن عمليات المبيعات في شركة خدمات مرافق، وهالنوع من
 الشركات غالبًا تتراكم عنده عروض أسعار مفتوحة وما أحد يعرف وين واقفة.
 
-هل الموضوع يهمك حاليًا؟ إذا يناسبك أرسل لك مثال من صفحة واحدة.
+متابعة العروض عندكم: مع كل مندوب، ولا عند شخص واحد؟ وإذا يناسبك أرسل لك مثال
+من صفحة واحدة.
 
 وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية.
 ```
@@ -270,7 +271,7 @@ write to a colleague from another.
 | Address | أستاذ/أستاذة + first name; "أنت/لك" (no "حضرتك", no plural of respect needed) |
 | Typical words | أريد/أحب أن، الآن/حالياً، كيف، ما/ماذا، لأن، جداً، ليس/لا |
 | Allowed lightness | "اللي" is avoided; short spoken connectors are fine: "بس" (but) sparingly, "يعني" never |
-| Asking | "هل هذا الموضوع يهمك حالياً؟" · "أرسل لك مثالاً من صفحة واحدة؟" |
+| Asking | "من يتابع العروض المفتوحة عندكم اليوم: كل مندوب وحده، أم شخص واحد؟" · "أرسل لك مثالاً من صفحة واحدة؟" |
 | Way out | "وإن لم يكن مناسباً، فكلمة «لا» كافية ولن أراسلك مرة أخرى." |
 | Avoid | Strong markers of any dialect (عايز، دلوقتي، إزاي، أبغى، الحين، وايد، شلون، هلق، بدي); heavy classical phrasing (حيث إن، نود إفادتكم، تفضلوا بقبول) |
 
@@ -282,7 +283,7 @@ write to a colleague from another.
 مع أي فريق جديد، أول ما يضيع على مدير المبيعات هو متابعة عروض الأسعار:
 أي عرض متوقف، ومع من، ولماذا.
 
-هذا بالضبط ما نعمل عليه. هل هذا الموضوع يهمك حالياً؟
+هذا بالضبط ما نعمل عليه. من يتابع العروض المفتوحة عندكم اليوم: كل مندوب وحده، أم شخص واحد؟
 
 وإن لم يكن مناسباً، فكلمة «لا» كافية ولن أراسلك مرة أخرى.
 ```
@@ -303,7 +304,7 @@ correspondence; a modern formal email is brief.
 | Greeting | "السلام عليكم ورحمة الله وبركاته" · "تحية طيبة" (very formal) |
 | Address | "الأستاذ فهد العتيبي المحترم" or "سعادة الأستاذ …" when the user confirms the form; plural: "لديكم"، "وقتكم"، "يهمكم" |
 | Typical words | نودّ/أودّ، حاليًا، كيف، ما/ماذا، لأنّ، جدًا، ليس/لا، يسعدني |
-| Asking | "هل يهمكم هذا الموضوع في الوقت الحالي؟" · "يسعدني أن أرسل لكم ملخصًا من صفحة واحدة." |
+| Asking | "هل يتابع كل مندوب عروضه بنفسه، أم تتولى ذلك جهة واحدة لديكم؟" · "يسعدني أن أرسل لكم ملخصًا من صفحة واحدة." |
 | Way out | "وإن لم يكن الموضوع مناسبًا، فيكفي أن تخبروني ولن أراسلكم مجددًا." |
 | Closing | "مع خالص التقدير" · "وتفضلوا بقبول فائق الاحترام" (official letters only) |
 | Avoid | Any dialect word (اللي، مش، مو، عشان، ليش، وين, and every marker above); English terms where an Arabic one exists; flowery padding (نتشرف بأن نتقدم إلى سعادتكم بأسمى آيات…) |
@@ -317,7 +318,7 @@ correspondence; a modern formal email is brief.
 في مثل هذه المرحلة، كثيرًا ما يصعب على إدارة المبيعات متابعة عروض الأسعار المفتوحة:
 أيّها متوقف، ولدى من، وما السبب.
 
-هذا تحديدًا ما نعمل عليه. هل يهمكم هذا الموضوع في الوقت الحالي؟
+هذا تحديدًا ما نعمل عليه. هل يتابع كل مندوب عروضه بنفسه، أم تتولى ذلك جهة واحدة لديكم؟
 
 وإن لم يكن مناسبًا، فيكفي أن تخبروني ولن أراسلكم مجددًا.
 
@@ -338,7 +339,7 @@ vendor.
 |---|---|
 | Greeting | "Hi Emily," (default) · "Hello Mr. Tanaka," (formal cultures, senior readers) · "Dear …" only in very formal sectors |
 | Address | First name is normal in the US, UK, Australia and most tech. Use title and family name for Germany, Japan, Korea and for senior readers in South Asia unless the user says otherwise |
-| Asking | "Is this on your list this quarter?" · "Worth a look?" · "Want me to send the one-page example?" |
+| Asking | "Who follows open quotes today: each rep, or one person?" · "Want me to send the one-page example?" |
 | Way out | "If it's not relevant, tell me and I won't write again." |
 | Spelling | American for the US and Canada; British for the UK, Ireland, Australia, India, the Gulf |
 | Avoid | "Hope this finds you well", "reach out", "touch base", "circle back", "synergy", "leverage", "solutions", "best-in-class", "revolutionary"; idioms and sports metaphors that do not travel; humour with a stranger |
@@ -355,7 +356,7 @@ answer tends to live in six different inboxes.
 
 Rawy gives sales managers that view every morning.
 
-Is this on your list this quarter?
+Who follows open quotes today: each rep, or one person?
 
 If it's not relevant, tell me and I won't write again.
 ```
@@ -365,14 +366,14 @@ If it's not relevant, tell me and I won't write again.
 The same four moves (greeting, the ask, an offer, a way out) in each
 register. Use it to hear the difference, not as templates.
 
-| | Greeting | "Is this relevant now?" | "Shall I send an example?" | "If not, tell me" |
+| | Greeting | "Who follows quotes there?" | "Shall I send an example?" | "If not, tell me" |
 |---|---|---|---|---|
-| `ar-EG` | أستاذ أحمد، صباح الخير | ده موضوع يهم حضرتك دلوقتي؟ | أبعت لحضرتك مثال؟ | لو مش مناسب، كفاية كلمة «لا» ومش هبعت تاني |
-| `ar-SA` | أستاذ فهد، السلام عليكم ورحمة الله | هل الموضوع يهمك حاليًا؟ | إذا يناسبك أرسل لك مثال | إذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك |
-| `ar-GULF` | حياك الله أستاذ عمر | هل الموضوع يهمك الحين؟ | ودي أرسل لك مثال إذا يناسبك | إذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك |
-| `ar-WHITE` | أهلاً أستاذ سامي | هل هذا الموضوع يهمك حالياً؟ | أرسل لك مثالاً؟ | إن لم يكن مناسباً، فكلمة «لا» كافية ولن أراسلك |
-| `ar-MSA` | السلام عليكم ورحمة الله وبركاته | هل يهمكم هذا الموضوع في الوقت الحالي؟ | يسعدني أن أرسل لكم مثالًا | إن لم يكن مناسبًا، فيكفي أن تخبروني |
-| `en` | Hi Emily, | Is this on your list this quarter? | Want me to send an example? | If it's not relevant, tell me |
+| `ar-EG` | أستاذ أحمد، صباح الخير | متابعة العروض عندكم بتبقى مع كل مندوب، ولا مع حد واحد؟ | أبعت لحضرتك مثال؟ | لو مش مناسب، كفاية كلمة «لا» ومش هبعت تاني |
+| `ar-SA` | أستاذ فهد، السلام عليكم ورحمة الله | متابعة العروض في جدة: بتكون عند مدير الفرع، ولا عندك؟ | إذا يناسبك أرسل لك مثال | إذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك |
+| `ar-GULF` | حياك الله أستاذ عمر | متابعة العروض عندكم: مع كل مندوب، ولا عند شخص واحد؟ | ودي أرسل لك مثال إذا يناسبك | إذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك |
+| `ar-WHITE` | أهلاً أستاذ سامي | من يتابع العروض المفتوحة عندكم اليوم: كل مندوب وحده، أم شخص واحد؟ | أرسل لك مثالاً؟ | إن لم يكن مناسباً، فكلمة «لا» كافية ولن أراسلك |
+| `ar-MSA` | السلام عليكم ورحمة الله وبركاته | هل يتابع كل مندوب عروضه بنفسه، أم تتولى ذلك جهة واحدة لديكم؟ | يسعدني أن أرسل لكم مثالًا | إن لم يكن مناسبًا، فيكفي أن تخبروني |
+| `en` | Hi Emily, | Who follows open quotes today: each rep, or one person? | Want me to send an example? | If it's not relevant, tell me |
 
 ## More than one way out
 

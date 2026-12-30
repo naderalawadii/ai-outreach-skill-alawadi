@@ -36,6 +36,16 @@
 
 ---
 
+### مش تقني؟
+
+**[ابدأ من هنا](docs/start-here-ar.md)**: خطوات بسيطة من غير أي برمجة، وجُمل جاهزة تقولها للـ Assistant.
+
+<p align="center"><img src="docs/img/messages-page-ar.png" width="300" alt="صفحة الرسايل على الموبايل: كل رسالة بزرار نسخ وزرار إرسال"></p>
+
+دي اللي بتستلمها: صفحة بتفتح على موبايلك، كل رسالة فيها زرار ينسخها وزرار يفتحها في الإيميل أو الواتساب أو LinkedIn، وتعلّم على مين رد.
+
+---
+
 <a name="mobile"></a>
 
 ### جرّبها من موبايلك في دقيقة
@@ -54,14 +64,14 @@
 
 ### ٦ نبرات: كل عميل بلغته
 
-| النبرة | لمين | "الموضوع يهمك دلوقتي؟" |
+| النبرة | لمين | نفس السؤال بكل نبرة |
 |---|---|---|
-| **مصري** | مصر | ده موضوع يهم حضرتك دلوقتي؟ |
-| **سعودي** | السعودية | هل الموضوع يهمك حاليًا؟ إذا يناسبك أرسل لك مثال |
-| **خليجي** | الإمارات، الكويت، قطر، البحرين، عُمان | هل الموضوع يهمك الحين؟ |
-| **عربي لايت** | الشام، العراق، المغرب العربي، أو أي حد مش متأكد منه | هل هذا الموضوع يهمك حالياً؟ |
-| **فصحى** | الجهات الحكومية، البنوك، والمناصب العليا | هل يهمكم هذا الموضوع في الوقت الحالي؟ |
-| **English** | أي حد تاني | Is this on your list this quarter? |
+| **مصري** | مصر | متابعة العروض عندكم بتبقى مع كل مندوب، ولا مع حد واحد؟ |
+| **سعودي** | السعودية | متابعة العروض في جدة: بتكون عند مدير الفرع، ولا عندك؟ |
+| **خليجي** | الإمارات، الكويت، قطر، البحرين، عُمان | متابعة العروض عندكم: مع كل مندوب، ولا عند شخص واحد؟ |
+| **عربي لايت** | الشام، العراق، المغرب العربي، أو أي حد مش متأكد منه | من يتابع العروض المفتوحة عندكم اليوم: كل مندوب وحده، أم شخص واحد؟ |
+| **فصحى** | الجهات الحكومية، البنوك، والمناصب العليا | هل يتابع كل مندوب عروضه بنفسه، أم تتولى ذلك جهة واحدة لديكم؟ |
+| **English** | أي حد تاني | Who follows open quotes today: each rep, or one person? |
 
 الـ Skill بتختار النبرة من بلد الـ Lead، وانت تقدر تغيّرها لكل بلد ولكل قناة ولكل Lead.
 
@@ -101,7 +111,8 @@ Subject: مركز جدة الجديد وفريق المبيعات
 هذا بالضبط اللي نشتغل عليه في راوي. موزّع أغذية في الرياض اختصر مدة إصدار
 عروض الأسعار من 3 أيام إلى 4 ساعات خلال ربع واحد.
 
-هل الموضوع يهمك حاليًا؟ أرسل لك صفحة واحدة توضح كيف سووها.
+متابعة العروض في جدة: بتكون عند مدير الفرع، ولا عندك؟ وإذا يناسبك
+أرسل لك صفحة واحدة توضح كيف سووها.
 
 وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية.
 ```
@@ -129,7 +140,7 @@ Subject: مركز جدة الجديد وفريق المبيعات
 
 ### بتشتغل إزاي؟
 
-**مرة واحدة (Setup، حوالي ربع ساعة):** انت مين وبتبيع إيه ← الـ Success Stories ← صوتك في الكتابة ← الأسواق والنبرات ← القنوات وقواعدها ← Pilot على ٣ لـ ٥ Leads قدامك.
+**مرة واحدة (Setup):** رسالة واحدة منك في حوالي ٣ دقايق وتبدأ. أو الكامل في حوالي ربع ساعة: انت مين وبتبيع إيه ← الـ Success Stories ← صوتك في الكتابة ← الأسواق والنبرات ← القنوات وقواعدها ← Pilot على ٣ لـ ٥ Leads قدامك.
 
 **كل Batch:**
 
@@ -139,7 +150,7 @@ Subject: مركز جدة الجديد وفريق المبيعات
 تقرا الـ Leads (Hot و Warm)  →  تستبعد العملاء واللي اتكلموا قبل كده
 →  تختار القناة: Email / LinkedIn / WhatsApp  →  تختار النبرة
 →  تجمع الـ Facts اللي ليها مصدر  →  تكتب: خبر عنه ← يعني إيه ليه ← بنعمل إيه ← سؤال واحد
-→  فحص: 21 غلطة بتوقف الرسالة + 24 تنبيه  →  Pack جاهز للنسخ + Sheet فيه لينك الإرسال
+→  فحص: 21 غلطة بتوقف الرسالة + 24 تنبيه  →  صفحة رسايل للموبايل + Pack + Sheet
 →  انت تبعت  →  تسجّل مين رد  →  الـ Batch اللي بعده يتحسن
 ```
 
@@ -242,6 +253,12 @@ Now, for free, one skill writes each lead its own.
 
 **You read it and press send.**
 
+### Not technical?
+
+**[Start here](docs/start-here-en.md)**: plain steps, no coding, and the exact sentences to say.
+
+What you receive is one page that opens on your phone: each message has a button to copy it and one to open it in email, WhatsApp or LinkedIn, and you tap who replied.
+
 ### Try it from your phone in a minute
 
 No install, no tools:
@@ -254,14 +271,14 @@ You get the message, why it is written that way, and what to verify before sendi
 
 ### Six tones
 
-| Tone | For | "Is this relevant now?" |
+| Tone | For | The same question in each |
 |---|---|---|
-| **Egyptian** (`ar-EG`) | Egypt | ده موضوع يهم حضرتك دلوقتي؟ |
-| **Saudi** (`ar-SA`) | Saudi Arabia | هل الموضوع يهمك حاليًا؟ |
-| **Gulf** (`ar-GULF`) | UAE, Kuwait, Qatar, Bahrain, Oman | هل الموضوع يهمك الحين؟ |
-| **Light Arabic** (`ar-WHITE`) | Levant, Iraq, North Africa, or anyone you are unsure of | هل هذا الموضوع يهمك حالياً؟ |
-| **Formal Arabic** (`ar-MSA`) | Government, banks, very senior readers | هل يهمكم هذا الموضوع في الوقت الحالي؟ |
-| **English** (`en`) | Everyone else | Is this on your list this quarter? |
+| **Egyptian** (`ar-EG`) | Egypt | متابعة العروض عندكم بتبقى مع كل مندوب، ولا مع حد واحد؟ |
+| **Saudi** (`ar-SA`) | Saudi Arabia | متابعة العروض في جدة: بتكون عند مدير الفرع، ولا عندك؟ |
+| **Gulf** (`ar-GULF`) | UAE, Kuwait, Qatar, Bahrain, Oman | متابعة العروض عندكم: مع كل مندوب، ولا عند شخص واحد؟ |
+| **Light Arabic** (`ar-WHITE`) | Levant, Iraq, North Africa, or anyone you are unsure of | من يتابع العروض المفتوحة عندكم اليوم: كل مندوب وحده، أم شخص واحد؟ |
+| **Formal Arabic** (`ar-MSA`) | Government, banks, very senior readers | هل يتابع كل مندوب عروضه بنفسه، أم تتولى ذلك جهة واحدة لديكم؟ |
+| **English** (`en`) | Everyone else | Who follows open quotes today: each rep, or one person? |
 
 The tone comes from the lead's country and can be set per country, per channel and per lead. Formal Arabic is never picked by country alone: you or the AI set it for a ministry, a bank or a very senior reader. The rule that matters most: **move toward the reader's dialect without imitating it.** An Egyptian writing to Riyadh drops the Egyptian markers and adopts Saudi courtesies; they do not perform an accent.
 
@@ -284,7 +301,7 @@ The tone comes from the lead's country and can be set per country, per channel a
 
 ### How it works
 
-**Once (setup, about 15 minutes):** sender and offer → proof → your voice → markets and tones → channels and rules → a pilot on three to five leads while you watch.
+**Once (setup):** one message from you, about 3 minutes, and it starts. Or the full version, about 15: sender and offer → proof → your voice → markets and tones → channels and rules → a pilot on three to five leads while you watch.
 
 **Every batch:**
 
@@ -292,7 +309,7 @@ The tone comes from the lead's country and can be set per country, per channel a
 read the leads (Hot and Warm)  →  drop clients and anyone already contacted
 →  choose the channel: email / LinkedIn / WhatsApp  →  choose the tone
 →  collect the facts that have a source  →  write: their fact → what it means for them → what we do → one question
-→  check: 21 errors that stop a message + 24 warnings  →  a copy-ready pack + a sheet with send links
+→  check: 21 errors that stop a message + 24 warnings  →  a page for your phone + a pack + a sheet
 →  you send  →  record who replied  →  the next batch is better
 ```
 
