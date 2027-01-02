@@ -38,7 +38,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 import zipfile
 
-VERSION = "1.5.2"
+VERSION = "1.5.3"
 
 TONES = ("ar-EG", "ar-SA", "ar-GULF", "ar-WHITE", "ar-MSA", "en")
 CHANNELS = ("email", "linkedin", "whatsapp")

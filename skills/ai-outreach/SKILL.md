@@ -3,7 +3,7 @@ name: ai-outreach
 description: Writes the first message to a qualified B2B lead, personalised from evidence and ready for a person to send. Takes Hot and Warm leads from the ai-sdr skill, any lead list, a pasted profile or a single name, and drafts a first-touch email, LinkedIn note or message, or WhatsApp message in six registers (Egyptian, Saudi, Gulf, light Arabic, formal Arabic, English). Picks channel and tone by rule, uses sourced facts only, checks each draft for invented numbers, placeholders, wrong names, fake familiarity, length and spam wording, files a copy-ready pack, and learns from replies. Drafts only, never sends. Use whenever the user wants to write, personalise, improve or review a cold or first outreach message, cold email, LinkedIn note or InMail, WhatsApp intro or opener, or to turn a lead list into messages, including in Arabic (اكتبلي رسالة لعميل، رسالة واتساب أو لينكدإن أو إيميل للـ Lead، أول رسالة، Cold Message، قيّم رسالتي), even if they never say outreach. Not for follow-up sequences or finding leads.
 license: MIT
 metadata:
-  version: "1.5.2"
+  version: "1.5.3"
 ---
 
 # AI Outreach
@@ -248,6 +248,19 @@ price you do not have, ask the user that one question first ("بكام، وبي�
 إيه؟"); if the user is away, the reply asks the lead the one thing a price
 depends on. Never promise a document that does not exist. `check` is for first
 messages: read this one yourself. A "no" gets one line of thanks and nothing else.
+
+Write it like a person in a chat: do not open every message with their name, and
+do not hand their own words back before you answer ("تمام، قطاع التجزئة من 100
+موظف..."). Both read as a machine. One question per message. Once they have said
+who they sell to, one real, checked example of such a company does more than
+another paragraph about the sender. If they ask whether AI wrote it, tell the
+truth.
+
+**"مش أنا"، "you have the wrong person".** Apologise in one line, and ask at most
+one thing: whether they know the right person. Do not pitch whoever answered by
+accident; if they carry on the conversation themselves, start from what they say,
+as a new lead. Correct the number on the original lead: they have not been
+written to yet.
 
 **"مين تاني أكلمه؟"** Answer from the log, in this order, and stop at three
 names: people who replied and are waiting; drafts written and not sent; drafts on

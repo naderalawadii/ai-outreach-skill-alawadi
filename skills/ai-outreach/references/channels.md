@@ -186,6 +186,11 @@ One question?
   `relationship` only if they spoke.
 - **A number the company publishes for enquiries** reaches a team, not the
   decision maker. Ask who the right person is; do not pitch it.
+- **Check that the number is theirs.** Common names are shared by many people,
+  and data tools match on the name. Before the first WhatsApp, something other
+  than the name should tie the number to this person: the company beside it at
+  the source, the WhatsApp profile, a signature, or their own word. If nothing
+  does, tell the rep the number is unconfirmed and use email or LinkedIn first.
 - **The rep's profile is part of the message.** A real photo, name and company
   on a WhatsApp Business profile answer "who is this?" before the text does.
 - If the policy is `always` and there is no relationship, the draft carries
