@@ -38,7 +38,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 import zipfile
 
-VERSION = "1.6.0"
+VERSION = "1.6.1"
 
 TONES = ("ar-EG", "ar-SA", "ar-GULF", "ar-WHITE", "ar-MSA", "en")
 CHANNELS = ("email", "linkedin", "whatsapp")
@@ -727,7 +727,7 @@ def email_key(email):
     return f"{local}@{domain}"
 
 
-PHONE_LABELS = re.compile(r"\b(?:tel|telephone|phone|mobile|mob|cell|whats ?app|wa|work|office|direct|home|number|no)\b[:.]?"
+PHONE_LABELS = re.compile(r"\b(?:tel|telephone|phone|mobile|mob|cell|whats ?app|wa|work|office|direct|home|number|no\.)(?!\w)[:.]?"
                           r"|(?<!\w)(?:ال)?(?:جوال|موبايل|واتس ?اب|واتس|تليفون|تلفون|هاتف|رقم|محمول|مكتب|خلوي|نقال)(?!\w):?")
 
 
@@ -756,13 +756,14 @@ def clean_phone(text, code=""):
     digits = re.sub(r"\D", "", text)
     if digits.startswith("00"):
         digits, international = digits[2:], True
-    own = CALLING_CODES.get(code, "")
+    own, area = CALLING_CODES.get(code, ""), re.match(r"\W*\((\d{3})\)", text)
     if own and not international:
         rest = re.sub("^0", "", digits)
         if len(rest) in ((10,) if own == "20" else NATIONAL_LENGTHS[own]) and not (
                 digits.startswith(own) and len(digits) - len(own) in NATIONAL_LENGTHS[own]):
             return "+" + own + rest
-    if digits.startswith("0") or (not international and re.match(r"\W*\(\d{3}\)", text)):   # (201) 555-0123 is not in Egypt
+    if digits.startswith("0") or (not international and area and not (
+            area.group(1) in NATIONAL_LENGTHS and len(digits) - 3 in NATIONAL_LENGTHS[area.group(1)])):     # (201) 555-0123 is not in Egypt
         return ""
     for calling in sorted(NATIONAL_LENGTHS, key=len, reverse=True):
         if digits.startswith(calling):
@@ -783,11 +784,13 @@ def is_mobile(number):
 def surely_mobile(digits):
     """A whole international number that the country's numbering gives to mobiles only: one person's, not a switchboard."""
     return any(digits.startswith(c) and len(digits) - len(c) in NATIONAL_LENGTHS[c] and digits[len(c)] in MOBILE_STARTS[c]
-               and len(digits) >= 11 for c in MOBILE_STARTS)
+               and len(digits) >= (12 if c == "20" else 11) for c in MOBILE_STARTS)
 
 
 def whatsapp_number(text, code=""):
     """The number in the cell most likely to have WhatsApp: a mobile before a landline."""
+    if re.search(r"\b(?:no|not on|without) whats|(?:مفيش|مافيش|بدون|ماعندوش|معندوش|ما عنده|مش عليه|لا يوجد) (?:عليه )?(?:ال)?واتس", fold(text)):
+        return ""
     numbers = [n for n in (clean_phone(part, code) for part in split_phones(text)) if n]
     return next((n for n in numbers if is_mobile(n)), numbers[0] if numbers else "")
 
@@ -1489,7 +1492,7 @@ def is_free_mail(domain):
 
 def is_profile(url):
     """A person's page. A company's page says nothing about who the person is."""
-    return re.match(r"\W*(?:https?://)?(?:[\w-]+\.)*linkedin\.com/(?:mwlite/)?(?:in|pub|sales)/", str(url or ""), re.IGNORECASE) is not None
+    return re.search(r"(?:^|[\s(<:\"'])(?:https?://)?(?:[\w-]+\.)*linkedin\.com/(?:mwlite/)?(?:in|pub|sales)/", str(url or ""), re.IGNORECASE) is not None
 
 
 def lead_id_for(lead):
@@ -1625,11 +1628,16 @@ def load_leads(ws, explicit=None):
                 first["outcome"] = lead["outcome"]
             if refused_mail(lead):
                 first["email_status"] = lead["email_status"]
-            for field, value in lead.items():       # and so does a note, or a number, that only one of them has
-                if field == "handoff_note" and value and value not in (first.get(field) or ""):
-                    first[field] = NOTE_JOIN.join(x for x in (first.get(field), value) if x)
-                elif value and not first.get(field):
-                    first[field] = value
+            note = lead.get("handoff_note")         # and so does a note
+            if note and note not in (first.get("handoff_note") or ""):
+                first["handoff_note"] = NOTE_JOIN.join(x for x in (first.get("handoff_note"), note) if x)
+            if fold(first.get("contact_name")) == fold(lead.get("contact_name")):   # info@ on two rows can be two people
+                news = ("why_now", "signal_type", "signal_date", "source_url")      # one piece of news, never half of each
+                for field, value in lead.items():
+                    if value and not first.get(field) and field not in news:
+                        first[field] = value
+                if not first.get("why_now"):
+                    first.update({field: lead.get(field) or "" for field in news})
             continue
         seen[lead["lead_id"]] = lead
         later = outcomes.get(fold(lead["lead_id"])) or next(
@@ -1734,9 +1742,11 @@ def excluded_as(lead, index):
     for mine in phones_in(lead.get("phone"), country_code(lead.get("country"))):
         for phone, kind, row in index["phone"]:
             # a switchboard is shared: one person's opt-out does not close their colleagues
-            if same_phone(mine, phone) and (surely_mobile(max(mine, phone, key=len)) or not (
-                    emails_in(lead.get("email")) and emails_in(row.get("email")) and different_people(lead, row))):
-                return kind
+            if same_phone(mine, phone):
+                two = bool(emails_in(lead.get("email")) and emails_in(row.get("email")) and different_people(lead, row))
+                same_company = account_key(lead.get("company")) == account_key(row.get("company"))
+                if not two or (surely_mobile(max(mine, phone, key=len)) and not same_company):
+                    return kind
     if person_key(lead.get("contact_name"), lead.get("company")) in index["person"]:
         return index["person"][person_key(lead.get("contact_name"), lead.get("company"))]
     for domain in [email_domain(e) for e in emails_in(lead.get("email"))] + [clean_domain(lead.get("domain"))]:
@@ -1745,6 +1755,12 @@ def excluded_as(lead, index):
             if ".".join(parts[i:]) in index["domain"]:
                 return index["domain"][".".join(parts[i:])]
     return index["company"].get(account_key(lead.get("company")) or "-", "")
+
+
+def number_opted_out(lead, index):
+    """A mobile two colleagues share, and one of them said stop: nothing more goes to that number."""
+    return any(same_phone(mine, phone) and surely_mobile(max(mine, phone, key=len))
+               for mine in phones_in(lead.get("phone"), country_code(lead.get("country"))) for phone, _, _ in index["phone"])
 
 
 def close_to_excluded(lead, index):
@@ -1910,15 +1926,20 @@ NOTE_HARMLESS = (       # taken out first: words about somebody else, or about w
     r"(?<!\w)زعلان\w* من \w+", r"(?<!\w)(?:مش|غير|مو) مهتم\w* ب[^.؛;]*?(?<!مش )(?<!غير )(?<!مو )(?<!\w)مهتم\w*",
     r"(?<!\w)(?:ما ?|لا )(?:تكلم|تتصل)\w* (?:قبل|بعد|اثناء|وقت)[^.؛;]*")
 _ACTS_AR = r"(?:راسل|رسل|كلم|تواصل)"
+_LATER = r"(?! (?:since|scheduled|planned|booked|until|till|yet|needed|required|form|page|details|info|on|before|after)\b)"
+_ENDS_AR = r"(?= (?:تاني|ثاني|مره تانيه|خلاص|ليه|له|لي|لها|معاه|معاها|رسايل|حاجه|اي حاجه)(?! لسه)(?!\w)|\W*$|[.,،;؛])"
 LEAVE_ALONE = (         # somebody who wants to hear no more, in a note or in the relationship column
-    r"\b(?:ask(?:ed|s)?|want(?:ed|s)?|request(?:ed|s)?|repl(?:ied|y)|said|told)\b.{0,25}\b(?:removed|remove (?:me|him|her|them|us)|taken off|take (?:me|him|her|them|us) off|"
-    r"left alone|no contact|no further contact|no more(?=\W*$|[.,;]))\b|\bwants? (?:us|me) to stop\b", r"\b(?:take|taken|took) (?:me|him|her|them|us) off\b",
-    r"\b(?:doesn't|does not|don't|do not|didn't|did not|not) want(?:ing)? (?:to be (?:contacted|e-?mailed|messaged|called|written)|(?:any |more |our )*(?:messages?|e-?mails?|calls?|contact|texts?|spam))\b",
+    r"\b(?:ask(?:ed|s)?|want(?:ed|s)?|request(?:ed|s)?|repl(?:ied|y)|said|told)\b.{0,25}\b(?:removed|remove (?:me|him|her|them|us)|(?:be|get) taken off|take (?:me|him|her|them|us) off|"
+    r"left alone|no (?:further )?contact" + _LATER + r"|no more(?=\W*$|[.,;]))\b|\bwants? (?:us|me) to stop\b",
+    r"\b(?:take|taken|took) (?:me|him|her|them|us) off\b",
+    r"\b(?:doesn't|does not|don't|do not|didn't|did not|not) want(?:ing)? (?:to be (?:contacted|e-?mailed|messaged|called|written)|(?:any |more |our )*(?:messages?|e-?mails?|calls?|contact|texts?|spam)(?! (?:to|from|in|per|logged|that|lost|missed)\b))\b",
     r"(?<!\w)(?:ما|مش|مو|لا) ?(?:يبي|يبغي|تبي|تبغي|عايز\w*|عاوز\w*|يريد|تريد) (?:(?:اي )?(?:احد|حد) )?(?:يكلم|يراسل|يتواصل|نكلم|نراسل|نتواصل|رسايل|تواصل)", r"(?<!\w)لا (?:(?:ت|ن)(?:رسل|راسل)|تتواصل)",
-    r"\bno (?:more|further) (?:messages?|e-?mails?|contact|calls?|texts?)\b", r"\b(?:leave|left) (?:me|him|her|them|us) alone\b",
-    r"(?<!\w)(?:ا?يقاف|وقف|الغاء|يوقف|نوقف) (?:ال)?(?:رسايل|رساله|مراسله|تواصل|اشتراك)(?!\w)", r"(?<!\w)(?:يتشال|يتشطب|نشيله|نشيلها|اشيله|اشيلها)(?!\w)",
-    r"(?<!\w)(?:قال\w*|رد|ردت|طلب|طلبت)(?: \w+)? بلاش(?!\w)", r"(?<!\w)م(?:ا ?)?(?:ت|ن)بعت(?:وا|لوش|لهوش|لهمش)?\w*ش(?!\w)",
-    r"(?<!\w)م(?:ا ?)?(?:ت|ن)" + _ACTS_AR + r"\w*(?<!نا)(?<!ت)ش(?!\w)")
+    r"\bno (?:more|further) (?:messages?|e-?mails?|contact|calls?|texts?)\b" + _LATER, r"\b(?:leave|left) (?:me|him|her|them|us) alone\b" + _LATER,
+    r"(?<!\w)(?:ا?يقاف|وقف|الغاء|يوقف|نوقف) (?:ال)?(?:رسايل|رساله|مراسله|تواصل|اشتراك)(?!\w)(?! (?:في|مع|بتاع|الحالي|القديم))", r"(?<!\w)(?:يتشال|يتشطب|نشيله|نشيلها|اشيله|اشيلها)(?!\w)",
+    r"(?<!\w)(?:قال\w*|رد|ردت|طلب|طلبت)(?: \w+)? بلاش(?!\w)",
+    # "don't send him", with a pronoun, is always about the messages; "متكلمش" alone may be "he did not say"
+    r"(?<!\w)م(?:ا ?)?(?:ت|ن)بعت\w+ش(?!\w)", r"(?<!\w)م(?:ا ?)?(?:ت|ن)" + _ACTS_AR + r"\w+(?<!نا)(?<!ت)ش(?!\w)",
+    r"(?<!\w)م(?:ا ?)?(?:ت|ن)(?:بعت|" + _ACTS_AR[3:] + r"ش" + _ENDS_AR)
 NOTE_STOPS = LEAVE_ALONE + (          # a note in the user's own list that says a first message would be a mistake
     NOTE_NOT + r"\b(?:existing|current|active|already an?|our|is an?|is our) (?:client|customer)\b",
     NOTE_NOT + r"\b(?:client|customer) (?:of ours|since)\b", r"^\W*(?:client|customer)\W*$",
@@ -1947,17 +1968,21 @@ def note_that_stops(lead):
             text = re.sub(harmless, " ; ", text)
         if any(search_any(NOTE_STOPS, part.strip()) for part in text.split(NOTE_JOIN.strip()) if part.strip()):
             return f"{name}: {value}" if name else value
-        if name and search_any(STATUS_STOPS, text):
+        title = fold(name).replace("_", " ")
+        if name and re.search(r"\b(?:deal|stage|status|outcome|result)\b|حاله|مرحله", title) and search_any(STATUS_STOPS, text):
             return f"{name}: {value}"
         # "Do not contact: yes": here the no is in the column's name
-        if name and (as_bool(value) or parse_date(value) or text in ("x", "✓", "✔", "صح", "checked")) and search_any(
-                NOTE_STOPS + COLUMN_STOPS, fold(name).replace("_", " ")):
+        ticked = text.split(" ")[0].strip(".!,:\ufe0f") in ("x", "✓", "✔", "✅", "☑", "صح", "checked") or as_bool(
+            text.split(" ")[0].strip(".!,:")) or parse_date(value)
+        if name and ticked and not re.search(NOT_A_STOP, title) and search_any(NOTE_STOPS + COLUMN_STOPS, title):
             return f"{name}: {value}"
     return ""
 
 
+NOT_A_STOP = r"\b(?:no|not) (?:opt|dnc|unsub)|\b(?:checked|check|link|facing|reviewed)\b"
 STATUS_STOPS = (r"^\W*(?:stop|stopped|closed[- ]won|won|churned)\W*$",)
-COLUMN_STOPS = (r"\bopt(?:ed|s)?[- ]?out\b", r"\b(?:is|already) (?:an? |our )?(?:client|customer)\b", r"\bunsubscribe\b", r"\bblacklist(?:ed)?\b",
+COLUMN_STOPS = (r"do ?not ?(?:contact|e?mail|call)|optedout|(?:^| )optout|(?:^|has|is)unsubscribed",
+                r"\bopt(?:ed|s)?[- ]?out\b", r"\b(?:is|already) (?:an? |our )?(?:client|customer)\b", r"\bunsubscribe\b", r"\bblacklist(?:ed)?\b",
                 r"(?<!\w)(?:ماتكلم|متكلم|ماتراسل|متراسل|لا ت)\w*")
 OWN_FIELDS = {"lead_id", "listed_id", "country_code", "first_name", "last_name", "domain", "tier", "owner", "score"}
 
@@ -2005,10 +2030,21 @@ SAYS_NO = ("", "no", "false", "n", "0", "none", "null", "na", "n_a", "never", "n
            "لا_توجد", "stranger", "no_relationship", "no_contact")
 
 
+# a refusal of the sender, said plainly. "Rejected our competitor" and "wants to stop using Excel" are not
+PLAIN_REFUSAL = (
+    r"\b(?:unsubscribed|opted[- ]out|dnc|said no)\b", r"(?<!never )(?<!not )\b(?:refused|declined|rejected)(?: (?:us|me|our offer|the (?:offer|meeting|call)))?\W*$",
+    r"\b(?:do not|don't|dont|never) (?:contact|write|message|e-?mail)\b(?! (?:on|by|via|through|before|after|during|at|in)\b)", r"\bnot interested\b(?! in\b)",
+    r"(?:^|\b(?:to|said|says|replied|wrote|answered|please|us|asked) )stop(?: (?:writing|messaging|e-?mailing|contacting|sending|it)\b|\W*$)", r"\basked (?:us |me )?not to (?:contact|write|message|e-?mail|call)\b",
+    r"(?<!\w)رفض\w{0,3}(?: (?:العرض|التواصل|الفكره|الموضوع))?\W*$", r"(?<!\w)(?:مش|غير|مو) (?:مهتم|عايز|عاوز)\w*\W*$", r"(?<!\w)قال\w* لا(?!\w)(?! (?:مانع|باس|مشكله))", r"(?<!\w)طلب\w* (?:عدم|بلاش|نوقف)\w*")
+
+
 def asked_to_be_left_alone(lead, override):
     """What the relationship column says, when it says they want no messages: that closes every channel."""
     text = recorded_relationship(lead, override)
-    return text if search_any(LEAVE_ALONE + REFUSED_US, fold(text)) else ""
+    said = fold(text)
+    for harmless in NOTE_HARMLESS:
+        said = re.sub(harmless, " ; ", said)
+    return text if search_any(LEAVE_ALONE + PLAIN_REFUSAL, said) else ""
 
 
 def recorded_relationship(lead, override):
@@ -2356,6 +2392,8 @@ def build_briefs(ws, cfg, run_date, explicit=None, only=None, limit=None, redo=F
                 continue
         past = history.get(lid, {})
         used = {**past.get("channels", {}), **wrong_contacts(log, lead)}
+        if number_opted_out(lead, exclusions):
+            used["whatsapp"] = "number_opted_out"
         if past.get("closed"):
             skip(past["closed"])
             continue
@@ -2897,7 +2935,9 @@ def closed_since(ws, briefs, redo=False):
             out[lid] = past["closed"]
         elif outcome:
             out[lid] = f"recorded as '{outcome}' since the brief"
-        elif redo:
+        elif number_opted_out(identity, exclusions):
+            out[(lid, "whatsapp")] = "somebody with this number asked not to be written to"
+        if lid not in out and redo:
             for channel, reason in past.get("channels", {}).items():
                 out[(lid, channel)] = reason
     return out
@@ -3609,12 +3649,16 @@ def from_another_chat(log, lead, channel, status, when, said):
         address = {k: v for k, v in log_person(row).items() if k not in ("company", "contact_name")}
         return row.get("channel") == channel and bool(set(person_keys(address)) & set(person_keys(person)))
 
+    def same_name(row):                     # their address was corrected since: still the same lead
+        return bool(fold(person["contact_name"])) and (fold(person["contact_name"]), account_key(person["company"])) == (
+            fold(row.get("contact_name")), account_key(row.get("company")))
+
     def rows_of(lead_id):
         return [r for r in log if r.get("lead_id") == lead_id and r.get("status") != "replaced"]
 
     if not lead or any(another_lead(person, log_person(r)) or (
-            to and r.get("to") and r.get("channel") == channel and not same_person(person, log_person(r)) and not any(
-                went_there(x) for x in rows_of(lead))) for r in rows_of(lead)):
+            to and r.get("to") and r.get("channel") == channel and not same_person(person, log_person(r)) and not same_name(r)
+            and not any(went_there(x) for x in rows_of(lead))) for r in rows_of(lead)):
         lead = lead_id_for({**person, "company": said.get("company", "")})
     mine = [r for r in rows_of(lead) if r.get("channel") == channel]
     target = next((r for r in reversed(mine) if went_there(r)), None) if to else mine[-1] if mine else None

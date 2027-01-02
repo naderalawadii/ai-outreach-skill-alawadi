@@ -57,12 +57,14 @@ textarea{width:100%;min-height:120px;font:14px/1.5 monospace;margin-top:8px}
   JSON.parse(document.getElementById("messages").textContent).forEach(function (m) { people[m.lead_id + "|" + m.channel] = m; });
   function person(card) { return people[card.dataset.lead + "|" + card.dataset.channel] || {}; }
   // the address is part of the key: a message rewritten for a corrected number starts unticked
-  function key(card) { return ["ai-outreach", document.getElementById("messages").dataset.page, date, card.dataset.lead, card.dataset.channel, person(card).to || ""].join("|"); }
+  function key(card) { return oldKey(card) + "|" + (person(card).to || ""); }
   function cell(value) { value = String(value || "").replace(/\s+/g, " ").trim(); return /[",;]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value; }
-  function load(card) { try { return JSON.parse(localStorage.getItem(key(card)) || "null"); } catch (e) { return store[key(card)] || null; } }
+  // pages made before 1.6 did not save the address
+  function oldKey(card) { return ["ai-outreach", document.getElementById("messages").dataset.page, date, card.dataset.lead, card.dataset.channel].join("|"); }
+  function load(card) { try { return JSON.parse(localStorage.getItem(key(card)) || localStorage.getItem(oldKey(card)) || "null"); } catch (e) { return store[key(card)] || null; } }
   function save(card, value) {
     store[key(card)] = value;
-    try { value ? localStorage.setItem(key(card), JSON.stringify(value)) : localStorage.removeItem(key(card)); } catch (e) { /* private window: kept until the page closes */ }
+    try { localStorage.removeItem(oldKey(card)); value ? localStorage.setItem(key(card), JSON.stringify(value)) : localStorage.removeItem(key(card)); } catch (e) { /* private window: kept until the page closes */ }
   }
   function today() { var d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
   function byHand(text) {

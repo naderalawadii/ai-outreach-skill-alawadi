@@ -3,7 +3,7 @@ name: ai-outreach
 description: Writes the first message to a qualified B2B lead, personalised from evidence and ready for a person to send. Takes Hot and Warm leads from the ai-sdr skill, any lead list, a pasted profile or a single name, and drafts a first-touch email, LinkedIn note or message, or WhatsApp message in six registers (Egyptian, Saudi, Gulf, light Arabic, formal Arabic, English). Picks channel and tone by rule, uses sourced facts only, checks each draft for invented numbers, placeholders, wrong names, fake familiarity, length and spam wording, files a copy-ready pack, and learns from replies. Drafts only, never sends. Use whenever the user wants to write, personalise, improve or review a cold or first outreach message, cold email, LinkedIn note or InMail, WhatsApp intro or opener, or to turn a lead list into messages, including in Arabic (اكتبلي رسالة لعميل، رسالة واتساب أو لينكدإن أو إيميل للـ Lead، أول رسالة، Cold Message، قيّم رسالتي), even if they never say outreach. Not for follow-up sequences or finding leads.
 license: MIT
 metadata:
-  version: "1.6.0"
+  version: "1.6.1"
 ---
 
 # AI Outreach

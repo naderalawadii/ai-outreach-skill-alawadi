@@ -105,7 +105,7 @@ first.
 `email_accept_all_not_allowed`, `no_linkedin`, `no_phone`,
 `phone_not_usable`, `whatsapp_off`, `whatsapp_needs_relationship`,
 `not_asked_for` (the run is about another channel: `--channel`),
-`already_sent`, `bounced`, `wrong_person`. They are explained in `channels.md`.
+`already_sent`, `bounced`, `wrong_person`, `number_opted_out`. They are explained in `channels.md`.
 
 **Each brief**
 

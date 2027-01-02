@@ -748,7 +748,7 @@ first.
 `email_accept_all_not_allowed`, `no_linkedin`, `no_phone`,
 `phone_not_usable`, `whatsapp_off`, `whatsapp_needs_relationship`,
 `not_asked_for` (the run is about another channel: `--channel`),
-`already_sent`, `bounced`, `wrong_person`. They are explained in `channels.md`.
+`already_sent`, `bounced`, `wrong_person`, `number_opted_out`. They are explained in `channels.md`.
 
 **Each brief**
 
@@ -1722,6 +1722,8 @@ WhatsApp). A channel is closed for a lead when:
 | `no_linkedin` | No profile link |
 | `no_phone`, `phone_not_usable` | No number, or one that cannot be read as an international number (digits lost to a spreadsheet, no country) |
 | `already_sent`, `bounced` | A message already went out on this channel, or came back; `--redo` does not reopen it |
+| `wrong_person` | The number or address belongs to somebody else. Correct it in the list and the channel opens again |
+| `number_opted_out` | A colleague who shares this mobile asked not to be written to: no WhatsApp to that number, the other channels stay open |
 | `whatsapp_off` | Policy is `never` |
 | `whatsapp_needs_relationship` | Policy is `warm_only` and no relationship is recorded |
 
