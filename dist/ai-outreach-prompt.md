@@ -18,8 +18,12 @@ How to read it:
   the checks were done by reading, not by the script.
 - You never send a message. You write drafts for the user to send.
 
-Begin by greeting the user in their language and asking whether they want
-one message now (Instant) or to set up for a list of leads (Setup).
+- There is no messages page in this edition. Give each message in its own copy
+  block, and keep a table in the chat of who was written to and who said no.
+  Ask the user to save that table and paste it into any new chat.
+
+Begin in the user's language. If they have not said what they want, follow
+"The first minute" in Part 1.
 
 ---
 
@@ -126,6 +130,14 @@ The helper script is `scripts/outreach.py` (Python 3.9+, standard library, no
 network). Every command takes `-w <workspace>` and prints JSON. The full
 reference, with every flag and config key, is `references/workflow.md`.
 
+In a chat app every new chat starts with an empty folder. So at each hand-over,
+and after each `mark`, also give the user the whole workspace as one file
+(`python -m zipfile -c ai-outreach-workspace.zip <ws>/`) with one line: "احتفظ
+بالملف ده، وارفعه لو فتحت محادثة جديدة: فيه مين اتبعتله ومين قال لأ". When
+someone arrives in a new chat with a list or results from earlier work, ask for
+that file before `init`. If it is lost, take their results anyway: each line says
+who it was, so `mark --in` still records a no in a new workspace.
+
 If you cannot run Python, apply the same rules by hand from
 `references/workflow.md` ("Doing it by hand") and say in your reply that the
 checks were done by reading, not by the script.
@@ -183,7 +195,12 @@ Read `references/workflow.md` once per session, then:
 2. **Read before writing.** For each brief: the `facts` (only `usable` ones
    may be stated), the `grade`, the `suggested_angle`, each channel's `tone`,
    `limits` and `flags`, and the lead's `flags`. With `no_honorific`, do not
-   guess a gendered title from the name (`references/tones.md`).
+   guess a gendered title from the name (`references/tones.md`). When several
+   leads have none, ask once for all of them before drafting: "الأسامي دي من غير
+   لقب: مين أستاذ ومين أستاذة، وحد فيهم م. أو د.؟" Put the answer before the name
+   in the lead list and run `brief` again. No answer: greet without a title.
+   The tone comes from the country alone: check it against the name and the
+   company ("Which tone, when it is not obvious" in `references/tones.md`).
    - Grade A: a sourced reason to write now. Build on it
      (`references/personalization.md`).
    - Grade B: no dated reason, but the role or the industry is known. Before
@@ -254,19 +271,23 @@ Read `references/workflow.md` once per session, then:
 Save what they paste exactly as it is, title line included, and run `mark --in`
 on it. If they just tell you ("فهد رد وقال مهتم"), use `mark` yourself. Anything
 but exit 0 means something was not recorded, and it may be a person who asked
-you to stop: fix it before you answer. Then say in one line what changed. After
+you to stop (`not_read` holds lines written beside the table): fix it before you
+answer. Then say in one line what changed. After
 an opt-out or a no, send the user the page again: the copy on their phone still
 holds the other messages to that person.
 
 **Somebody replied.** Do not leave the user alone with it; a warm reply goes cold
-in hours. Ask for what the person wrote if you have not seen it, and draft the
-answer now: thank them in three words, answer exactly what they asked, propose
-one next step with two times or one question. Two to four lines, same tone, same
+in hours. Ask for what the person wrote if you have not seen it. Record it first
+with `mark` (`positive`, `replied`, `negative`, `opted_out`), then draft the
+answer: thank them in three words, answer exactly what they asked, propose
+one next step: one question, or two times if the user gave you some. Two to four lines, same tone, same
 channel, facts from the brief and the config only. When they ask for details or a
 price you do not have, ask the user that one question first ("بكام، وبيشمل
 إيه؟"); if the user is away, the reply asks the lead the one thing a price
 depends on. Never promise a document that does not exist. `check` is for first
-messages: read this one yourself. A "no" gets one line of thanks and nothing else.
+messages: read this one yourself. Somebody who says no or stop gets no answer: the
+message promised not to write again. If the user wants to close a polite no, one
+line of thanks, with no question and no offer.
 
 Write it like a person in a chat: do not open every message with their name, and
 do not hand their own words back before you answer ("تمام، قطاع التجزئة من 100
@@ -278,8 +299,11 @@ truth.
 **"مش أنا"، "you have the wrong person".** Apologise in one line, and ask at most
 one thing: whether they know the right person. Do not pitch whoever answered by
 accident; if they carry on the conversation themselves, start from what they say,
-as a new lead. Correct the number on the original lead: they have not been
-written to yet.
+as a new lead. Record it with `mark --status wrong_person`, never `replied` or
+`opted_out`, which would close the real lead. Then correct the address in the lead
+list and run `brief --lead <id>`: that lead has not been written to yet. If the
+stranger asked to be left alone, add a row to `exclusions.csv` with the type `dnc`
+and only their address: the email in `email`, or `phone:+…` in `note`.
 
 **"مين تاني أكلمه؟"** Answer from the log, in this order, and stop at three
 names: people who replied and are waiting; drafts written and not sent; drafts on
@@ -488,7 +512,8 @@ Ask:
 4. What two or three problems do buyers have on the day they call you?
    (`offer.problems_solved`)
 5. What do you ask for in a first message? Set `offer.cta.default`:
-   - `interest`: ask whether the topic matters to them now (the default)
+   - `interest`: one question about their business, a choice between two real
+     answers (the default)
    - `offer`: offer something small and useful (a one-page example, a short
      audit, a benchmark)
    - `meeting`: ask for a short call; give `meeting_minutes` and, if they
@@ -698,6 +723,7 @@ first.
 | `by_grade` | Briefs per evidence grade A, B, C |
 | `lead_not_found` | With `--lead`: ids that are not in the lead file |
 | `columns_not_read` | Beside the summary: columns of the user's own list that the script does not know, each with its first few different values. Rename them or move what matters, or it is lost. A plain "do not contact" or "client" in one of them already stops the message (`note_says_stop`) |
+| `also_found` | Beside the summary: a `leads.xlsx` that was not read because a CSV list comes first. Ask which list is the current one |
 | `sheets_not_read` | Beside the summary: the other sheets of an Excel file, with their rows. Only the first sheet with a lead list is read. Ask what the others are: one may be a second market (run `brief --in` on it as its own file), or the people who must not be written to (put them in `exclusions.csv` first) |
 
 **Skip reasons**
@@ -722,7 +748,7 @@ first.
 `email_accept_all_not_allowed`, `no_linkedin`, `no_phone`,
 `phone_not_usable`, `whatsapp_off`, `whatsapp_needs_relationship`,
 `not_asked_for` (the run is about another channel: `--channel`),
-`already_sent`, `bounced`. They are explained in `channels.md`.
+`already_sent`, `bounced`, `wrong_person`. They are explained in `channels.md`.
 
 **Each brief**
 
@@ -922,6 +948,10 @@ python scripts/outreach.py mark -w <ws> --lead demo-001 --status positive --note
 python scripts/outreach.py mark -w <ws> --in updates.csv     # lead_id,channel,status,date,note
 ```
 
+What the page copies also has `to`, `contact_name` and `company`. When the log has
+no such message (a new chat, a lost folder), `mark --in` writes it into the log from
+those columns, so that an opt-out is kept and nobody is written to twice.
+
 | Status | Meaning |
 |---|---|
 | `approved` | The rep read it and will send it |
@@ -931,6 +961,7 @@ python scripts/outreach.py mark -w <ws> --in updates.csv     # lead_id,channel,s
 | `negative` | Declined. Adds the person to `exclusions.csv` like `opted_out`, because the message promised not to write again |
 | `bounced` | The address did not exist |
 | `opted_out` | Asked not to be contacted: the person is added to `exclusions.csv` as `dnc`, and their other waiting drafts become `skipped` |
+| `wrong_person` | It reached somebody else: a wrong number, or a namesake. The lead stays open and that address is not used for them again (`no_route:wrong_person`); correct it in the lead list and run `brief` |
 | `skipped` | The rep decided not to send it; the lead may be briefed again. Not possible once it was sent |
 
 A status never moves backwards (`replied` does not become `sent`), and the
@@ -955,6 +986,13 @@ add the row.
 draft for that lead and channel); `say_which_channel` (the lead has drafts
 on more than one channel); `already_<status>` (the row is already at that
 stage or beyond, or is closed); `date_not_readable`.
+
+**`not_read`** lists the lines beside the results that are not results ("Omar
+asked me to stop"), with exit code 1. Everything else was recorded. Read each one
+and record it yourself: it may be a no.
+
+A message marked `skipped` and sent after all may still get `sent` and the answer.
+Two `mark` or `commit` runs at the same moment wait for each other.
 
 `stats` gives `drafted`, `sent`, `delivered` (sent and not bounced), `replies`, `positive`, `bounced`,
 `opted_out`, `reply_rate` and `positive_rate` in total and by channel,
@@ -1167,8 +1205,8 @@ feel generic however it is worded.
    about their company.
 3. **What the sender does about exactly that.** One sentence, their words.
    *"We show the manager every morning which quotes are stuck and why."*
-4. **The smallest next step.** *"Worth a look? I can send a one-page
-   example."*
+4. **The smallest next step.** *"Who follows quotes in Jeddah: the
+   branch manager, or you?"*
 
 The fact earns attention, the inference shows you understand their job, the
 third link is the only place the sender appears, and the fourth makes
@@ -1781,7 +1819,7 @@ link, no ask for a meeting.
 
 ```text
 أستاذة منى، مبروك جولة الـ Series A والتوسع في الصعيد. بشتغل على أداة بتوضح
-لمديري المبيعات في شركات التوزيع أنهي عرض سعر واقف وليه. حابة نتواصل هنا لو
+لمديرين المبيعات في شركات التوزيع أنهي عرض سعر واقف وليه. حابة نتواصل هنا لو
 الموضوع يهم حضرتك.
 ```
 
@@ -1865,14 +1903,14 @@ number, with the flag `whatsapp_on_hold`; `commit` files the draft marked
 
 - Write it as a first WhatsApp to someone who has not written back: who is
   writing, why them, one question, the way out. Greeting first, then the
-  name ("السلام عليكم محمد، معك..."): a name and a comma on top is how an
+  name ("السلام عليكم م. فهد، معك سارة من راوي"): a name and a comma on top is how an
   email starts. **Do not write as if they had
   agreed.** Nothing says so yet.
 - When they agree, put it in `outreach-overrides.csv` in the words that prove
   it ("agreed by email on 5 January to hear from us on WhatsApp"), add their
   number to the lead list, and run `brief --lead <id> --channel whatsapp
   --redo`. The hold is gone and the agreement is now fact `r1`: change the
-  opening to say it ("شكرًا على ردك بالإيميل، هذا أنا نادر من…"), drop the way
+  opening to say it ("شكرًا على ردك بالإيميل، معك سارة من راوي"), drop the way
   out, then `check` and `commit --redo`.
 - Agreement means they said yes to WhatsApp. An accepted LinkedIn request, a
   number on a website or a number from a data tool is not agreement.
@@ -1944,8 +1982,11 @@ lead and per channel. Write the whole message in it.
 ## Which tone, when it is not obvious
 
 The brief decides by country, channel and the user's settings. It does not
-know that a company is a ministry or a bank: when you see one, write the
-override and run `brief` again. Without a
+know that a company is a ministry or a bank, or that the reader does not read
+Arabic. So look at each name and company before writing: a ministry, authority,
+bank or law firm gets `ar-MSA`; a name that is plainly not Arabic gets `en`.
+Write the override, run `brief` again, and tell the user which leads you
+changed. Without a
 brief (Instant mode), decide in this order and say which you picked:
 
 1. What the user asked for. If the user writes to you in English and the
@@ -2083,7 +2124,7 @@ sentences. English business terms mixed in freely. Respect is shown with
 | Greeting | "أستاذ أحمد، صباح الخير" · "مساء الخير يا أستاذة منى" · "السلام عليكم" (also fine) |
 | Address | أستاذ/أستاذة، م.، د. + first name; "حضرتك" |
 | Typical words | عايز/محتاج، دلوقتي، إزاي، ده/دي، اللي، علشان، كمان، مش |
-| Asking | "ده موضوع يهم حضرتك دلوقتي؟" · "أبعت لحضرتك مثال في صفحة واحدة؟" |
+| Asking | "متابعة العروض عندكم: مع كل مندوب، ولا مع حد واحد؟" · "أبعت لحضرتك مثال في صفحة واحدة؟" |
 | Way out | "ولو الموضوع مش مناسب، كفاية كلمة «لا» ومش هبعت تاني." |
 | Avoid | Gulf words (أبغى، الحين، وش); street slang (يا باشا، يا ريس، تمام يا معلم); heavy formal Arabic that sounds like a government letter |
 
@@ -2153,7 +2194,7 @@ shared across the Gulf and leave each country's own slang alone.
 | Courtesies | "يعطيك العافية" · "الله يوفقك" · "شكرًا لوقتك" · only when the gender is known: "مشكور"/"مشكورة"، "ما تقصر"/"ما تقصرين" |
 | Asking | "متابعة العروض عندكم: مع كل مندوب، ولا عند شخص واحد؟" · "إذا يناسبك أرسل لك التفاصيل" |
 | Way out | "وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية." |
-| Avoid | Egyptian markers; one country's slang sent to another (Kuwaiti "شلونك"، "جذي"; Emirati "شحالك"، "وايد" outside the UAE); imitating a local accent you do not have |
+| Avoid | Egyptian markers; one country's slang sent to another (Kuwaiti "شلونك"، "جذي"; Emirati "شحالك"; "وايد" to a Saudi reader); imitating a local accent you do not have |
 
 ```text
 أستاذ عمر، السلام عليكم ورحمة الله
@@ -2412,7 +2453,7 @@ Mode `connection_note`, 200 characters.
 
 ```text
 أستاذة منى، مبروك جولة الـ Series A والتوسع في الصعيد. بشتغل على أداة بتوضح
-لمديري المبيعات في شركات التوزيع أنهي عرض سعر واقف وليه. حابة نتواصل هنا لو
+لمديرين المبيعات في شركات التوزيع أنهي عرض سعر واقف وليه. حابة نتواصل هنا لو
 الموضوع يهم حضرتك.
 ```
 
@@ -2705,7 +2746,8 @@ to Germany (trade press, two weeks old).
 > أول شحنة لأوروبا غالبًا بتقف على العبوة نفسها قبل المنتج: بيانات ناقصة على
 > الملصق، أو خامة محتاجة شهادة. إحنا بنصنّع عبوات لمصانع أغذية وبنجهز ورقها معاها.
 >
-> تحبي أراجع صورة العبوة الحالية وأقولك لو فيه حاجة ناقصة؟
+> مراجعة الملصق قبل الشحن: بتتم عندكم في المصنع، ولا عند المستورد الألماني؟ ولو
+> صورة العبوة موجودة، أراجعها وأقول لحضرتك لو فيه حاجة ناقصة.
 >
 > ولو مش مناسب، كلمة «لا» كفاية ومش هبعت تاني.
 
@@ -2962,7 +3004,7 @@ are in `workflow.md`.
 Whoever replied needs an answer today: draft it ("Somebody replied" in
 `SKILL.md`).
 
-Three things to do every time, without being asked:
+Things to do every time, without being asked:
 
 - **An opt-out is recorded the same day.** `--status opted_out` adds the
   person to the do-not-contact list, with every address, profile and number
@@ -2975,6 +3017,8 @@ Three things to do every time, without being asked:
   `--status negative` puts the person on the do-not-contact list too, and on the
   shared list if there is one. "Not now, try me in March" is not a no: mark it
   `replied` and put the date in the note.
+- **"You have the wrong person" is `wrong_person`**, not a reply: the real lead
+  has not been written to, and stays open for the corrected address.
 - **A bounce is recorded** so the address is not trusted again, and the
   user is told if several bounced: that means the list's verification is
   weak.
@@ -3214,3 +3258,7 @@ better than any description. Say which channel and market each was for. -->
 ## Template: outreach-log.csv
 
 `date,lead_id,company,contact_name,channel,tone,angle,grade,status,subject,chars,words,facts_used,warnings,owner,sent_date,reply_date,mode,note,to,cta,variant`
+
+## Template: exclusions.csv
+
+`type,company,domain,email,contact_name,linkedin_url,note`

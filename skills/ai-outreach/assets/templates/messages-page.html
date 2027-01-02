@@ -53,7 +53,12 @@ textarea{width:100%;min-height:120px;font:14px/1.5 monospace;margin-top:8px}
   "use strict";
   var words = @@words@@, date = "@@date@@", store = {};
   document.documentElement.classList.add("js");
-  function key(card) { return ["ai-outreach", document.getElementById("messages").dataset.page, date, card.dataset.lead, card.dataset.channel].join("|"); }
+  var people = {};
+  JSON.parse(document.getElementById("messages").textContent).forEach(function (m) { people[m.lead_id + "|" + m.channel] = m; });
+  function person(card) { return people[card.dataset.lead + "|" + card.dataset.channel] || {}; }
+  // the address is part of the key: a message rewritten for a corrected number starts unticked
+  function key(card) { return ["ai-outreach", document.getElementById("messages").dataset.page, date, card.dataset.lead, card.dataset.channel, person(card).to || ""].join("|"); }
+  function cell(value) { value = String(value || "").replace(/\s+/g, " ").trim(); return /[",;]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value; }
   function load(card) { try { return JSON.parse(localStorage.getItem(key(card)) || "null"); } catch (e) { return store[key(card)] || null; } }
   function save(card, value) {
     store[key(card)] = value;
@@ -115,10 +120,12 @@ textarea{width:100%;min-height:120px;font:14px/1.5 monospace;margin-top:8px}
       document.querySelectorAll("[data-show]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === hit)); });
     }
     if (hit.id === "copy-results") {
-      var lines = [words.results_title, "lead_id,channel,status,date"];
+      var lines = [words.results_title, "lead_id,channel,status,date,to,contact_name,company"];
+      // who it was travels with the answer: a chat that has never seen this page can still keep a no
+      function line(c, status, when) { var m = person(c); return [c.dataset.lead, c.dataset.channel, status, when, m.to, m.contact_name, m.company].map(cell).join(","); }
       cards.forEach(function (c) { var r = load(c);
-        if (r && r.sent && r.status !== "sent" && r.status !== "skipped") { lines.push([c.dataset.lead, c.dataset.channel, "sent", r.sent].join(",")); }
-        if (r) { lines.push([c.dataset.lead, c.dataset.channel, r.status, r.date].join(",")); } });
+        if (r && r.sent && r.status !== "sent" && r.status !== "skipped") { lines.push(line(c, "sent", r.sent)); }
+        if (r) { lines.push(line(c, r.status, r.date)); } });
       copy(lines.join("\n"), hit);
     }
   });

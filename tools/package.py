@@ -26,7 +26,7 @@ REFERENCE_ORDER = [
     "channels.md", "tones.md", "examples.md", "compliance.md", "review-and-learning.md",
 ]
 TEMPLATE_ORDER = ["outreach-config.json", "voice.md"]
-CSV_TEMPLATES = ["leads.csv", "outreach-overrides.csv", "outreach-log.csv"]
+CSV_TEMPLATES = ["leads.csv", "outreach-overrides.csv", "outreach-log.csv", "exclusions.csv"]
 
 PROMPT_HEADER = """# AI Outreach: single-file edition
 
@@ -48,8 +48,12 @@ How to read it:
   the checks were done by reading, not by the script.
 - You never send a message. You write drafts for the user to send.
 
-Begin by greeting the user in their language and asking whether they want
-one message now (Instant) or to set up for a list of leads (Setup).
+- There is no messages page in this edition. Give each message in its own copy
+  block, and keep a table in the chat of who was written to and who said no.
+  Ask the user to save that table and paste it into any new chat.
+
+Begin in the user's language. If they have not said what they want, follow
+"The first minute" in Part 1.
 """
 
 SKIP_DIRS = {"__pycache__", "evals"}

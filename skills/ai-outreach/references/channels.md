@@ -123,7 +123,7 @@ link, no ask for a meeting.
 
 ```text
 أستاذة منى، مبروك جولة الـ Series A والتوسع في الصعيد. بشتغل على أداة بتوضح
-لمديري المبيعات في شركات التوزيع أنهي عرض سعر واقف وليه. حابة نتواصل هنا لو
+لمديرين المبيعات في شركات التوزيع أنهي عرض سعر واقف وليه. حابة نتواصل هنا لو
 الموضوع يهم حضرتك.
 ```
 
@@ -207,14 +207,14 @@ number, with the flag `whatsapp_on_hold`; `commit` files the draft marked
 
 - Write it as a first WhatsApp to someone who has not written back: who is
   writing, why them, one question, the way out. Greeting first, then the
-  name ("السلام عليكم محمد، معك..."): a name and a comma on top is how an
+  name ("السلام عليكم م. فهد، معك سارة من راوي"): a name and a comma on top is how an
   email starts. **Do not write as if they had
   agreed.** Nothing says so yet.
 - When they agree, put it in `outreach-overrides.csv` in the words that prove
   it ("agreed by email on 5 January to hear from us on WhatsApp"), add their
   number to the lead list, and run `brief --lead <id> --channel whatsapp
   --redo`. The hold is gone and the agreement is now fact `r1`: change the
-  opening to say it ("شكرًا على ردك بالإيميل، هذا أنا نادر من…"), drop the way
+  opening to say it ("شكرًا على ردك بالإيميل، معك سارة من راوي"), drop the way
   out, then `check` and `commit --redo`.
 - Agreement means they said yes to WhatsApp. An accepted LinkedIn request, a
   number on a website or a number from a data tool is not agreement.

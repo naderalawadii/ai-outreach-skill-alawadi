@@ -31,8 +31,8 @@ feel generic however it is worded.
    about their company.
 3. **What the sender does about exactly that.** One sentence, their words.
    *"We show the manager every morning which quotes are stuck and why."*
-4. **The smallest next step.** *"Worth a look? I can send a one-page
-   example."*
+4. **The smallest next step.** *"Who follows quotes in Jeddah: the
+   branch manager, or you?"*
 
 The fact earns attention, the inference shows you understand their job, the
 third link is the only place the sender appears, and the fourth makes

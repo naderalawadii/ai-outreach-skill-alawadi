@@ -80,6 +80,7 @@ first.
 | `by_grade` | Briefs per evidence grade A, B, C |
 | `lead_not_found` | With `--lead`: ids that are not in the lead file |
 | `columns_not_read` | Beside the summary: columns of the user's own list that the script does not know, each with its first few different values. Rename them or move what matters, or it is lost. A plain "do not contact" or "client" in one of them already stops the message (`note_says_stop`) |
+| `also_found` | Beside the summary: a `leads.xlsx` that was not read because a CSV list comes first. Ask which list is the current one |
 | `sheets_not_read` | Beside the summary: the other sheets of an Excel file, with their rows. Only the first sheet with a lead list is read. Ask what the others are: one may be a second market (run `brief --in` on it as its own file), or the people who must not be written to (put them in `exclusions.csv` first) |
 
 **Skip reasons**
@@ -104,7 +105,7 @@ first.
 `email_accept_all_not_allowed`, `no_linkedin`, `no_phone`,
 `phone_not_usable`, `whatsapp_off`, `whatsapp_needs_relationship`,
 `not_asked_for` (the run is about another channel: `--channel`),
-`already_sent`, `bounced`. They are explained in `channels.md`.
+`already_sent`, `bounced`, `wrong_person`. They are explained in `channels.md`.
 
 **Each brief**
 
@@ -304,6 +305,10 @@ python scripts/outreach.py mark -w <ws> --lead demo-001 --status positive --note
 python scripts/outreach.py mark -w <ws> --in updates.csv     # lead_id,channel,status,date,note
 ```
 
+What the page copies also has `to`, `contact_name` and `company`. When the log has
+no such message (a new chat, a lost folder), `mark --in` writes it into the log from
+those columns, so that an opt-out is kept and nobody is written to twice.
+
 | Status | Meaning |
 |---|---|
 | `approved` | The rep read it and will send it |
@@ -313,6 +318,7 @@ python scripts/outreach.py mark -w <ws> --in updates.csv     # lead_id,channel,s
 | `negative` | Declined. Adds the person to `exclusions.csv` like `opted_out`, because the message promised not to write again |
 | `bounced` | The address did not exist |
 | `opted_out` | Asked not to be contacted: the person is added to `exclusions.csv` as `dnc`, and their other waiting drafts become `skipped` |
+| `wrong_person` | It reached somebody else: a wrong number, or a namesake. The lead stays open and that address is not used for them again (`no_route:wrong_person`); correct it in the lead list and run `brief` |
 | `skipped` | The rep decided not to send it; the lead may be briefed again. Not possible once it was sent |
 
 A status never moves backwards (`replied` does not become `sent`), and the
@@ -337,6 +343,13 @@ add the row.
 draft for that lead and channel); `say_which_channel` (the lead has drafts
 on more than one channel); `already_<status>` (the row is already at that
 stage or beyond, or is closed); `date_not_readable`.
+
+**`not_read`** lists the lines beside the results that are not results ("Omar
+asked me to stop"), with exit code 1. Everything else was recorded. Read each one
+and record it yourself: it may be a no.
+
+A message marked `skipped` and sent after all may still get `sent` and the answer.
+Two `mark` or `commit` runs at the same moment wait for each other.
 
 `stats` gives `drafted`, `sent`, `delivered` (sent and not bounced), `replies`, `positive`, `bounced`,
 `opted_out`, `reply_rate` and `positive_rate` in total and by channel,

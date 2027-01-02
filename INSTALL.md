@@ -98,8 +98,8 @@ the script.
 ## After installing
 
 1. Confirm to the user what was installed and where.
-2. Ask one thing: do they want one message now, or to set up for a list of
-   leads? For one message, use **Instant** mode: ask them to paste the lead
+2. If they have not said what they want, follow "The first minute" in
+   `SKILL.md`. For one message, use **Instant** mode: ask them to paste the lead
    and say what they sell. For a list, start the quick **Setup** (one message, about 3
    minutes) and take their Excel file as it is;
    if they also use the ai-sdr skill, work in its `sdr-workspace/` folder.

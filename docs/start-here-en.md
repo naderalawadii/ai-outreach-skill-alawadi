@@ -22,7 +22,7 @@ The full version writes to everyone on it and checks every message before you se
 
 1. Download [this file](../dist/ai-outreach.zip) on a computer. Do not open it.
 2. Upload it in Claude: **Customize → Skills → + → Create skill → Upload a skill**. Another app? The steps are in the [install guide](install-guide-en.md).
-   No such page? Upload [this file](../dist/ai-outreach-prompt.md) to an ordinary chat and type: **Start**.
+   No such page? Upload [this file](../dist/ai-outreach-prompt.md) to an ordinary chat and type: **Start**. (This version writes the messages in the chat itself, without the phone page.)
 3. Open a new chat and type: **Start AI Outreach**. It begins with one message for one lead, then asks for your list.
 4. Upload your Excel file as it is, and say who must not be written to: current clients and anyone who said no.
 
@@ -30,12 +30,16 @@ You get a **page of messages** that opens on your phone:
 
 ![The messages page](img/messages-page-en.png)
 
+Send the file to your phone and open it in a browser (Chrome or Safari). No **Copy the message** button? You are in a preview: open it in the browser.
+
 - **Open in WhatsApp / email** opens it with the text already written, on a phone. You press send. On a computer a long email says **Copy and open an email**: the text is copied, so paste it.
 - **Copy and open the profile** is for LinkedIn: the text is copied and you paste it.
 - **On hold** means written and waiting for the person's agreement or number. There is no send button until that is recorded.
-- **What happened?** After sending, tap what happened: sent, replied, interested.
+- **What happened?** After sending, tap what happened: sent, replied, interested, or **Not them, wrong contact** if the number was somebody else's.
 
-At the end of the day tap **Copy my results** and paste them to the assistant as they are. It remembers who not to write to again and learns what works for you.
+At the end of the day tap **Copy my results** and paste them into **the same chat** as they are. It remembers who not to write to again and learns what works for you.
+
+**Starting a new chat?** Upload the work file it gave you (`ai-outreach-workspace.zip`), or it will not know who was written to and who said no.
 
 **Somebody replied?** Paste their reply right away and it drafts your answer.
 

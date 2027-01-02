@@ -3,7 +3,7 @@ name: ai-outreach
 description: Writes the first message to a qualified B2B lead, personalised from evidence and ready for a person to send. Takes Hot and Warm leads from the ai-sdr skill, any lead list, a pasted profile or a single name, and drafts a first-touch email, LinkedIn note or message, or WhatsApp message in six registers (Egyptian, Saudi, Gulf, light Arabic, formal Arabic, English). Picks channel and tone by rule, uses sourced facts only, checks each draft for invented numbers, placeholders, wrong names, fake familiarity, length and spam wording, files a copy-ready pack, and learns from replies. Drafts only, never sends. Use whenever the user wants to write, personalise, improve or review a cold or first outreach message, cold email, LinkedIn note or InMail, WhatsApp intro or opener, or to turn a lead list into messages, including in Arabic (اكتبلي رسالة لعميل، رسالة واتساب أو لينكدإن أو إيميل للـ Lead، أول رسالة، Cold Message، قيّم رسالتي), even if they never say outreach. Not for follow-up sequences or finding leads.
 license: MIT
 metadata:
-  version: "1.5.3"
+  version: "1.6.0"
 ---
 
 # AI Outreach
@@ -107,6 +107,14 @@ The helper script is `scripts/outreach.py` (Python 3.9+, standard library, no
 network). Every command takes `-w <workspace>` and prints JSON. The full
 reference, with every flag and config key, is `references/workflow.md`.
 
+In a chat app every new chat starts with an empty folder. So at each hand-over,
+and after each `mark`, also give the user the whole workspace as one file
+(`python -m zipfile -c ai-outreach-workspace.zip <ws>/`) with one line: "احتفظ
+بالملف ده، وارفعه لو فتحت محادثة جديدة: فيه مين اتبعتله ومين قال لأ". When
+someone arrives in a new chat with a list or results from earlier work, ask for
+that file before `init`. If it is lost, take their results anyway: each line says
+who it was, so `mark --in` still records a no in a new workspace.
+
 If you cannot run Python, apply the same rules by hand from
 `references/workflow.md` ("Doing it by hand") and say in your reply that the
 checks were done by reading, not by the script.
@@ -164,7 +172,12 @@ Read `references/workflow.md` once per session, then:
 2. **Read before writing.** For each brief: the `facts` (only `usable` ones
    may be stated), the `grade`, the `suggested_angle`, each channel's `tone`,
    `limits` and `flags`, and the lead's `flags`. With `no_honorific`, do not
-   guess a gendered title from the name (`references/tones.md`).
+   guess a gendered title from the name (`references/tones.md`). When several
+   leads have none, ask once for all of them before drafting: "الأسامي دي من غير
+   لقب: مين أستاذ ومين أستاذة، وحد فيهم م. أو د.؟" Put the answer before the name
+   in the lead list and run `brief` again. No answer: greet without a title.
+   The tone comes from the country alone: check it against the name and the
+   company ("Which tone, when it is not obvious" in `references/tones.md`).
    - Grade A: a sourced reason to write now. Build on it
      (`references/personalization.md`).
    - Grade B: no dated reason, but the role or the industry is known. Before
@@ -235,19 +248,23 @@ Read `references/workflow.md` once per session, then:
 Save what they paste exactly as it is, title line included, and run `mark --in`
 on it. If they just tell you ("فهد رد وقال مهتم"), use `mark` yourself. Anything
 but exit 0 means something was not recorded, and it may be a person who asked
-you to stop: fix it before you answer. Then say in one line what changed. After
+you to stop (`not_read` holds lines written beside the table): fix it before you
+answer. Then say in one line what changed. After
 an opt-out or a no, send the user the page again: the copy on their phone still
 holds the other messages to that person.
 
 **Somebody replied.** Do not leave the user alone with it; a warm reply goes cold
-in hours. Ask for what the person wrote if you have not seen it, and draft the
-answer now: thank them in three words, answer exactly what they asked, propose
-one next step with two times or one question. Two to four lines, same tone, same
+in hours. Ask for what the person wrote if you have not seen it. Record it first
+with `mark` (`positive`, `replied`, `negative`, `opted_out`), then draft the
+answer: thank them in three words, answer exactly what they asked, propose
+one next step: one question, or two times if the user gave you some. Two to four lines, same tone, same
 channel, facts from the brief and the config only. When they ask for details or a
 price you do not have, ask the user that one question first ("بكام، وبيشمل
 إيه؟"); if the user is away, the reply asks the lead the one thing a price
 depends on. Never promise a document that does not exist. `check` is for first
-messages: read this one yourself. A "no" gets one line of thanks and nothing else.
+messages: read this one yourself. Somebody who says no or stop gets no answer: the
+message promised not to write again. If the user wants to close a polite no, one
+line of thanks, with no question and no offer.
 
 Write it like a person in a chat: do not open every message with their name, and
 do not hand their own words back before you answer ("تمام، قطاع التجزئة من 100
@@ -259,8 +276,11 @@ truth.
 **"مش أنا"، "you have the wrong person".** Apologise in one line, and ask at most
 one thing: whether they know the right person. Do not pitch whoever answered by
 accident; if they carry on the conversation themselves, start from what they say,
-as a new lead. Correct the number on the original lead: they have not been
-written to yet.
+as a new lead. Record it with `mark --status wrong_person`, never `replied` or
+`opted_out`, which would close the real lead. Then correct the address in the lead
+list and run `brief --lead <id>`: that lead has not been written to yet. If the
+stranger asked to be left alone, add a row to `exclusions.csv` with the type `dnc`
+and only their address: the email in `email`, or `phone:+…` in `note`.
 
 **"مين تاني أكلمه؟"** Answer from the log, in this order, and stop at three
 names: people who replied and are waiting; drafts written and not sent; drafts on

@@ -32,8 +32,11 @@ lead and per channel. Write the whole message in it.
 ## Which tone, when it is not obvious
 
 The brief decides by country, channel and the user's settings. It does not
-know that a company is a ministry or a bank: when you see one, write the
-override and run `brief` again. Without a
+know that a company is a ministry or a bank, or that the reader does not read
+Arabic. So look at each name and company before writing: a ministry, authority,
+bank or law firm gets `ar-MSA`; a name that is plainly not Arabic gets `en`.
+Write the override, run `brief` again, and tell the user which leads you
+changed. Without a
 brief (Instant mode), decide in this order and say which you picked:
 
 1. What the user asked for. If the user writes to you in English and the
@@ -171,7 +174,7 @@ sentences. English business terms mixed in freely. Respect is shown with
 | Greeting | "أستاذ أحمد، صباح الخير" · "مساء الخير يا أستاذة منى" · "السلام عليكم" (also fine) |
 | Address | أستاذ/أستاذة، م.، د. + first name; "حضرتك" |
 | Typical words | عايز/محتاج، دلوقتي، إزاي، ده/دي، اللي، علشان، كمان، مش |
-| Asking | "ده موضوع يهم حضرتك دلوقتي؟" · "أبعت لحضرتك مثال في صفحة واحدة؟" |
+| Asking | "متابعة العروض عندكم: مع كل مندوب، ولا مع حد واحد؟" · "أبعت لحضرتك مثال في صفحة واحدة؟" |
 | Way out | "ولو الموضوع مش مناسب، كفاية كلمة «لا» ومش هبعت تاني." |
 | Avoid | Gulf words (أبغى، الحين، وش); street slang (يا باشا، يا ريس، تمام يا معلم); heavy formal Arabic that sounds like a government letter |
 
@@ -241,7 +244,7 @@ shared across the Gulf and leave each country's own slang alone.
 | Courtesies | "يعطيك العافية" · "الله يوفقك" · "شكرًا لوقتك" · only when the gender is known: "مشكور"/"مشكورة"، "ما تقصر"/"ما تقصرين" |
 | Asking | "متابعة العروض عندكم: مع كل مندوب، ولا عند شخص واحد؟" · "إذا يناسبك أرسل لك التفاصيل" |
 | Way out | "وإذا ما كان مناسب، كلمة «لا» كافية وما راح أراسلك مرة ثانية." |
-| Avoid | Egyptian markers; one country's slang sent to another (Kuwaiti "شلونك"، "جذي"; Emirati "شحالك"، "وايد" outside the UAE); imitating a local accent you do not have |
+| Avoid | Egyptian markers; one country's slang sent to another (Kuwaiti "شلونك"، "جذي"; Emirati "شحالك"; "وايد" to a Saudi reader); imitating a local accent you do not have |
 
 ```text
 أستاذ عمر، السلام عليكم ورحمة الله

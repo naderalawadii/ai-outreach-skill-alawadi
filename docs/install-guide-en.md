@@ -144,7 +144,7 @@ the agent's documentation.
 Read the attached file in full and work by it. I want to write a first message to a lead.
 ```
 
-- **Local models (Ollama, LM Studio):** the full edition is about 35,000
+- **Local models (Ollama, LM Studio):** the full edition is about 45,000
   tokens, so choose a model with at least a 64K context. For a smaller model
   use the lite edition (about 1,500 tokens). Dialect quality varies a great
   deal from model to model.

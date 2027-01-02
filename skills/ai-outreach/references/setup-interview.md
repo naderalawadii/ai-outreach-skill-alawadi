@@ -85,7 +85,8 @@ Ask:
 4. What two or three problems do buyers have on the day they call you?
    (`offer.problems_solved`)
 5. What do you ask for in a first message? Set `offer.cta.default`:
-   - `interest`: ask whether the topic matters to them now (the default)
+   - `interest`: one question about their business, a choice between two real
+     answers (the default)
    - `offer`: offer something small and useful (a one-page example, a short
      audit, a benchmark)
    - `meeting`: ask for a short call; give `meeting_minutes` and, if they

@@ -24,7 +24,7 @@ are in `workflow.md`.
 Whoever replied needs an answer today: draft it ("Somebody replied" in
 `SKILL.md`).
 
-Three things to do every time, without being asked:
+Things to do every time, without being asked:
 
 - **An opt-out is recorded the same day.** `--status opted_out` adds the
   person to the do-not-contact list, with every address, profile and number
@@ -37,6 +37,8 @@ Three things to do every time, without being asked:
   `--status negative` puts the person on the do-not-contact list too, and on the
   shared list if there is one. "Not now, try me in March" is not a no: mark it
   `replied` and put the date in the note.
+- **"You have the wrong person" is `wrong_person`**, not a reply: the real lead
+  has not been written to, and stays open for the corrected address.
 - **A bounce is recorded** so the address is not trusted again, and the
   user is told if several bounced: that means the list's verification is
   weak.

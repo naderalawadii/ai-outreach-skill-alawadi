@@ -142,7 +142,7 @@ npx skills add naderalawadii/ai-outreach-skill-alawadi
 ## أي LLM تاني (Grok، Perplexity، DeepSeek، Copilot، Le Chat، Models محلية...)
 
 1. نزّل `ai-outreach-prompt.md` (النسخة الكاملة) أو `ai-outreach-lite.md` (الخفيفة).
-2. ارفعه كـ Attachment في أول رسالة، أو حطه في الـ System Prompt / Custom Instructions / Knowledge.
+2. ارفع النسخة الكاملة كـ Attachment في أول رسالة، أو حطها في الـ Knowledge. خانة الـ Custom Instructions صغيرة عليها: حط فيها الخفيفة.
 3. ابعت معاه:
 
 </div>
@@ -153,7 +153,7 @@ npx skills add naderalawadii/ai-outreach-skill-alawadi
 
 <div dir="rtl">
 
-- **Models محلية (Ollama، LM Studio):** النسخة الكاملة حوالي 35 ألف Token، فاختار Model الـ Context بتاعه 64K على الأقل. لو الـ Model أصغر استخدم الـ Lite (حوالي 1,500 Token). واعرف إن جودة اللهجات بتفرق جداً من Model للتاني.
+- **Models محلية (Ollama، LM Studio):** النسخة الكاملة حوالي 45 ألف Token، فاختار Model الـ Context بتاعه 64K على الأقل. لو الـ Model أصغر استخدم الـ Lite (حوالي 1,500 Token). واعرف إن جودة اللهجات بتفرق جداً من Model للتاني.
 - **عن طريق الـ API:** ابعت محتوى الملف في الـ `system` message.
 
 ---
